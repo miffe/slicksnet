@@ -1,3 +1,0 @@
-font.c(88): Warning! W113: Pointer type mismatch
-font.c(88): Note! I2003: source conversion type is 'unsigned char *'
-font.c(88): Note! I2004: target conversion type is 'struct FontHeader *'
