@@ -6,13 +6,12 @@
 extern byte g_player_car[4]; /* DS:4423 */
 extern int g_player_money[4]; /* DS:4457 cash for tuning shop */
 extern int g_player_points[4]; /* DS:6209 championship points */
-extern uint g_646a; /* DS:646a */
-extern uint g_646c; /* DS:646c */
+extern FontHeader *g_last_font; /* DS:646a last font loaded by font_load (was g_646a/g_646c) */
 
 /* functions (original address) */
 char load_saved_game(char * filename); /* 1413:341e */
 char save_game_file(char * filename); /* 1413:373d */
-char savegame_file_dialog(char * out_filename, char * pattern, char save_mode); /* 1413:38f4 */
+char savegame_file_dialog(char * out_filename, const char * pattern, char save_mode); /* 1413:38f4 */
 int menu_load_game(void); /* 1413:3aa0 */
 int menu_save_game(void); /* 1413:3add */
 

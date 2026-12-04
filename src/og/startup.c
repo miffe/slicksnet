@@ -47,7 +47,7 @@ void init_country_info(void)
 }
 
 /* 2e9f:0003 - exit: clear the BIOS keyboard toggle flags and go back to the startup video
- * mode (g_22a0, text mode 3) if the current mode differs. */
+ * mode (g_x_text_video_mode, text mode 3) if the current mode differs. */
 void restore_bios_state(void)
 {
     uchar __far *kbflags = (uchar __far *)MK_FP(0x40, 0x17);
@@ -56,8 +56,8 @@ void restore_bios_state(void)
     *kbflags &= 0xF0;
     r.h.ah = 0x0F;
     int86(0x10, &r, &r);
-    if (r.h.al != g_22a0) {
-        r.x.ax = g_22a0;
+    if (r.h.al != g_x_text_video_mode) {
+        r.x.ax = g_x_text_video_mode;
         int86(0x10, &r, &r);
     }
 }

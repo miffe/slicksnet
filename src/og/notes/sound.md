@@ -19,7 +19,27 @@ Every function in modules.tsv is ported in full: 40 in sound, 2 in music, 1 in b
   - A/a: port = digit*16 + 0x20C. It needs "2x0".
   - D/d: DMA must be 0..7.
   - I/i: a second digit 0..5 gives IRQ 10..15. IRQs above 15 are rejected.
-- **snd_load_blaster_cfg** has no callers in the original (dead code). It is ported anyway.
+- **snd_load_blaster_cfg** has no direct callers. In the original it is a `#pragma startup`
+  routine (prio 90); startup.c now calls it before sb_init.
+- **sb_init** is also a startup routine (prio 100), and snd_init calls it again later. On the
+  second call it skips the allocations and the vector install (both guarded by NULL checks),
+  but it repeats the DSP reset, rate setup and test transfer. Both functions are exported and
+  only use the C runtime, so they are safe to run before main's own init.
+  - Note: sb_init starts by setting `g_sb_enabled = 1`. That overrides an `sb_enabled = 0`
+    read from blaster.cfg. The cfg's 0 then only has an effect by clearing ULTRASND, which
+    disables the GUS. This matches the original.
+- **snd_shutdown (2793:1293)**: new exported function. It is the `#pragma exit` prio-100
+  routine (Ghidra didn't mark it as a function) and is ported from a raw disassembly.
+  startup.c registers it with atexit.
+  - If an old ISR is saved, it turns the speaker off, calls the helper below, waits for the
+    DSP, masks the IRQ in the PIC, restores the vector with setvect and clears
+    `g_sb_old_isr`.
+  - It always calls gus_reset at the end.
+- **sb_dma_reset (2793:0a71)**: a new `static` helper that is not a Ghidra function. For 8-bit
+  DMA it masks the channel, clears the flip-flop, then writes the bare channel number to the
+  mask register, which unmasks it again. 16-bit DMA does the same with channel & 3. Kept as in
+  the original.
+- The startup table's prio-150 entry, 2793:1d07, is a bare RETF and is not ported.
 - **gus_io_delay (2793:0000)** physically sits in the sound segment. modules.tsv assigns it to
   `font` and font.c already implements it, so gus_reset calls that.
 
@@ -40,8 +60,6 @@ Every function in modules.tsv is ported in full: 40 in sound, 2 in music, 1 in b
   the channel number, which actually masks it.
 - For a value of exactly +0x80 the clip wraps to 0x00. The EOI only goes to the slave PIC for
   IRQ ≥ 8.
-- The SB IRQ vector is never restored, and DMA is never stopped on exit. The saved vector is
-  kept in `g_sb_old_isr`.
 - snd_load_sample_data's free-memory check is an unsigned-wrapping `farcoreleft()-len > 20000`.
 - snd_set_channel_freq computes freq*rate/rate, which is a no-op.
 - music_load_play leaves `g_snd_load_volume` set after loading.
@@ -68,7 +86,7 @@ low byte or ignore the value:
   race/main get the same value, 0..32.
 - `byte` instead of `uint`: gus_stop_voice.
 - gus_start_voice: `priority` is now `char` (it was `byte`).
-- New prototype: `sb_irq_handler`.
+- New prototypes: `sb_irq_handler` and `snd_shutdown` (2793:1293).
 
 ## Global changes
 - Renamed in sound.h:

@@ -85,9 +85,10 @@ int snd_load_wav(char *filename, byte flags); /* 2793:0c71 */
 void sb_start_dma(byte page, uint offset, uint length); /* 2793:0f97 */
 void __interrupt __far sb_irq_handler(void); /* 2793:1054 */
 void sb_reset_dsp(void); /* 2793:127f */
+void snd_shutdown(void); /* 2793:1293 exit routine (atexit, see startup.c) */
 void sb_parse_blaster_env(void); /* 2793:12e7 */
 void snd_set_master_volume(byte volume); /* 2793:147e */
-void sb_init(void); /* 2793:14c2 */
+void sb_init(void); /* 2793:14c2 also a startup routine (prio 100) */
 void snd_set_channel_pan(char channel, char pan); /* 2793:171e */
 void snd_set_channel_freq(char channel, uint freq); /* 2793:173c */
 void snd_set_channel_volume(char channel, byte percent); /* 2793:1822 */
@@ -98,6 +99,6 @@ char snd_stop_all(void); /* 2793:191c */
 char snd_free_sample(char handle); /* 2793:1952 */
 char snd_free_all_samples(void); /* 2793:19cd */
 char snd_play_sample(int sample, byte flags, char priority); /* 2793:1a10 */
-void snd_load_blaster_cfg(void); /* 2793:1bf4 */
+void snd_load_blaster_cfg(void); /* 2793:1bf4 startup routine (prio 90) */
 
 #endif

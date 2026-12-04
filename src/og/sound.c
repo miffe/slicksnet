@@ -676,6 +676,41 @@ void sb_set_sample_rate(uint rate)
     outp(g_sb_port, time_const);
 }
 
+/* 2793:0a71  DMA channel reset used at shutdown (not a Ghidra function). 8-bit: mask, clear
+ * flip-flop, then write the bare channel number to the mask register (= unmask again);
+ * 16-bit: mask, clear flip-flop, write channel & 3 (also unmask). Kept as in the original. */
+static void sb_dma_reset(void)
+{
+    if ((char)g_sb_dma < 4) {
+        outp(0x0a, g_sb_dma + 4);
+        outp(0x0c, 0);
+        outp(0x0a, g_sb_dma);
+    } else {
+        outp(0xd4, g_sb_dma);
+        outp(0xd8, 0);
+        outp(0xd4, g_sb_dma & 3);
+    }
+}
+
+/* 2793:1293  exit routine (#pragma exit 100 in the original): if the SB IRQ handler is
+ * installed, silence the DSP, reset DMA, mask the IRQ and restore the old vector; then
+ * reset the GUS. Registered with atexit by startup.c. */
+void snd_shutdown(void)
+{
+    int port;
+
+    if (g_sb_old_isr != NULL) {
+        sb_speaker_off();
+        sb_dma_reset();
+        sb_dsp_wait_write();
+        port = g_sb_pic_port + 1;
+        outp(port, inp(port) | g_sb_pic_mask);
+        _dos_setvect(g_sb_irq_vector, g_sb_old_isr);
+        g_sb_old_isr = NULL;
+    }
+    gus_reset();
+}
+
 /* 2793:127f  reset the DSP (no wait for the 0AAh ready byte) */
 void sb_reset_dsp(void)
 {
@@ -771,7 +806,9 @@ void snd_set_master_volume(byte volume)
     }
 }
 
-/* 2793:14c2  initialise the sound hardware: GUS or SB (buffers, IRQ, DSP, test transfer) */
+/* 2793:14c2  initialise the sound hardware: GUS or SB (buffers, IRQ, DSP, test transfer).
+ * Runs at startup (#pragma startup 100) and again from snd_init; the second run skips the
+ * allocations and the vector install, but redoes the DSP setup and test transfer. */
 void sb_init(void)
 {
     char *tmp;
@@ -1196,7 +1233,8 @@ char snd_play_sample(int sample, byte flags, char priority)
 }
 
 /* 2793:1bf4  read blaster.cfg (only if written on this machine: BIOS date checksum) and
- * override the BLASTER/ULTRASND settings. Not called anywhere in the original. */
+ * override the BLASTER/ULTRASND settings. Startup routine (#pragma startup 90 in the
+ * original; called from startup.c before sb_init). */
 void snd_load_blaster_cfg(void)
 {
     FILE *fp;

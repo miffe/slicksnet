@@ -5,6 +5,7 @@
 #include "slicks.h"
 #include <time.h>
 #include <ctype.h>
+#include "startup.h"
 
 /* ---- globals owned by this module ----------------------------------------------------- */
 uchar g_video_mode;                     /* DS:0094 mode argument for gfx_reset_mode (always 0) */
@@ -13,7 +14,7 @@ uchar g_1df2;                           /* DS:1df2 set to 1 at startup, checked 
 void (*g_controls_callback)(void);      /* DS:223e/2240 set to keyboard_to_controls, never called */
 uchar g_2287;                           /* DS:2287 set to 2 at startup, otherwise unused */
 uint *g_text_screen = (uint *)0xB8000000L; /* DS:22a8 colour text-mode screen B800:0000 */
-uint g_exit_info_magic;                 /* DS:22be order info printed at exit only if == 0x166 (never set) */
+uint g_country_code;                    /* DS:22be DOS country code (init_country_info); 358 = Finland */
 byte g_profile_43bf[100];               /* DS:43bf copied by profile_copy, not saved */
 char g_player_loaded_car[4];            /* DS:442b car whose data is currently loaded (-1 = none) */
 uint g_447c;                            /* DS:447c XMS slot of the saved main-menu background */
@@ -35,10 +36,8 @@ static const PlayerControls s_default_key_bindings[4] = {
 #define REK_NO_NAME         0x9c        /* first byte 0x9c = no registration */
 #define KEY_Y               0x15
 #define KEY_F1              0x3b
-#define EXIT_INFO_MAGIC     0x166
+#define COUNTRY_FINLAND     358         /* Finnish ordering info printed at exit */
 
-/* track-name list far pointer, stored as two words DS:4648/464a by tracklist.c */
-#define TRACK_NAMES         (*(char **)&g_4648)
 
 /* ---- Borland RNG --------------------------------------------------------------------- */
 /* Borland rand(): 32-bit LCG, returns the high word & 0x7fff */
@@ -242,7 +241,8 @@ static void read_registration(void)
             }
         }
     }
-    fclose(fp);     /* the original also calls fclose(NULL) when the file is missing */
+    if (fp != NULL)
+        fclose(fp); /* the original called fclose(NULL) too (harmless in Borland's RTL) */
 }
 
 /* start-up pictures (SVGA logo, start image + sound, loading screen, trial notice) */
@@ -327,7 +327,7 @@ int main(int argc, char **argv)
     int step;
     int color;
 
-    xms_init();     /* Borland #pragma startup routine in the original */
+    game_startup();     /* the original's Borland #pragma startup/exit routines */
     clrscr();
     puts("Slicks 'N' Slide / SPP edition  1.30D\nCopyright (C) 1993-1997  Timo Kauppinen\n");
     g_1df2 = 1;
@@ -377,8 +377,8 @@ int main(int argc, char **argv)
     load_language(g_0583);
     strcpy(track_pattern, g_track_dir);
     strcat(track_pattern, "*.SS");
-    g_464c = scan_tracks(track_pattern);
-    if ((int)g_464c < 1)
+    g_track_count = scan_tracks(track_pattern);
+    if (g_track_count < 1)
         fatal_error("No tracks in default directory. Run with -?");
 
     memset(g_profile_43bf, 0, sizeof(g_profile_43bf));
@@ -409,7 +409,7 @@ int main(int argc, char **argv)
         kbd_wait_key(500);
     palette_fade(100, 0, 5, g_cur_palette);
     for (i = 0; i < 4; i++) {
-        if ((signed char)g_player_car[i] < 0 || (signed char)g_player_car[i] >= (int)g_4512)
+        if ((signed char)g_player_car[i] < 0 || (signed char)g_player_car[i] >= g_car_count)
             g_player_car[i] = 0;
     }
 
@@ -431,7 +431,7 @@ int main(int argc, char **argv)
             mainmenu_init();
             result = (signed char)mainmenu_loop();
         } else {
-            strcpy(TRACK_NAMES, argv[3]);   /* demo/test mode: track given on the command line */
+            strcpy(g_track_names, argv[3]);   /* demo/test mode: track given on the command line */
             setup_race_players(0, 0);
             g_playlist[0] = 0;
             g_settings.playlist_count = 1;
@@ -454,7 +454,7 @@ int main(int argc, char **argv)
         if (g_settings.playlist_count > 0)
             setup_race_players(0, -1);
         for (; g_playlist_pos < g_settings.playlist_count; g_playlist_pos++)
-            play_race(file_list_entry(TRACK_NAMES, g_playlist[g_playlist_pos]), g_playlist[g_playlist_pos]);
+            play_race(file_list_entry(g_track_names, g_playlist[g_playlist_pos]), g_playlist[g_playlist_pos]);
         g_playlist_pos = 0;
         palette_fade(0, 100, 3, g_palette_partii);
     }
@@ -498,7 +498,7 @@ int main(int argc, char **argv)
         }
     }
     if (g_registered == 0) {
-        if (g_exit_info_magic == EXIT_INFO_MAGIC) {
+        if (g_country_code == COUNTRY_FINLAND) {
             kbd_wait_key(2000);
             print_exit_order_info();
         }

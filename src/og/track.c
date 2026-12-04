@@ -161,7 +161,8 @@ bool draw_track_preview(char *name, int x, int y)
                 i = count;              /* key pressed: stop drawing */
         }
     }
-    fclose(fp);                         /* original also calls fclose(NULL) */
+    if (fp != NULL)
+        fclose(fp);                     /* original also called fclose(NULL) */
     return 0;
 }
 

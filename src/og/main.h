@@ -3,17 +3,17 @@
 #define MAIN_H
 
 /* globals owned by main.c (DS offset in original) */
-extern uchar g_0094; /* DS:0094 */
-extern uchar g_05c5; /* DS:05c5 */
-extern uchar g_1df2; /* DS:1df2 */
-extern uint g_223e; /* DS:223e */
-extern uint g_2240; /* DS:2240 */
-extern uchar g_2287; /* DS:2287 */
-extern ulong g_22a8; /* DS:22a8 */
-extern uint g_22be; /* DS:22be */
+extern uchar g_video_mode; /* DS:0094 mode argument for gfx_reset_mode (was g_0094) */
+extern uchar g_show_xms_usage; /* DS:05c5 print used XMS at exit, never set (was g_05c5) */
+extern uchar g_1df2; /* DS:1df2 set to 1 at startup, checked by take_screenshot */
+extern void (*g_controls_callback)(void); /* DS:223e/2240 = keyboard_to_controls, never called (was g_223e/g_2240) */
+extern uchar g_2287; /* DS:2287 set to 2 at startup, otherwise unused */
+extern uint *g_text_screen; /* DS:22a8 B800:0000 colour text screen (was g_22a8) */
+extern uint g_country_code; /* DS:22be DOS country code (init_country_info); 358 = Finland (was g_22be) */
+#define g_22be g_country_code
 extern byte g_profile_43bf[100]; /* DS:43bf copied by profile_copy, not saved */
-extern char g_player_loaded_car[4]; /* DS:442b car whose data is currently loaded */
-extern uint g_447c; /* DS:447c */
+extern char g_player_loaded_car[4]; /* DS:442b car whose data is currently loaded (-1 = none) */
+extern uint g_447c; /* DS:447c XMS slot of the saved main-menu background */
 
 /* functions (original address) */
 long get_time_ms(void); /* 1413:0002 */
