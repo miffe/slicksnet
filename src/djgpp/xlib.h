@@ -1,8 +1,9 @@
-/* xlib.h - XLIB Mode X library as used by Slicks 'N' Slide (asm sources in the xlib directory).
+/* xlib.h - XLIB Mode X library as used by Slicks 'N' Slide (DJGPP: xlib.c, a C version of the
+ * original asm files in src/og/xlib).
  *
  * Based on XLIB (public domain) by Themie Gouthas et al.; the game's variant
  * passes bitmap/colour arguments BEFORE the page offset. All routines are
- * cdecl far (asm). See notes/xlib.md for the differences from stock XLIB.
+ * plain C here. See notes/xlib.md for the differences from stock XLIB.
  *
  * Coordinates: x in pixels unless noted; clip left/right are in BYTES
  * (4-pixel columns) and inclusive. Planar bitmap ("pbm") format:
@@ -20,8 +21,9 @@ enum {
     X_MODE_256x200, X_MODE_256x240
 };
 
-/* globals defined in xlib/xmain.asm (DS offset in original) */
-extern byte __near *g_x_mode_tables[14]; /* DS:1d28 XLIB ModeTable: near ptrs to CRTC parameter tables per mode */
+/* globals defined in xlib.c (originally xlib/xmain.asm; DS offset in original).
+ * Page offsets are u16 offsets into the 64 KB VGA window (VGA_MEM). */
+extern byte *g_x_mode_tables[14]; /* DS:1d28 XLIB ModeTable: CRTC parameter tables per mode (near ptrs in the original) */
 extern i16 g_x_curr_mode; /* DS:1d44 XLIB CurrXMode */
 extern byte g_x_in_graphics; /* DS:1d46 XLIB InGraphics */
 extern i16 g_x_phys_byte_width; /* DS:1d47 XLIB ScrnPhysicalByteWidth */
@@ -53,11 +55,11 @@ extern i16 g_x_right_clip; /* DS:1d79 XLIB RightClip (bytes, inclusive) */
 extern i16 g_x_phys_start_byte_x; /* DS:1d7b XLIB PhysicalStartByteX */
 extern i16 g_x_phys_start_pixel_x; /* DS:1d7d XLIB PhysicalStartPixelX */
 extern i16 g_x_phys_start_y; /* DS:1d7f XLIB PhysicalStartY */
-extern i16 g_x_vsync_handler_active; /* DS:1d81 XLIB VsyncHandlerActive; if 1 page flips are queued in 1d89..1d8f */
-extern i16 g_x_vsync_flip_pending; /* DS:1d89 XLIB StartAddressFlag */
-extern uint g_x_vsync_start_lo; /* DS:1d8b XLIB WaitingStartLow: queued CRTC 0x0D out word */
-extern uint g_x_vsync_start_hi; /* DS:1d8d XLIB WaitingStartHigh: queued CRTC 0x0C out word */
-extern uint g_x_vsync_pel_pan; /* DS:1d8f XLIB WaitingPelPan: queued ATC 0x33 pel panning */
+extern volatile i16 g_x_vsync_handler_active; /* DS:1d81 XLIB VsyncHandlerActive; if 1 page flips are queued in 1d89..1d8f */
+extern volatile i16 g_x_vsync_flip_pending; /* DS:1d89 XLIB StartAddressFlag */
+extern volatile uint g_x_vsync_start_lo; /* DS:1d8b XLIB WaitingStartLow: queued CRTC 0x0D out word */
+extern volatile uint g_x_vsync_start_hi; /* DS:1d8d XLIB WaitingStartHigh: queued CRTC 0x0C out word */
+extern volatile uint g_x_vsync_pel_pan; /* DS:1d8f XLIB WaitingPelPan: queued ATC 0x33 pel panning */
 extern uint g_x_screen_seg; /* DS:1d95 XLIB 6.1 _SCREEN_SEG = 0xA000 */
 extern byte g_x_pel_pan_table[4]; /* DS:1d97 XLIB PelPanMask: pel panning values for x&3 (0,2,4,6) */
 extern byte g_x_double_scan; /* DS:1d9b XLIB DoubleScanFlag: mode < 4 (200/240-line modes) */
@@ -66,8 +68,8 @@ extern byte g_x_mouse_x_scale; /* DS:22c5 (was g_22c5) set by x_set_mode: 2 if t
 
 /* functions (original address) */
 
-/* register interface (CX = wanted logical width, BX = physical width); internal to x_set_mode */
-void x_set_logical_width_internal(void); /* 25ee:0000 */
+/* internal to x_set_mode; the original took CX = wanted logical width, BX = physical width */
+void x_set_logical_width_internal(i16 width, i16 phys_width); /* 25ee:0000 */
 void x_clear_vram_vsync(void); /* 25ee:0062 */
 void x_set_mode(i16 mode, i16 width); /* 25ee:0087 */
 void x_select_default_plane(byte plane); /* 25ee:0185 */

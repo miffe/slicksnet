@@ -43,6 +43,14 @@ void palette_fade(i16 from_pct, i16 to_pct, i16 duration, uchar *palette)
     uint start_lo, start_hi;
     int i;
 
+    /* The game calls this with a NULL palette (g_cur_palette before the first load, and
+     * main's explicit NULL) to blank the screen. The original then read real-mode address
+     * 0000:0000 (the interrupt vector table) as the "palette"; at level 0 every DAC value is 0
+     * anyway, and the IVT bytes end up in g_palette_buf. Reproduce that instead of faulting on
+     * the protected-mode NULL page. */
+    if (palette == NULL)
+        palette = (uchar *)REAL_PTR(0, 0);
+
     /* sprite with embedded palette? (16-bit size arithmetic as in the original) */
     mark = palette + (uint)((uint)palette[0] * 4 * (uint)palette[1]) + 4;
     if (mark[0] == EMBEDDED_PAL_MARK0 && mark[1] == EMBEDDED_PAL_MARK1)

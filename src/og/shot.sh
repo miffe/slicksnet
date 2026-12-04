@@ -2,6 +2,7 @@
 # Run the game on a virtual X display (Xvfb) and take screenshots, optionally sending keys.
 #   ./shot.sh [--og] OUTDIR "STEP" ...
 # Each STEP is "WAIT_SECONDS[:xdotool-keys]", e.g. "8" or "3:Return" or "2:Down Down Return".
+# A key "+Up" presses and holds Up, "-Up" releases it (e.g. "4:+Up" drives for 4 s, then "1:-Up").
 # A screenshot OUTDIR/NN.png is taken after every step. Example:
 #   ./shot.sh build/shots 10 "2:Return" 5
 set -e
@@ -33,7 +34,13 @@ for step in "$@"; do
     case "$step" in *:*) keys=${step#*:} ;; esac
     if [ -n "$keys" ]; then
         DISPLAY=$DISP xdotool search --sync --onlyvisible --class dosbox windowactivate --sync >/dev/null 2>&1 || true
-        for k in $keys; do DISPLAY=$DISP xdotool key --delay 80 "$k"; sleep 0.3; done
+        for k in $keys; do
+            case "$k" in
+                +*) DISPLAY=$DISP xdotool keydown "${k#+}" ;;     # +Up = hold Up
+                -*) DISPLAY=$DISP xdotool keyup "${k#-}" ;;       # -Up = release Up
+                *)  DISPLAY=$DISP xdotool key --delay 80 "$k"; sleep 0.3 ;;
+            esac
+        done
     fi
     sleep "$w"
     n=$((n + 1))

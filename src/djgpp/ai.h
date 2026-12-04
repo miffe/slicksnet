@@ -13,7 +13,7 @@
 extern char g_2ea2; /* DS:2ea2 number of line-of-sight (waypoint -> pit object) pairs in g_2ea4/g_2ec2 (precompute_line_of_sight) */
 extern i16 g_2ef4[10]; /* DS:2ef4 pit/repair object y (x is track's g_2ee0), filled by load_track */
 extern byte g_damage_objects; /* DS:2f08 0 if track has no damage/fuel objects usable */
-extern PlayerControls g_player_controls[4]; /* DS:4d27 */
+extern volatile PlayerControls g_player_controls[4]; /* DS:4d27 written by keyboard_to_controls inside the INT 9 handler */
 extern long g_player_x[4]; /* DS:4d6f x*100 */
 extern long g_player_y[4]; /* DS:4d7f y*100 */
 extern i16 g_6069; /* DS:6069 number of AI recovery spots + 1 (entry 0 unused), filled by load_track */

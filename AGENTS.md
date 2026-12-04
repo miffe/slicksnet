@@ -157,6 +157,31 @@ original and runs with the original data files. Not byte-identical.
   different data layout these can clobber other globals (e.g. the busy-icon buffer overrunning
   `g_cur_palette`). If something looks corrupted, check the map file (`build/slicks.map`) for the neighbours.
 
+## DJGPP port (`src/djgpp/`)
+
+The same source ported to **DJGPP** (i386-pc-msdosdjgpp-gcc 14, 32-bit protected mode, CWSDPMI), same modules
+and function names. Porting rules: `re/port/DJGPP_INSTRUCTIONS.md`; per-package notes: `src/djgpp/notes/*.md`.
+
+- Build: CMake + Ninja with presets (`cmake/toolchain-djgpp.cmake`, `CMakePresets.json`: `djgpp_release`,
+  `djgpp_debug`). `./build.sh` (release → `build/release/SLICKS.exe` + `CWSDPMI.EXE` copied next to it),
+  `./build.sh debug`, `./build.sh check MODULE...` (compile-only targets `check_<module>`), `./build.sh clean`.
+  Flags: `-march=i386 -fwrapv -fno-strict-aliasing -Wall`.
+- Run: `./play.sh --djgpp` (repo root), or `src/djgpp/run.sh` / `shot.sh` (same as the og versions;
+  CWSDPMI is copied into the run dir). CWSDPMI r7 binaries in `thirdparty/csdpmi7b` (redistributable unmodified).
+- `dosx.h`/`dosx.c` replaces bcompat: `REAL_PTR(seg,off)` / `VGA_MEM` / `BIOS_TICKS` (near pointers into
+  conventional memory), `dosx_int()` + transfer buffer for real-mode calls with buffers, `dosx_dos_alloc()`
+  (DMA/conventional buffers), `dosx_isr_install()` (protected-mode ISRs; all memory locked at startup).
+  Startup flags: NEARPTR, NONMOVE_SBRK, LOCK_MEMORY, NO_LFN; Ctrl-C signal disabled.
+- **16-bit semantics**: `types.h` has `i16`/`u16` (= the original int/unsigned; `uint`/`word` are 16-bit);
+  every former `int` is `i16`, and intermediates that wrapped at 16 bits in the original are cast back
+  explicitly (documented in the notes).
+- XMS is emulated with ordinary memory (same API/error codes); XLIB is plain C (`xlib.c`); VESA banking via
+  INT 10h 4F05 instead of the far window function.
+- **NULL accesses the original got away with** (reads/writes of the real-mode IVT at 0000:0000) fault under
+  DPMI – e.g. `palette_fade(NULL)` and `sprite_load_multi` – fix them where they show up, keeping behaviour.
+  Crash triage: the page-fault screen lists EIPs; map them with
+  `i386-pc-msdosdjgpp-nm -n build/release/SLICKS.exe` (last symbol ≤ EIP).
+
 ## History
 
 1. Unpacked `og/SLICKS.EXE` (PKLITE) → `ghidra/SLICKS_UNPACKED.EXE`, imported + auto-analysed.
@@ -175,6 +200,8 @@ original and runs with the original data files. Not byte-identical.
    (interrupt handlers, #pragma startup/exit routines, menus hidden in unanalysed 1fcc code, …), 3 bogus ones
    deleted, ~100 signatures/comments corrected, ~170 globals renamed/retyped, 20 more switch tables resolved,
    flow repaired. 519 functions; FUN_/DAT_3108 references in decompiled code 593 → 312.
+8. DJGPP port (src/djgpp) by 9 subagents + dosx layer + CMake. Runs intro, title, menus, tuning shop and races
+   in DOSBox-X like the original (after fixing two NULL-page accesses inherited from the original).
 
 ## Open items / ideas
 

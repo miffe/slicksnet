@@ -180,8 +180,12 @@ i16 sprite_load_multi(const char *filename, void **dests, i16 count, uchar flags
     int i;
 
     if (clear_first) {
+        /* The original wrote the zero byte through NULL pointers too (first load: the
+         * destinations are still NULL), hitting the real-mode interrupt vector table at
+         * 0000:0000 - harmless there, a page fault under DPMI. Skip NULL destinations. */
         for (i = 0; i < count; i++)
-            *(byte *)dests[i] = 0;
+            if (dests[i] != NULL)
+                *(byte *)dests[i] = 0;
     }
     if (sprite_load(filename, &dests[0], flags) != 0)
         return 1;

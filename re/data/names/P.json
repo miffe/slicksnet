@@ -2005,7 +2005,7 @@
     "type": "uint"
    }
   ],
-  "comment": "Draws a sprite pixel by pixel with putpixel (25e8:0002), rotated by 90° steps and downscaled by sampling every step-th pixel; skips color 0. The unrotated case draws at (x+1, y+1).",
+  "comment": "Draws a sprite pixel by pixel with putpixel (25e8:0002), rotated by 90\u00b0 steps and downscaled by sampling every step-th pixel; skips color 0. The unrotated case draws at (x+1, y+1).",
   "confidence": "medium"
  },
  {
@@ -2721,5 +2721,61 @@
   ],
   "comment": "Interactive single-line text editor at (x,y) with a blinking underline cursor (INT 16h AH=1 / INT 21h AH=7); edits buf up to maxlen chars. flags: TI_* bits. Enter accepts, Esc clears the buffer. Sets DS:22a1=1 so the INT 9 handler chains to the BIOS. Returns 1 if out of memory, else 0.",
   "confidence": "high"
+ },
+ {
+  "entry": "29d1:000e",
+  "name": "palette_fade",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "from_pct",
+    "type": "int"
+   },
+   {
+    "name": "to_pct",
+    "type": "int"
+   },
+   {
+    "name": "duration",
+    "type": "int"
+   },
+   {
+    "name": "palette",
+    "type": "uchar far *"
+   }
+  ],
+  "confidence": "high",
+  "comment": "Fades the VGA palette from from_pct to to_pct brightness over duration (1/100 s, scaled by timer rate DS:2066 and tick counter DS:69e0), waiting vsync each step; then copies palette into current palette buffer DS:66dc (ptr DS:66d8). Original quirk: called with a NULL palette (main at startup, g_cur_palette before the first load) to blank the screen; it then reads 0000:0000 (the real-mode interrupt vector table) as the palette - harmless at level 0, but the IVT bytes are copied into g_palette_buf. (A protected-mode port must special-case NULL.)"
+ },
+ {
+  "entry": "29e6:000e",
+  "name": "sprite_load_multi",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "dests",
+    "type": "void far * far *"
+   },
+   {
+    "name": "count",
+    "type": "int"
+   },
+   {
+    "name": "flags",
+    "type": "uchar"
+   },
+   {
+    "name": "clear_first",
+    "type": "char"
+   }
+  ],
+  "confidence": "medium",
+  "comment": "Loads count consecutive sprites from one file into the array dests (continuing reads via filename DS:2040 after the first). Optionally NULLs entries first. Returns nonzero on error. Original bug: with clear_first it writes a zero byte through each destination pointer even when it is still NULL (first load), i.e. into the real-mode interrupt vector table at 0000:0000 (low byte of the INT 0 vector). Harmless in practice; faults under DPMI."
  }
 ]

@@ -20,7 +20,7 @@ static byte s_control_prev[4][4];       /* DS:62b1 previous accel/brake/left/rig
    Firing is signalled by setting both left and right. */
 void read_player_joystick(signed char player, signed char dt)
 {
-    PlayerControls *ctl = &g_player_controls[player];
+    volatile PlayerControls *ctl = &g_player_controls[player];
     signed char stick = (signed char)(g_joystick_device[player] - 1);
     signed char jx, jy;   /* g_joy_x/g_joy_y are signed -100..100 */
     byte buttons;

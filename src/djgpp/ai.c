@@ -26,7 +26,7 @@
 char g_2ea2;
 i16 g_2ef4[10];
 byte g_damage_objects;
-PlayerControls g_player_controls[4];
+volatile PlayerControls g_player_controls[4];
 long g_player_x[4];
 long g_player_y[4];
 i16 g_6069;
@@ -81,7 +81,7 @@ void ai_steer_to_target(char player, i16 waypoint)
 {
     i16 tx, ty, dx, dy;
     i16 dir_target, drift, turn, dist;
-    PlayerControls *ctl = &g_player_controls[player];
+    volatile PlayerControls *ctl = &g_player_controls[player];
 
     if (waypoint < 0) {
         tx = g_ai_target_x[player];
@@ -211,7 +211,7 @@ char ai_target_in_line_of_fire(char player)
 void ai_update_player(char player, char dt)
 {
     i16 i, dist, best, best_dist;
-    PlayerControls *ctl;
+    volatile PlayerControls *ctl;
     PlayerState *ps;
 
     if (g_ai_pit[player] == 0 && g_rule_weapons != 0)

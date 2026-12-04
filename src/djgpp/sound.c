@@ -886,7 +886,7 @@ byte snd_init(u16 mix_rate)
         if (mix_rate < 4100)
             mix_rate = 4100;
         if (mix_rate > 44100U)
-            mix_rate = 44100U;          /* u16 can't exceed 44100 + 21435; kept */
+            mix_rate = 44100U;
         g_snd_mix_rate = mix_rate;
         sb_init();
     }

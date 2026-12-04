@@ -455,7 +455,7 @@ static void fire_weapon(i16 p)
 static void handle_controls(i16 p)
 {
     PlayerState *ps = &g_player_state[p];
-    PlayerControls *ctl = &g_player_controls[p];
+    volatile PlayerControls *ctl = &g_player_controls[p];
     i16 k, turn;
 
     if (ctl->accel) {
@@ -792,7 +792,7 @@ static void emit_wheel_effects(i16 p)
     i16 k, mx, my, dir;
     signed char color;
     byte surf;
-    PlayerControls *ctl = &g_player_controls[p];
+    volatile PlayerControls *ctl = &g_player_controls[p];
     PlayerState *ps = &g_player_state[p];
 
     for (k = 0; k < 2; k++) {
