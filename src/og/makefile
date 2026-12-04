@@ -33,9 +33,21 @@ CFLAGS = -ml -zp1 -ecc -2 -bt=dos -zq -w4 -wcd=202 $(DBGFLAGS) -i=. -i=xlib
 AFLAGS = -ml -zq -bt=dos -2 -i=xlib
 
 # ---- modules ---------------------------------------------------------------
-# Add each ported module here (object name only; sources are found via the
-# search paths below). Asm objects come from xlib/ or the top directory.
-C_OBJS   = main.obj
+# Object names only; sources are found via the search paths below.
+# Module layout and function ownership: re/port/modules.tsv. While porting,
+# compile single files with ./cc.sh; the full link needs every module present.
+C_OBJS = bcompat.obj &
+	main.obj controls.obj loadgfx.obj track.obj top10.obj savegame.obj &
+	race.obj ai.obj weapons.obj hud.obj &
+	tracklist.obj profiles.obj mainmenu.obj config.obj tuning.obj &
+	sound.obj music.obj blaster.obj &
+	font.obj palette.obj spriteio.obj image.obj vesa.obj screenshot.obj &
+	sprite.obj xms.obj xmsimg.obj &
+	kbd.obj joymouse.obj timer.obj syslib.obj mathutil.obj resfile.obj &
+	help.obj ui.obj lang.obj &
+	cpu.obj
+
+# XLIB asm modules (xlib/*.asm) - maintained by the XLIB porter.
 ASM_OBJS =
 
 OBJS = $(C_OBJS) $(ASM_OBJS)

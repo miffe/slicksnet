@@ -1,0 +1,457 @@
+dsoff	name	type	size	max_len	owner	users	comment
+0094	g_0094	uchar	1	51	main	main:2	
+00c7	g_00c7	uchar	1	104	tuning	tuning:1	
+012f	g_012f	uchar	1	1	config	config:2	
+0130	g_0130	uint	2	12	config	race:2,config:2	
+013c	g_013c	uchar	1	1	loadgfx	track:1,loadgfx:1	
+013d	g_013d	uchar	1	628	loadgfx	track:1,loadgfx:1	
+03b1	g_slot_profile	int[4]	8	12	config	config:4,savegame:2,profiles:1,mainmenu:1	profile index assigned to each of the 4 player slots
+03bd	g_fastest_lap_points	byte	1	1	race	race:2	
+03be	g_03be	uchar	1	450	race	race:4,track:2,main:2,mainmenu:2,config:2	
+0580	g_0580	uint	2	3	config	config:4,hud:2,race:2	
+0583	g_0583	uchar	1	1	config	config:6,main:2	
+0584	g_joystick_device	byte[4]	4	4	joymouse	config:2	
+0588	g_track_dir	char[60]	60	60	config	config:3,track:2,race:1,main:1	
+05c4	g_05c4	uchar	1	1	mainmenu	mainmenu:2	
+05c5	g_05c5	uchar	1	1	main	main:2	
+05c6	g_05c6	uint	2	2	config	config:4	
+05c8	g_playlist_pos	int	2	2	race	race:5,savegame:4,main:2,mainmenu:2,tuning:2	
+05ca	g_playlist	int far *	4	4	tracklist	tracklist:16,savegame:4,mainmenu:4,race:2,main:2	track playlist (count = g_settings.playlist_count)
+05ce	g_05ce	uchar	1	1	config	config:4,controls:2,tuning:2	
+05cf	g_registered	byte	1	80	tuning	tuning:4,track:2,main:2,mainmenu:2	
+061f	g_font_main	FontHeader far *	4	4	font	hud:6,mainmenu:6,loadgfx:4,track:4,savegame:4,race:4,tuning:4,top10:2,main:2,tracklist:2	font 1 (load_fonts)
+0623	g_font_2	FontHeader far *	4	4	font	tuning:4,loadgfx:2,top10:2,main:2,mainmenu:2	
+0627	g_font_3	FontHeader far *	4	56	font	loadgfx:2,main:2,mainmenu:2,tracklist:2	
+065f	g_065f	uchar	1	1	config	config:6,hud:2,race:2	
+0660	g_0660	uchar	1	1	race	race:2	
+0661	g_0661	uchar	1	41	race	weapons:2,race:2	
+068a	g_068a	uchar	1	173	controls	controls:2,tuning:2	
+0737	g_0737	uchar	1	3349	hud	hud:2	
+144c	g_settings	GameSettings	106	411	tracklist	tracklist:16,config:8,mainmenu:6,race:5,savegame:4,main:2,tuning:2,sound:1	
+15e7	g_part_names	char[13][15]	195	195	tuning	tuning:1	ENGINE..TIME BOMB
+16aa	g_part_flags	byte[13]	13	13	tuning	tuning:5,main:2	1 tuning,2 weapon,4 needs damage,8 needs fuel,0x10 registered only
+16b7	g_part_capacity	byte[13]	13	13	tuning	tuning:1	weapon capacity units
+16c4	g_part_price	int[13]	26	26	tuning	tuning:1	
+16de	g_part_max_level	char[13]	13	183	tuning	tuning:2,hud:1	
+1795	g_1795	uchar	1	2	mainmenu	mainmenu:3	
+1797	g_1797	uchar	1	1	mainmenu	mainmenu:4	
+1798	g_1798	uchar	1	1	mainmenu	mainmenu:2	
+1799	g_1799	uchar	1	1	mainmenu	mainmenu:2	
+179a	g_179a	uint	2	13	mainmenu	mainmenu:2	
+17a7	g_game_mode_rules	byte[5]	5	1409	config	config:1	per preset game mode: bit0 tuning, bit1 weapons, bit3 damage
+1d28	g_x_mode_tables	byte __near *[14]	28	28	xlib	xlib:1	XLIB: near ptrs to CRTC parameter tables per mode
+1d44	g_x_curr_mode	int	2	2	xlib	xlib:8	XLIB CurrXMode
+1d46	g_x_in_graphics	byte	1	1	xlib	xlib:2	XLIB InGraphics
+1d47	g_x_phys_byte_width	int	2	2	xlib	xlib:4	XLIB ScrnPhysicalByteWidth
+1d49	g_x_phys_pixel_width	int	2	2	xlib	xlib:4,main:2,sprite:2	XLIB ScrnPhysicalPixelWidth
+1d4b	g_x_phys_height	int	2	2	xlib	xlib:16,main:2,sprite:2	XLIB ScrnPhysicalHeight
+1d4d	g_x_error	byte	1	1	xlib	xlib:14	XLIB ErrorValue
+1d4e	g_x_split_active	byte	1	1	xlib	xlib:8	XLIB SplitScrnActive
+1d4f	g_x_doublebuffer_active	int	2	2	xlib	xlib:8	XLIB DoubleBufferActive
+1d51	g_x_triplebuffer_active	int	2	2	xlib	xlib:4	XLIB TrippleBufferActive
+1d53	g_x_split_scanline	int	2	2	xlib	xlib:8	XLIB SplitScrnScanLine
+1d55	g_x_split_visible_height	int	2	4	xlib	xlib:12	XLIB SplitScrnVisibleHeight
+1d59	g_x_page0_offs	uint	2	2	xlib	xlib:8	XLIB Page0_Offs
+1d5b	g_x_page1_offs	uint	2	2	xlib	xlib:6	XLIB Page1_Offs
+1d5d	g_x_page2_offs	uint	2	2	xlib	xlib:4	XLIB Page2_Offs
+1d5f	g_x_nonvisual_offs	uint	2	2	xlib	xlib:6	XLIB NonVisual_Offs (first byte after the pages)
+1d61	g_x_logical_byte_width	uint	2	2	xlib	xlib:38,palette:4,xmsimg:3	XLIB ScrnLogicalByteWidth
+1d63	g_x_logical_pixel_width	uint	2	2	xlib	sprite:4,xlib:2,palette:2	XLIB ScrnLogicalPixelWidth
+1d65	g_x_logical_height	uint	2	2	xlib	xlib:14,sprite:4,palette:2,syslib:2	XLIB ScrnLogicalHeight
+1d67	g_x_max_scroll_x	int	2	2	xlib	xlib:2	XLIB MaxScrollX
+1d69	g_x_max_scroll_y	int	2	2	xlib	xlib:14	XLIB MaxScrollY
+1d6b	g_x_visible_page_idx	int	2	2	xlib	xlib:6	XLIB VisiblePageIdx
+1d6d	g_x_visible_page_offs	uint	2	2	xlib	mainmenu:12,ui:10,track:8,hud:8,help:8,race:6,xlib:6,tuning:4,sprite:4,loadgfx:2,top10:2,savegame:2,main:2,screenshot:2,joymouse:2,xmsimg:1	XLIB VisiblePageOffs (front page)
+1d6f	g_x_hidden_page_offs	uint	2	2	xlib	mainmenu:6,xlib:6,sprite:6,hud:5,track:4,race:2	XLIB HiddenPageOffs (back page, sprites draw here)
+1d71	g_x_waiting_page_offs	uint	2	2	xlib	xlib:4	XLIB WaitingPageOffs (triple buffering)
+1d73	g_x_top_clip	int	2	2	xlib	xlib:8	XLIB TopClip
+1d75	g_x_bottom_clip	int	2	2	xlib	xlib:14	XLIB BottomClip
+1d77	g_x_left_clip	int	2	2	xlib	xlib:8	XLIB LeftClip (bytes)
+1d79	g_x_right_clip	int	2	2	xlib	xlib:8	XLIB RightClip (bytes)
+1d7b	g_x_phys_start_byte_x	int	2	2	xlib	xlib:4	XLIB PhysicalStartByteX
+1d7d	g_x_phys_start_pixel_x	int	2	2	xlib	xlib:4	XLIB PhysicalStartPixelX
+1d7f	g_x_phys_start_y	int	2	2	xlib	xlib:4	XLIB PhysicalStartY
+1d81	g_x_vsync_handler_active	int	2	8	xlib	xlib:3	XLIB VsyncHandlerActive; if 1 page flips are queued in 1d89..1d8f
+1d89	g_x_vsync_flip_pending	int	2	2	xlib	xlib:3	
+1d8b	g_x_vsync_start_lo	uint	2	2	xlib	xlib:3	queued CRTC 0x0D out word
+1d8d	g_x_vsync_start_hi	uint	2	2	xlib	xlib:3	queued CRTC 0x0C out word
+1d8f	g_x_vsync_pel_pan	uint	2	6	xlib	xlib:3	queued ATC 0x33 pel panning
+1d95	g_x_screen_seg	uint	2	2	xlib	xlib:4	0xA000
+1d97	g_x_pel_pan_table	byte[4]	4	4	xlib	xlib:2	pel panning values for x&3 (0,2,4,6)
+1d9b	g_x_double_scan	byte	1	1	xlib	xlib:10	mode < 4 (200-line modes): split line doubled
+1d9c	g_res_dir_count	int	2	2	resfile	resfile:2	archive entry count (0 until archive opened)
+1d9e	g_res_archive_base	long	4	4	resfile	resfile:2	file offset of archive header (EXE image size if appended)
+1da2	g_res_saved_pos	long	4	4	resfile	image:4,loadgfx:2,resfile:2,font:2,sound:2,spriteio:2,palette:2,vesa:2	saved file position for '+'/'=' opens; -1 = none
+1da6	g_res_seq_index	int	2	2	resfile	resfile:2	sequential directory index for empty-name opens
+1da8	g_res_sequential	byte	1	1	resfile	resfile:2,font:2,sound:2,spriteio:2,palette:2,image:2	if set, plain opens continue at saved position
+1da9	g_res_archive_name	char[70]	70	73	resfile	resfile:2	archive file name (up to mode string DS:1def)
+1df2	g_1df2	uchar	1	1	main	main:2,screenshot:2	
+1df3	g_bmp_header	BmpHeader	54	77	screenshot	screenshot:1	
+1e40	g_font_tab_width	int	2	2	font	font:2	tab stop width (10)
+1e42	g_font_shadow_color	int	2	2	font	font:5,mainmenu:4,top10:2,race:2,main:2	
+1e44	g_font_shadow_dx	char	1	1	font	mainmenu:2,font:2	
+1e45	g_font_shadow_dy	char	1	1	font	mainmenu:2,font:2	
+1e46	g_font_extra_spacing	int	2	18	font	font:3	
+1e58	g_snd_enabled	byte	1	1	sound	sound:5,loadgfx:2	nonzero = sound on (2 when GUS)
+1e59	g_sb_enabled	byte	1	1	sound	sound:27	
+1e5a	g_snd_mix_rate	uint	2	2	sound	sound:7	4100..44100
+1e5c	g_snd_master_volume	byte	1	1	sound	sound:6	0..100
+1e5d	g_snd_num_channels	char	1	1	sound	sound:6	
+1e5e	g_fm_enabled	byte	1	1	sound	sound:4	
+1e5f	g_snd_next_rate	uint	2	2	sound	sound:2	rate override for the next snd_play_sample (0 = sample's own rate)
+1e61	g_snd_sample_count	int	2	2	sound	sound:14	
+1e63	g_snd_channel_priority	char[32]	32	33	sound	sound:5	per voice (channel-1); 0 = free, 0xfe = looping
+1e84	g_gus_present	byte	1	1	sound	sound:30	
+1e85	g_gus_port	int	2	2	sound	sound:22	
+1e87	g_gus_num_banks	char	1	1	sound	sound:4	256K DRAM banks found (1..4)
+1e88	g_gus_active_voices	byte	1	1	sound	sound:12	
+1e89	g_gus_bank_free	ulong[4]	16	86	sound	sound:4	next free DRAM address per bank
+1edf	g_sb_port	int	2	2	sound	sound:15	
+1ee1	g_sb_irq	byte	1	1	sound	sound:5	
+1ee2	g_sb_irq_vector	byte	1	1	sound	sound:3	
+1ee3	g_sb_dma	byte	1	1	sound	sound:7	
+1ee4	g_sb_dma_cmd	byte	1	1	sound	sound:5	DSP output command in use
+1ee5	g_sb_dma_cmd_a	byte	1	1	sound	sound:2	
+1ee6	g_sb_dma_cmd_b	byte	1	1	sound	sound:3	
+1ee7	g_1ee7	uchar	1	1	sound	sound:4	
+1ee8	g_1ee8	uchar	1	1	sound	sound:1	
+1ee9	g_sb_dma_addr_port	byte	1	1	sound	sound:4	
+1eea	g_dma_page_ports	byte[8]	8	8	sound	sound:2	DMA page register port per channel
+1ef2	g_sb_pic_mask	byte	1	1	sound	sound:3	
+1ef3	g_sb_pic_port	byte	1	2	sound	sound:3	0x20 or 0xa0
+1ef5	g_sb_volume_table	char far *	4	4	sound	sound:3	256-entry 8-bit volume lookup
+1ef9	g_sb_samples	SbSample far * far *	4	4	sound	sound:7	sample buffer table indexed by handle
+1efd	g_snd_load_volume	byte	1	1	sound	sound:2,music:2	volume scale applied when loading samples (0xff = none)
+1efe	g_1efe	uint	2	2	sound	sound:1	
+1f00	g_1f00	uint	2	2	sound	sound:1	
+1f02	g_snd_saved_volume	byte	1	1	sound	sound:4	
+1f03	g_snd_paused	byte	1	1	sound	sound:4	
+1f04	g_blaster_cfg_loaded	byte	1	272	sound	sound:2	
+2014	g_sprite_remap_palette	uchar far *	4	60	sprite	spriteio:2	if set, sprite_load remaps embedded colours to this palette
+2050	g_2050	uchar	1	1	ui	ui:5,hud:2	
+2051	g_2051	uint	2	2	palette	palette:2	
+2053	g_2053	uint	2	2	palette	palette:2	
+2055	g_2055	uint	2	17	palette	palette:2	
+2066	g_timer_hz	int	2	30	timer	palette:2,timer:2	0 = BIOS 18.2 Hz handler
+2084	g_music_sample	int	2	10	music	music:4	sample handle of the looping music track (0 = none)
+208e	g_208e	uint	2	2	help	help:6	
+2090	g_2090	uint	2	2	help	help:4	
+2092	g_2092	uint	2	2	help	help:8	
+2094	g_2094	uint	2	2	help	help:4	
+2096	g_2096	uint	2	2	help	help:9	
+2098	g_2098	uint	1	382	help	help:6	
+2216	g_sprite_capacity	int	2	2	sprite	sprite:8	max sprites (initially 200)
+2218	g_sprite_count	int	2	2	sprite	sprite:10	used sprite slots (starts at 1, slot 0 unused)
+221a	g_sprite_image_count	int	2	2	sprite	sprite:2	entries used in g_sprite_images (max 100)
+221c	g_sprite_clip_height	int	2	2	sprite	sprite:6,race:2	pixel sprites drawn only for y < this
+221e	g_sprite_page	char	1	1	sprite	sprite:4	page toggle 0/1, index into Sprite.screen_x/screen_y/bg_save
+221f	g_sprite_zmode	char	1	1	sprite	race:2,sprite:2	depth test mode for depth map (set to 1 in play_race)
+2220	g_sprite_max_layer	char	1	1	sprite	sprite:2	highest layer among active sprites (computed each frame)
+2221	g_sprite_clip_logical	char	1	1	sprite	sprite:2	nonzero: cull against logical screen size (1d63/1d65) instead of physical (1d49/1d4b)
+2222	g_sprite_depth_map	byte far *	4	4	sprite	race:2,sprite:2	320-wide depth map (= track surface map DS:4504 during race), NULL = test against screen pixels
+2226	g_sprites	Sprite far *	4	20	sprite	sprite:18,race:4,weapons:2	sprite table, malloc'd (capacity+1)*64 bytes
+223a	g_old_int9	void far *	4	4	kbd	kbd:4	
+223e	g_223e	uint	2	2	main	main:2	
+2240	g_2240	uint	2	4	main	main:2	
+2244	g_2244	uint	2	2	kbd	kbd:1	
+2246	g_2246	uint	2	2	kbd	kbd:1	
+2248	g_2248	uchar	1	10	kbd	kbd:1	
+2252	g_lpt_joy_port	byte	1	1	joymouse	joymouse:2	
+2253	g_joy_center_x	int[2]	4	4	joymouse	config:4,joymouse:1	
+2257	g_joy_dead_zone	int[2]	4	45	joymouse	config:4,main:2,joymouse:1	
+2284	g_mouse_cursor_shown	byte	1	3	joymouse	joymouse:2	
+2287	g_2287	uchar	1	2	main	main:2	
+2289	g_mouse_cursor_w	int	2	2	joymouse	joymouse:2	
+228b	g_mouse_cursor_h	int	2	21	joymouse	joymouse:2	
+22a0	g_22a0	uchar	1	1	xlib	xlib:1	
+22a1	g_22a1	uchar	1	1	help	help:2,ui:1	
+22a2	g_last_scancode	int	2	2	kbd	race:5,kbd:5,hud:3,track:2,controls:2,mainmenu:2,help:2,ui:2	0x80 = none
+22a4	g_bios_ticks	ulong far *	4	4	kbd	timer:2,kbd:2,hud:1	-> 0040:006C
+22a8	g_22a8	ulong	4	20	main	main:2	
+22bc	g_22bc	uchar	1	1	top10	top10:2	
+22bd	g_22bd	uchar	1	1	top10	top10:2	
+22be	g_22be	uint	2	6	main	main:2	
+22c4	g_mouse_buttons	char	1	1	joymouse	xlib:2,joymouse:2	-2 = not yet detected
+22c5	g_22c5	uchar	1	1	xlib	xlib:2	
+22c6	g_xms_present	byte	1	2	xms	xms:12,main:2	
+22c8	g_xms_error	byte	1	2	xms	xms:8	last XMS error code (BL)
+22ca	g_xms_max_slots	int	2	2	xms	xmsimg:7,main:2	
+22cc	g_xms_slot_count	int	2	2	xms	xmsimg:14	
+22ce	g_xms_store_capacity	long	4	4	xms	xmsimg:2	bytes allocated in the EMB
+22d2	g_xms_store_write_ofs	ulong	4	98	xms	xmsimg:10	next free byte in the EMB; starts at max_slots*8 (after the directory)
+2334	g_2334	uchar	1	1	ui	ui:2	
+2335	g_2335	uchar	1	1233	ui	ui:2	
+2806	g_2806	uint	2	24	race	race:2,ai:1	
+281e	g_281e	uint	2	2	race	race:2,loadgfx:1	
+2820	g_2820	uint	2	6	race	race:2	
+2826	g_image16_tune_ind	Image16 far *	4	4	loadgfx	loadgfx:2,mainmenu:2	/tune_ind 16-bit image
+282a	g_image16_282a	Image16 far *	4	4	loadgfx	loadgfx:2,mainmenu:2	
+282e	g_image16_282e	Image16 far *	4	8	loadgfx	loadgfx:2,mainmenu:2	
+2836	g_2836	uint	2	2	race	race:2,loadgfx:1	
+2838	g_2838	uint	2	74	race	race:2	
+2882	g_rule_weapons	int	2	2	config	race:4,config:4,controls:2,hud:2,ai:2,mainmenu:2,tuning:2	
+2884	g_rule_tuning	int	2	2	config	config:4,main:2,mainmenu:2,tuning:2	0 = all tuning parts fixed at level 4
+2886	g_rule_fuel	int	2	2	config	config:4,race:3,track:2,hud:2,ai:2,tuning:2	fuel amount factor (0 = fuel off)
+2888	g_rule_damage	int	2	2	config	config:4,track:2,hud:2,weapons:2,race:2,tuning:2	damage percentage (0 = off)
+288a	g_rule_car_collisions	int	2	2	config	race:2,config:2	
+288c	g_rule_start_money	int	2	2	config	main:2,config:2	
+288e	g_rule_race_money	int	2	2	config	race:2,config:2	
+2890	g_rule_place_money	int	2	2	race	race:4,config:2	
+2892	g_rule_2892	int	2	2	config	race:2,config:2	
+2894	g_config_date	int	2	2	config	config:4,main:2	date stamp saved in SLICKS.CFG (day+month*31+year*372), used for trial check
+2896	g_player_state	PlayerState[4]	216	216	track	track:5,race:4,savegame:4,weapons:2,ai:2,hud:2	
+296e	g_player_colors	byte[4][6]	24	24	loadgfx	loadgfx:1,mainmenu:1,profiles:1	two RGB colours per player (copied from profile colours DS:0159)
+2986	g_2986	uint	2	2	race	race:4,track:2	
+2988	g_2988	uint	2	200	race	track:2,race:2	
+2a50	g_2a50	uint	2	200	race	track:2,race:2	
+2b18	g_2b18	uint	2	200	track	track:2,race:1	
+2be0	g_2be0	uint	2	200	track	track:2,race:1	
+2ca8	g_2ca8	uchar	1	100	race	track:2,race:2	
+2d0c	g_2d0c	uchar	1	200	track	track:2,race:1	
+2dd4	g_special_object_images	byte far *[51]	204	204	loadgfx	loadgfx:2,race:1,kbd:1	cached special object images / extra sprites from SLICKS.DAT
+2ea0	g_special_object_count	int	2	2	loadgfx	loadgfx:2	
+2ea2	g_2ea2	uchar	1	1	ai	track:2,ai:2	
+2ea3	g_2ea3	uchar	1	1	track	track:4	
+2ea4	g_2ea4	uchar	1	30	track	track:2,ai:1	
+2ec2	g_2ec2	uchar	1	30	track	track:2,ai:1	
+2ee0	g_2ee0	uint	2	20	track	track:3,ai:2	
+2ef4	g_2ef4	uint	2	20	ai	ai:2,track:2	
+2f08	g_damage_objects	byte	1	1	ai	track:2,weapons:2,ai:2,race:2	0 if track has no damage/fuel objects usable
+2f09	g_profile_count	int	2	2	profiles	profiles:6,savegame:2,config:2	includes the 3 built-in profiles
+2f0b	g_profile_names	char[100][21]	2100	2100	profiles	profiles:3,savegame:2,race:2,mainmenu:1,config:1,tuning:1,help:1	
+373f	g_profile_flags	byte[100]	100	100	profiles	profiles:8,config:2	bit0 computer, bit1 shared/may be reused in several slots
+37a3	g_profile_level	byte[100]	100	100	profiles	profiles:4,config:2,race:2	10..100 (default 100); >100 excludes TOP10 entry
+3807	g_profile_car	byte[100]	100	100	profiles	profiles:7,config:2	preferred car (>= car count = random)
+386b	g_profile_stats	ProfileStats[100]	2000	2000	profiles	profiles:2,race:1,mainmenu:1,config:1	
+403b	g_profile_code	char[100][9]	900	900	config	profiles:2,config:2,hud:1	9-byte string per profile, stored +0x28 in SLICKS.PLR (password?)
+43bf	g_profile_43bf	byte[100]	100	100	main	main:2,profiles:1	copied by profile_copy, not saved
+4423	g_player_car	byte[4]	4	4	savegame	savegame:4,race:3,tuning:2,main:1,profiles:1	
+4427	g_player_type	char[4]	4	4	race	race:5,savegame:4,ai:4,tuning:4,track:2,hud:2,mainmenu:2,controls:1,weapons:1,profiles:1	-1 human, 1 computer, 0 none
+442b	g_player_loaded_car	char[4]	4	4	main	main:2,loadgfx:1	car whose data is currently loaded
+442f	g_finish_pos	char[4]	4	4	race	race:5,top10:1,hud:1	finishing position (-1/0 while racing)
+4433	g_hud_bg_image	byte far *[4]	16	16	hud	hud:1,race:1	
+4443	g_hud_bar_image	byte far *[4]	16	16	hud	hud:1,race:1	
+4453	g_human_players	byte[4]	4	4	controls	controls:2,profiles:1	player index of n-th human
+4457	g_player_money	int[4]	8	8	savegame	savegame:4,race:2,tuning:2,main:1	cash for tuning shop
+445f	g_player_laps	int[4]	8	8	race	race:4,hud:1,ai:1	completed laps
+4467	g_best_lap	long[4]	16	16	race	race:5,hud:1	best lap time (init 30000)
+4477	g_num_players	byte	1	1	race	race:6,tuning:4,profiles:2,mainmenu:1	
+4478	g_race_laps	int	2	2	race	race:4,ai:2	
+447a	g_447a	uchar	1	1	hud	hud:2,race:2	
+447b	g_447b	uchar	1	1	hud	hud:2,race:2	
+447c	g_447c	uint	2	2	main	race:2,main:2,mainmenu:2	
+447e	g_447e	uint	2	2	loadgfx	loadgfx:2,mainmenu:2	
+4480	g_4480	uint	2	4	loadgfx	loadgfx:2	
+4484	g_image16_4484	Image16 far *	4	4	loadgfx	loadgfx:2,mainmenu:2	
+4488	g_image16_4488	Image16 far *	4	4	loadgfx	loadgfx:2,mainmenu:2	
+448c	g_image16_448c	Image16 far *	4	4	loadgfx	loadgfx:2,top10:2	drawn in top10 list for flag bit 2
+4490	g_image16_4490	Image16 far *	4	70	loadgfx	loadgfx:2,race:2	best-time marker in intermission
+44d6	g_player_handling	int[4]	8	8	race	race:3	surface-dependent from car stats
+44de	g_player_max_power	int[4]	8	8	race	race:3	engine power cap /100
+44e6	g_44e6	uchar	1	1	loadgfx	loadgfx:2,race:2	
+44e7	g_44e7	uchar	1	1	race	race:2	
+44e8	g_44e8	uint	2	5	loadgfx	loadgfx:1,race:1	
+44ed	g_44ed	uchar	1	1	race	race:2	
+44ee	g_44ee	uchar	1	1	race	race:2	
+44ef	g_44ef	uchar	1	16	race	race:2	
+44ff	g_44ff	uchar	1	5	race	race:2	
+4504	g_track_height_map	byte far *	4	4	track	track:6,mainmenu:4,tuning:4,loadgfx:2,race:2	320x200 collision map (64000 bytes): height*8 + (surface&7); also used as image buffer in menus
+4508	g_track_surface_hi_map	byte far *	4	4	track	track:6,race:2	packed 2 bits/pixel (16000 bytes, 80 per row): surface bits 3-4
+450c	g_player_sound_channel	byte[4]	4	4	race	race:2	
+4510	g_4510	uint	2	2	race	race:4	
+4512	g_4512	uchar	1	2	profiles	profiles:4,savegame:2,main:2,mainmenu:2	
+4514	g_player_4514	byte[4]	4	8	race	race:1	
+451c	g_player_451c	byte[4]	4	44	race	race:3	
+4548	g_car_marker_x	char[4][2][16]	128	128	loadgfx	loadgfx:1,race:1	sprite marker coords per player/marker/frame
+45c8	g_car_marker_y	char[4][2][16]	128	128	loadgfx	loadgfx:1,race:1	
+4648	g_4648	uint	2	2	tracklist	tracklist:7,savegame:4,race:4,main:2,mainmenu:2	
+464a	g_464a	uint	2	2	tracklist	tracklist:6,savegame:4,race:4,main:2,mainmenu:2	
+464c	g_464c	uint	2	2	tracklist	tracklist:8,mainmenu:3,savegame:2,main:2	
+464e	g_player_464e	byte[4]	4	4	race	race:3,track:1	
+4652	g_player_colliding	byte[4]	4	4	race	race:3	car-car collision in progress
+4656	g_top10	Top10Entry[11]	319	319	top10	top10:8,race:2,mainmenu:2,hud:1	TOP10 of current track; [0] = track record (time DS:466a), [1..10] list (time of [1] = DS:4687)
+4795	g_top10_race_count	int	2	2	top10	top10:6,race:2	number of records set on this track, stored after TOP10 in track file
+4797	g_date_day	int	2	2	config	config:4,race:2,main:2	current date (read_current_date); 0 if year<1997
+4799	g_date_month	int	2	2	config	config:4,race:2,main:2	
+479b	g_date_year	int	2	2	config	config:4,race:2,main:2	
+479d	g_car_sprite_offset	int[4]	8	8	loadgfx	loadgfx:1,tuning:1	
+47a5	g_track_author	char[65]	65	65	track	track:2	first header string of track file (uppercased), checksummed
+47e6	g_track_registered	char[65]	65	65	track	track:2,top10:1	second header string of track file ('Registered'...)
+4827	g_car_images16	Image16 far *[16]	64	64	mainmenu	mainmenu:2,race:1,tuning:1	/carimage16 hicolor car pictures (load_car_images)
+4867	g_car_shadow_w	byte[4]	4	4	loadgfx	loadgfx:2	car data byte per player (load_player_car)
+486b	g_car_shadow_h	byte[4]	4	4	loadgfx	loadgfx:2	car data byte per player (load_player_car)
+486f	g_car_radius	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+4873	g_car_power	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+4877	g_car_handling	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+487b	g_car_stat_487b	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+487f	g_car_stat_487f	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+4883	g_car_stat_4883	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+4887	g_car_stat_4887	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+488b	g_car_stat_488b	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+488f	g_car_stat_488f	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+4893	g_car_stat_4893	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+4897	g_car_stat_4897	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+489b	g_car_stat_489b	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+489f	g_car_stat_489f	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48a3	g_car_stat_48a3	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48a7	g_car_stat_48a7	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48ab	g_car_stat_48ab	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48af	g_car_stat_48af	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48b3	g_car_stat_48b3	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48b7	g_car_stat_48b7	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48bb	g_car_stat_48bb	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48bf	g_car_mass	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48c3	g_car_stat_48c3	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48c7	g_car_stat_48c7	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48cb	g_car_stat_48cb	byte[4]	4	4	loadgfx	loadgfx:1,race:1	car data byte per player (load_player_car)
+48cf	g_car_stat_48cf	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48d3	g_car_stat_48d3	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48d7	g_car_stat_48d7	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48db	g_car_stat_48db	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48df	g_car_fuel_tank	byte[4]	4	4	loadgfx	loadgfx:1	car data byte per player (load_player_car)
+48e3	g_car_armour	byte[4]	4	4	loadgfx	loadgfx:1,weapons:1	car data byte per player (load_player_car)
+48e7	g_car_sprites	byte far *[4][17]	272	1088	loadgfx	loadgfx:3,race:2	per player 17 car sprite buffers (420 bytes each): 16 rotation frames + [16] square/shadow sprite (DS:4927+p*0x44)
+4d27	g_player_controls	PlayerControls[4]	20	20	ai	controls:2,ai:2,race:2	
+4d3b	g_key_bindings	PlayerControls[4]	20	20	config	config:4,controls:1,main:1	scancodes per human player (indexed via DS:4453)
+4d4f	g_player_hit_car	byte[4]	4	4	race	race:3,tuning:1	
+4d53	g_player_4d53	byte[4]	4	4	race	race:3	
+4d57	g_player_accelerating	byte[4]	4	4	race	race:3	
+4d5b	g_player_surface_eff	byte[4]	4	4	race	race:1	surface used for physics (0 while airborne)
+4d5f	g_player_surface	byte[4]	4	4	race	race:1	
+4d63	g_player_surface_hi	byte[4]	4	4	race	race:1	
+4d67	g_player_surface_lo	byte[4]	4	4	race	race:1	
+4d6b	g_player_layer	byte[4]	4	4	track	track:3,ai:1,race:1	bridge level
+4d6f	g_player_x	long[4]	16	16	ai	ai:4,race:3,track:2,weapons:2	x*100
+4d7f	g_player_y	long[4]	16	16	ai	ai:4,race:3,track:2,weapons:2	y*100
+4d8f	g_dat_object_xms_base	int	2	2	track	track:4,loadgfx:2	XMS image slot of first SLICKS.DAT track object
+4d91	g_dat_mask_xms_base	int	2	2	loadgfx	track:2,loadgfx:2	XMS slot of first object mask
+4d93	g_dat_object_count	int	2	2	track	track:4,loadgfx:2	number of track object images (must be >= 0x32)
+4d95	g_4d95	uint	2	2	loadgfx	loadgfx:2,race:2	
+4d97	g_dat_mask_count	int	2	2	loadgfx	track:2,loadgfx:2	number of object masks
+4d99	g_player_px	int[4]	8	8	race	race:3,ai:2	pixel x
+4da1	g_player_py	int[4]	8	8	race	race:3,ai:2	pixel y
+4da9	g_ai_timer	int[4]	8	16	race	race:3,ai:1	init 60000
+4db9	g_car_phys_4db9	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4dc1	g_car_phys_4dc1	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4dc9	g_car_phys_4dc9	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets (velocity damping >>15)
+4dd1	g_car_phys_4dd1	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4dd9	g_car_phys_4dd9	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4de1	g_car_phys_4de1	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets (engine power damping >>15)
+4de9	g_car_phys_4de9	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4df1	g_car_phys_4df1	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4df9	g_car_phys_4df9	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4e01	g_car_phys_4e01	int[4]	8	8	tuning	tuning:1	per-player physics coefficient set by init_player_offsets
+4e09	g_4e09	uint	2	2	track	track:4,ai:2	
+4e0b	g_4e0b	uint	2	600	track	track:3,ai:1	
+5063	g_5063	uint	2	600	track	track:3,ai:1	
+52bb	g_52bb	uint	2	600	track	track:2,ai:1	
+5513	g_5513	uint	2	600	track	track:2,ai:1	
+576b	g_576b	uint	2	600	track	track:2,ai:1	
+59c3	g_59c3	uint	2	900	track	track:2,ai:1	
+5d47	g_5d47	uint	2	2	race	track:2,race:2	
+5d49	g_5d49	uint	2	200	track	track:2,race:1	
+5e11	g_5e11	uint	2	200	track	track:2,race:1	
+5ed9	g_5ed9	uint	2	200	track	track:2,race:1	
+5fa1	g_5fa1	uint	2	200	track	track:2,race:1	
+6069	g_6069	uint	2	4	ai	track:2,ai:2	
+606d	g_606d	uint	2	2	ai	track:1,ai:1	
+606f	g_606f	uint	2	198	ai	ai:1	
+6135	g_6135	uint	2	202	ai	track:1,ai:1	
+61ff	g_player_heading	int[4]	8	10	race	track:2,race:2,ai:1	angle, /0x4b0 = 16 directions
+6209	g_player_points	int[4]	8	8	savegame	savegame:4,race:3,mainmenu:1	championship points
+6211	g_player_vx	long[4]	16	16	race	race:3,weapons:2,ai:1	
+6221	g_player_vy	long[4]	16	16	race	race:3,weapons:2,ai:1	
+6231	g_player_speed	long[4]	16	16	ai	ai:2,weapons:1,race:1	
+6241	g_race_clock	long	4	72	ai	ai:2,race:2	
+6289	g_palette_partii	uchar far *	4	4	palette	main:2,loadgfx:1	/PartII palette
+628d	g_palette_main	uchar far *	4	4	palette	race:5,loadgfx:3,hud:2,mainmenu:2	main game palette (load_fonts)
+6291	g_palette_6291	uchar far *	4	8	palette	mainmenu:2,loadgfx:1	palette used by show_race_results
+6299	g_palette_tune	uchar far *	4	40	palette	tuning:2,loadgfx:1	palette used by tuning_shop
+62c1	g_62c1	uchar	1	1	hud	hud:2	
+62c2	g_62c2	uchar	1	1	hud	hud:2	
+62c3	g_62c3	uchar	1	5	hud	hud:2	
+62c8	g_ai_last_px	int[4]	8	8	ai	ai:1	stuck detection
+62d0	g_ai_last_py	int[4]	8	8	ai	ai:1	
+62d8	g_ai_stuck_timer	int[4]	8	8	ai	ai:1,race:1	
+62e0	g_ai_waypoint	int[4]	8	8	ai	ai:1,race:1	
+62e8	g_ai_target_x	int[4]	8	8	ai	ai:2,race:1	
+62f0	g_ai_target_y	int[4]	8	8	ai	ai:2	
+62f8	g_ai_reverse_timer	int[4]	8	8	ai	ai:1,race:1	
+6300	g_ai_timer2	int[4]	8	8	ai	ai:1,race:1	
+6308	g_ai_state	byte[4]	4	4	ai	ai:1,race:1	0 follow waypoints, 1 go to target, 2 reverse/unstick
+630c	g_ai_630c	byte[4]	4	4	ai	ai:1	
+6310	g_ai_6310	byte[4]	4	4	ai	ai:1,race:1	
+6314	g_ai_pit	byte[4]	4	12	ai	ai:1,race:1	
+6320	g_player_upgrades	int[4][13]	104	104	tuning	tuning:6,savegame:3,hud:1,weapons:1,ai:1,race:1,main:1	tuning levels (parts 0-4) and weapon ammo (parts 5-12)
+6388	g_car_perf	int[4][7]	56	108	race	race:1,tuning:1	computed by calc_player_car_stats
+63f4	g_63f4	uchar	1	1	mainmenu	mainmenu:2	
+63f5	g_63f5	uint	2	2	mainmenu	mainmenu:2	
+63f7	g_settings_backup	GameSettings	106	106	mainmenu	mainmenu:1	
+6461	g_6461	uint	2	2	mainmenu	mainmenu:2	
+6463	g_6463	uint	2	7	mainmenu	mainmenu:1	
+646a	g_646a	uint	2	2	savegame	savegame:4,font:2	
+646c	g_646c	uint	2	2	savegame	savegame:4,font:2	
+646e	g_sample_rate	int[50]	100	100	sound	sound:4	playback rate per sample handle
+64d2	g_voice_sample	int[32]	64	66	sound	sound:3	sample playing on voice (channel-1); code also addresses it as 0x64d0+channel*2
+6514	g_gus_sample_addr	ulong[50]	200	200	sound	sound:3	GUS DRAM address of each sample header
+65dc	g_gus_loop_start	ulong	4	4	sound	sound:2	
+65e0	g_gus_loop_end	ulong	4	4	sound	sound:2	
+65e4	g_65e4	uint	2	2	race	sound:1,race:1	
+65e6	g_65e6	uint	2	2	sound	sound:1	
+65e8	g_65e8	uint	2	2	sound	sound:1	
+65ea	g_65ea	uint	2	2	sound	sound:1	
+65ec	g_65ec	uint	2	2	sound	sound:1	
+65ee	g_65ee	uint	2	2	sound	sound:1	
+65f0	g_65f0	uchar	1	2	sound	sound:1	
+65f2	g_65f2	uint	2	2	sound	sound:1	
+65f4	g_sb_chan_pos	char far *[16]	64	66	sound	sound:3	SB mixer: current data pointer per channel (1-based)
+6636	g_sb_chan_remaining	int[16]	32	32	sound	sound:2	
+6656	g_sb_chan_step	int[16]	32	32	sound	sound:3	
+6676	g_sb_chan_frac	int[16]	32	32	sound	sound:2	
+6696	g_sb_chan_step_acc	int[16]	32	32	sound	sound:3	
+66b6	g_sb_chan_rate_ratio	int[16]	32	34	sound	sound:1	
+66d8	g_cur_palette	uchar far *	4	4	ui	ui:9,race:6,mainmenu:6,hud:4,image:4,top10:2,track:2,main:2,tuning:2,palette:2,tracklist:1	current palette pointer (usually -> g_palette_buf)
+66dc	g_palette_buf	uchar[768]	768	768	palette	palette:2	current RGB palette buffer (256*3, 6-bit)
+69dc	g_old_int8	void far *	4	4	timer	timer:2	
+69e0	g_timer_ticks	ulong	4	4	timer	race:2,palette:2,timer:2	
+69e4	g_timer_ticks2	ulong	4	4	timer	timer:2	
+69e8	g_pit_divisor	long	4	4	timer	timer:2	
+69ec	g_music_channel	char	1	2	music	music:4	
+69ee	g_help_page_text	char far *	4	772	help	help:6	buffer of current help topic text (size DS:6dbd)
+6cf2	g_6cf2	uchar	1	1	help	help:5	
+6cf3	g_6cf3	uchar	1	2	help	help:2	
+6cf5	g_6cf5	uchar	1	1	help	help:2	
+6cf6	g_6cf6	uchar	1	2	help	help:2	
+6cf8	g_6cf8	uchar	1	1	help	help:4	
+6cf9	g_6cf9	uchar	1	30	help	help:4	
+6d17	g_6d17	uchar	1	30	help	help:4	
+6d35	g_6d35	uchar	1	1	help	help:2	
+6d36	g_6d36	uchar	1	39	help	help:1	
+6d5d	g_6d5d	uchar	1	1	help	help:2	
+6d5e	g_6d5e	uint	2	2	help	help:4	
+6d60	g_6d60	uchar	1	1	help	help:6	
+6d61	g_6d61	uchar	1	1	help	help:2	
+6d62	g_help_index	byte far *	4	4	help	help:10	help index byte stream: type 0 + uppercased anchor name + NUL, or type 1(topic)/2(page) + 24-bit LE file offset
+6d66	g_help_index_entries	int	2	2	help	help:4	
+6d68	g_help_index_len	int	2	2	help	help:8	
+6d6a	g_help_index_cap	int	2	2	help	help:4	
+6d6c	g_help_header_lines	char far *[20]	80	80	help	help:4	'!' header lines of help file
+6dbc	g_help_header_count	byte	1	1	help	help:6	
+6dbd	g_help_max_topic_size	int	2	2	help	help:8	
+6dbf	g_help_body_offset	long	4	4	help	help:4	file offset after header lines
+6dc3	g_help_subpage	int	2	2	help	help:6	
+6dc5	g_help_link_count	int	2	2	help	help:6	
+6dc7	g_6dc7	uint	2	2	help	help:4	
+6dc9	g_help_last_topic_offset	long	4	5	help	help:4	
+6dce	g_sprite_images	byte far *[100]	400	400	sprite	sprite:6	registered sprite frame images (planar PBM)
+6f5e	g_joy_center_y	int[2]	4	4	joymouse	config:4,joymouse:1	
+6f62	g_joy_x	char[6]	6	6	joymouse	controls:1,joymouse:1	-100..100 per stick (0/1 game port, 2+ LPT)
+6f68	g_joy_y	char[6]	6	6	joymouse	controls:1,joymouse:1	
+6f6e	g_joy_buttons	byte[6]	6	8	joymouse	joymouse:2,controls:1	
+6f76	g_mouse_bg_x	int	2	2	joymouse	joymouse:2	
+6f78	g_mouse_bg_y	int	2	2	joymouse	joymouse:2	
+6f7a	g_mouse_bg	byte far *	4	4	joymouse	joymouse:2	saved background under the cursor
+6f7e	g_mouse_cursor_img	byte far *	4	6	joymouse	joymouse:2	
+6f84	g_xms_driver	void far *	4	4	xms	xms:9	XMS driver entry point (INT 2Fh AX=4310h)
+6f88	g_xms_store_size_kb	uint	2	2	xms	xmsimg:2,main:1	current size of the image store EMB in KB
+6f8a	g_xms_store_handle	uint	2	36982	xms	xmsimg:20,tracklist:1	XMS handle of the image store (directory of XmsImageEntry at offset 0)

@@ -4,3 +4,4 @@
 *.lock
 *.lock~
 src/og/build/
+re/export/
