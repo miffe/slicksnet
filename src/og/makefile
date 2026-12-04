@@ -1,5 +1,5 @@
 # Open Watcom v2 makefile for the Slicks 'N' Slide source reconstruction.
-# Use ./build.sh (sets up the Watcom environment), or: wmake [target] [RELEASE=1]
+# Use ./build.sh (sets up the Watcom environment), or: wmake [target] [DEBUG=1]
 #
 # Targets:
 #   all (default)  build build/SLICKS.EXE
@@ -14,19 +14,24 @@
 #   annotations. The Watcom C library headers pin their own (register) convention,
 #   so CRT calls are unaffected (verified: printf_ etc. still link and run).
 
-!ifdef RELEASE
-DBGFLAGS = -ox -d0
-LDDEBUG  =
-!else
+# Default build is optimised: the game itself refuses to start with less than 350 KB of free
+# conventional memory, and the unoptimised debug build is too big for that.
+# DEBUG=1 builds an unoptimised build with debug info into build/dbg/ (for wd/wdw debugging
+# with a reduced memory check or more free memory).
+!ifdef DEBUG
 DBGFLAGS = -od -d2
 LDDEBUG  = debug all
+OBJDIR   = build/dbg
+!else
+DBGFLAGS = -ox -d0
+LDDEBUG  =
+OBJDIR   = build
 !endif
 
 CC = wcc
 AS = wasm
 LD = wlink
 
-OBJDIR = build
 EXE    = $(OBJDIR)/SLICKS.EXE
 
 CFLAGS = -ml -zp1 -ecc -j -2 -bt=dos -zq -w4 -wcd=202 $(DBGFLAGS) -i=. -i=xlib
@@ -88,4 +93,4 @@ $(EXE): $(OBJS) makefile
 	$(LD) @$(OBJDIR)/slicks.lnk
 
 clean: .SYMBOLIC
-	@if exist $(OBJDIR) rm -rf $(OBJDIR)
+	@if exist build rm -rf build

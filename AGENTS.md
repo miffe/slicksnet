@@ -114,13 +114,22 @@ Always test apply scripts on a copy of `ghidra/sns.gpr`+`ghidra/sns.rep` first a
 Goal: C/asm source that builds with **Open Watcom v2** (`/opt/watcom`) into a DOS EXE that behaves like the
 original and runs with the original data files. Not byte-identical.
 
+- `./play.sh` (repo root) builds and starts the rebuilt game in DOSBox-X; `./play.sh --og` runs the original.
 - `./build.sh` (wraps `wmake`; sets `WATCOM`, `PATH`, `INCLUDE=$WATCOM/h` – the DOS headers, not `lh/`).
-  `./build.sh check` compiles all modules without linking, `./build.sh clean`, `./build.sh RELEASE=1`.
+  Default = optimised build → `build/SLICKS.EXE`. `./build.sh DEBUG=1` → unoptimised + debug info in
+  `build/dbg/` (too big for the game's own 350 KB free-memory check). `check`, `clean` targets.
+  `./cc.sh file.c ...` compiles single files with the project flags.
 - `./run.sh` copies `og/` data + `build/SLICKS.EXE` into `build/run/` and starts DOSBox-X (`dosbox.conf`:
   486, XMS, SB16 A220 I7 D1). `--og` runs the original EXE instead; `--headless` runs without a window and prints
-  the program's stdout (redirected to `OUT.TXT`).
+  the program's stdout (redirected to `OUT.TXT`; only flushed if the program exits).
+- **Headless DOSBox-X: `WAYLAND_DISPLAY` must be unset** (`env -u WAYLAND_DISPLAY ...`), otherwise it still tries
+  to open a window. The scripts do this.
+- `./shot.sh [--og] OUTDIR STEP...` runs the game on a virtual X display (Xvfb) and takes a screenshot after each
+  step; a step is `SECONDS` or `SECONDS:xdotool-keys` (e.g. `./shot.sh build/s 40 "2:Return" 10 "2:Escape" 8`).
+  Use it to compare rebuilt vs. original screens (`magick` to trim/stitch). The title nag needs ~40 s before
+  a key is accepted. Tracks/AI purchases are random (seeded from the clock), so they differ between runs.
 - Flags: `-ml` (large model), `-zp1` (byte packing), `-j` (signed char, like Borland), `-ecc` (cdecl default, like Borland, so asm interoperates;
-  Watcom CRT headers pin their own convention, verified to link and run), `-2`, debug `-od -d2` by default.
+  Watcom CRT headers pin their own convention, verified to link and run), `-2`, `-ox` (or `-od -d2` with DEBUG=1).
 - Add every new module to `C_OBJS` / `ASM_OBJS` in `makefile`; asm is searched in `xlib/` then `.`.
 - Conventions agreed with the user:
   - **No Borland CRT port** (segment 1000 is dropped). Use the Watcom C library; Borland-only calls go through a
@@ -130,7 +139,10 @@ original and runs with the original data files. Not byte-identical.
     referenced mid-string become named arrays); other globals/tables live in the module that owns them, with
     `extern`s in that module's header. Shared structs/enums go in `slicks.h`.
   - Keep shareware/registered behaviour faithful to the original unless told otherwise.
-- `main.c` is currently only a toolchain smoke test.
+- Module status / per-module notes (deviations, kept original bugs, signature changes): `src/og/notes/*.md`.
+- Layout-dependent bugs: the original sometimes overran buffers into harmless neighbours; with Watcom's
+  different data layout these can clobber other globals (e.g. the busy-icon buffer overrunning
+  `g_cur_palette`). If something looks corrupted, check the map file (`build/slicks.map`) for the neighbours.
 
 ## History
 
@@ -142,6 +154,10 @@ original and runs with the original data files. Not byte-identical.
 4. Reorganised: original game files → `og/`, Ghidra project + unpacked EXE → `ghidra/`, analysis data → `re/`.
 5. Open Watcom build skeleton in `src/og/` (makefile, build/run scripts, DOSBox-X config), verified end to end
    with a smoke-test `main.c` running headless in DOSBox-X.
+6. Full port by 9 parallel subagents (xlib, sound, gfx, engine, system, ui, front, gameA, gameB) plus
+   coordinator integration (bcompat heap, startup.c for Borland #pragma startup/exit, signed char).
+   Links cleanly; runs through intro, title, main menu, tuning shop and into a race in DOSBox-X, visually
+   matching the original.
 
 ## Open items / ideas
 

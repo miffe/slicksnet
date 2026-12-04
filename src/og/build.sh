@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build with Open Watcom v2. Arguments are passed to wmake, e.g.:
-#   ./build.sh            debug build  -> build/SLICKS.EXE
-#   ./build.sh RELEASE=1  optimised build
+#   ./build.sh            optimised build -> build/SLICKS.EXE
+#   ./build.sh DEBUG=1    unoptimised build with debug info -> build/dbg/SLICKS.EXE
 #   ./build.sh check      compile all modules, no link
 #   ./build.sh clean
 set -e

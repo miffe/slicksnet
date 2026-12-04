@@ -30,7 +30,10 @@ signed char g_2050 = 0x42;      /* DS:2050 tint percentage used for dialog shadi
 static char g_busy_shown;       /* DS:2334 busy icon is on screen */
 static uchar g_busy_counter;    /* DS:2335 cycles the busy icon colour */
 uchar *g_cur_palette;           /* DS:66d8 current palette pointer (usually -> g_palette_buf) */
-static byte g_busy_bg[64];      /* DS:6f8c background under the busy icon */
+/* DS:6f8c background under the busy icon. x_get_pbm(.., 7, 8, ..) stores a 2-byte header +
+ * 4 planes x 2 x 8 bytes + padding (> 64 bytes); the original buffer sat at the end of DS so the
+ * overrun was harmless - here it clobbered g_cur_palette, so the buffer is larger. */
+static byte g_busy_bg[96];
 
 /* ---- functions --------------------------------------------------------------- */
 
