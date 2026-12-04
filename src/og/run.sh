@@ -12,10 +12,12 @@ RUN="$HERE/build/run"
 
 USE_OG=0
 HEADLESS=0
+PREPARE=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --og) USE_OG=1; shift ;;
         --headless) HEADLESS=1; shift ;;
+        --prepare-only) PREPARE=1; shift ;;
         *) break ;;
     esac
 done
@@ -38,8 +40,11 @@ else
     cp build/SLICKS.EXE "$RUN/"
 fi
 
+[ "$PREPARE" = 1 ] && exit 0
+
 if [ "$HEADLESS" = 1 ]; then
-    SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
+    # headless: WAYLAND_DISPLAY must be unset or DOSBox-X still tries to open a window
+    env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
     dosbox-x -conf "$HERE/dosbox.conf" -nomenu -fastlaunch \
         -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $ARGS > OUT.TXT" -c "exit" >/dev/null 2>&1 || true
     tr -d '\r' < "$RUN/OUT.TXT"

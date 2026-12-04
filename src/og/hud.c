@@ -9,9 +9,6 @@
 #define HUD_X(p)        ((p) * 0x3c)    /* HUD panel x offset per player */
 #define HUD_BAR_LEN     20              /* bar length in pixels */
 
-/* key-config dialog at 1fcc:52eb: not in the Ghidra function list (see notes/gameB.md) */
-extern void keys_config_dialog(int x, int y);
-
 /* ---- globals owned by this module ---------------------------------------------------- */
 char g_0737;
 byte *g_hud_bg_image[4];
@@ -52,8 +49,8 @@ void draw_player_hud_bars(char player)
         x_rect_fill_clipped(base + 6, 0xbb, x2, 0xbc, g_0737, g_x_hidden_page_offs);
         x_put_pbm(base - 10, 0xc0, g_hud_bar_image[player], g_x_hidden_page_offs);
         x_put_pbm(base - 10, 0xc0, g_hud_bar_image[player], g_x_visible_page_offs);
-        x_put_masked_pbm(base - 9, 0xc0, g_part_icons[part], g_x_visible_page_offs);
-        x_put_masked_pbm(base - 9, 0xc0, g_part_icons[part], g_x_hidden_page_offs);
+        x_put_masked_pbm(base - 9, 0xc0, g_sprites_63c0[part], g_x_visible_page_offs);
+        x_put_masked_pbm(base - 9, 0xc0, g_sprites_63c0[part], g_x_hidden_page_offs);
     }
 
     if (g_rule_fuel != 0) {

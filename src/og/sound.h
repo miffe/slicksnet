@@ -85,6 +85,7 @@ int snd_load_wav(char *filename, byte flags); /* 2793:0c71 */
 void sb_start_dma(byte page, uint offset, uint length); /* 2793:0f97 */
 void __interrupt __far sb_irq_handler(void); /* 2793:1054 */
 void sb_reset_dsp(void); /* 2793:127f */
+extern char *g_sb_dma_buf[2]; /* DS:65e4 the two SB DMA buffer halves (F3 debug view in race.c) */
 void snd_shutdown(void); /* 2793:1293 exit routine (atexit, see startup.c) */
 void sb_parse_blaster_env(void); /* 2793:12e7 */
 void snd_set_master_volume(byte volume); /* 2793:147e */

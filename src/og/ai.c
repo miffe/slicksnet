@@ -50,6 +50,15 @@ signed char g_ai_pit[4];
 
 static byte s_ai_fire_counter[4];   /* DS:62c4 frames since last fire check */
 
+/* jump timer of the excluded player; exclude_player 4 (missiles/mines pass check_player 5) reads
+   past g_player_state[] in the original, i.e. DS:2992 = g_2988[5] */
+static int excluded_jump_timer(char exclude_player)
+{
+    if (exclude_player >= 0 && exclude_player < 4)
+        return g_player_state[exclude_player].jump_timer;
+    return g_2988[5];
+}
+
 /* 1413:2c8c - index+1 of another active car on 'layer' within 5 pixels of (x,y), else 0 */
 char find_player_near_point(int x, int y, char exclude_player, char layer)
 {
@@ -58,7 +67,7 @@ char find_player_near_point(int x, int y, char exclude_player, char layer)
     for (p = 0; p < 4; p++) {
         /* note: the original tests the jump timer of exclude_player, not of p */
         if (exclude_player != p && g_player_layer[p] == (byte)layer &&
-            g_player_state[exclude_player].jump_timer == 0 && g_player_type[p] != 0) {
+            excluded_jump_timer(exclude_player) == 0 && g_player_type[p] != 0) {
             dx = (int)(g_player_x[p] / 100) - x;
             dy = (int)(g_player_y[p] / 100) - y;
             if (dx > -5 && dx < 5 && dy > -5 && dy < 5)

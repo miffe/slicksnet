@@ -70,6 +70,10 @@ int g_car_perf[4][7];
 static char s_block_sprite[MAX_SPECIAL_BLOCKS];     /* DS:2d70 sprite id of each special block */
 static int s_last_free_px[4];                       /* DS:4db1 last position outside walls */
 static byte s_last_free_py[4];                      /* DS:61fb */
+/* per car type (DS:0562, 056c, 0576): engine sample index, engine pitch base and pitch factor */
+static const signed char g_car_engine_sample[10] = { 17, 17, 21, 22, 19, 18, 20, 18, 23, 24 };
+static const signed char g_car_sound_base[10] = { 22, 30, 15, 15, 20, 20, 33, 20, 20, 40 };
+static const signed char g_car_sound_mul[10] = { 7, 9, 2, 3, 4, 4, 5, 3, 10, 7 };
 static const signed char s_finish_points[5] = { 0, 3, 2, 1, 0 };  /* DS:03b8 by finishing position */
 /* special block tables (DS:0146, 014b, 0150), x/y offset is loadgfx's g_special_block_offset */
 static const signed char s_block_layer[5] = { 6, 1, 6, 4, 6 };
@@ -111,7 +115,6 @@ static int s_light_timer, s_light_dir, s_pit_tick, s_flicker;
 static int s_tmp;                   /* the original's reused local [bp-0x3c], see check_laps */
 static int s_step;                  /* the original's loop counter [bp-0x3a] (see move_car) */
 
-static uint long_div_coef(void);    /* (unused prototype guard) */
 
 /* byte of the original data segment at DS:0141+off (stale-index read, see check_laps) */
 static signed char ds_byte_0141(int off)
@@ -645,19 +648,6 @@ static void update_flicker(void)
         r = (uchar)(rnd(33) + 30);
         vga_set_palette_entry(0xb7, r, g, 10);
     }
-}
-
-/* spark/dust pixel with random velocity */
-static void spawn_spark(int x, int y, byte color, int spread, int life, byte depth)
-{
-    int vx, vy;
-
-    s_tmp = sprite_create_pixel(color);
-    vy = rnd(spread) - spread / 2;
-    vx = rnd(spread) - spread / 2;
-    sprite_set(s_tmp, x, y, vx, vy, 0, 0, 0, 0, 0, 0, 1, 3);
-    g_sprites[s_tmp].depth = depth;
-    g_sprites[s_tmp].lifetime = life;
 }
 
 /* projectile i of player p reached the end / hit something */
@@ -1634,7 +1624,7 @@ static int score_race(int track_index, const int *saved_type)
         }
         if (g_finish_pos[p] != 0)
             for (i = 0; i < p; i++)
-                if (g_finish_pos[i] > 0 && g_finish_pos[p] <= g_finish_pos[i])
+                if (g_finish_pos[i] > 0 && g_finish_pos[p] < g_finish_pos[i])
                     g_finish_pos[i]++;
         if (pos == 0)
             continue;

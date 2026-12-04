@@ -138,7 +138,7 @@ ulong g_gus_loop_end;                   /* DS:65e0 */
 
 /* SB mixer state. The per-channel arrays are indexed by the 1-based channel number
  * (entry 0 unused), as in the original. */
-static char *g_sb_dma_buf[2];           /* DS:65e4 the two DMA halves (8-bit unsigned) */
+char *g_sb_dma_buf[2];           /* DS:65e4 the two DMA halves (8-bit unsigned) */
 static int *g_sb_mix_buf;               /* DS:65ec 16-bit mix accumulators */
 static uint g_sb_dma_page[2];           /* DS:65f0 DMA page of each half */
 static uint g_sb_dma_offset[2];         /* DS:65f4 DMA offset (low 16 bits of linear address) */
