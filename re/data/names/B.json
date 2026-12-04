@@ -1,0 +1,1576 @@
+[
+ {
+  "entry": "1000:1912",
+  "name": "__brk",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "addr",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Sets the heap break to addr (checks against heap limits, resizes DOS block via __brk_setblock 1000:189c); returns 0 or -1.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1951",
+  "name": "__sbrk",
+  "convention": "__cdecl16near",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "incr",
+    "type": "long"
+   }
+  ],
+  "comment": "Grows/shrinks the far heap break by incr bytes (break at DS:008b/008d); returns old break or -1L.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:19dc",
+  "name": "farcoreleft",
+  "convention": "__cdecl16far",
+  "return": "ulong",
+  "params": [],
+  "comment": "Returns free far-heap memory (bytes between heap top and DOS block end), rounded down to 16 bytes.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1a2c",
+  "name": "getch",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Reads a key without echo via DOS INT21; returns pending ungetch char (DS:273c flag / DS:273d char) first.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1a8a",
+  "name": "gotoxy",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "Moves the text cursor to (x,y) relative to the conio window (DS:26ec..26ef) via BIOS video.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1ad3",
+  "name": "gettext",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "left",
+    "type": "int"
+   },
+   {
+    "name": "top",
+    "type": "int"
+   },
+   {
+    "name": "right",
+    "type": "int"
+   },
+   {
+    "name": "bottom",
+    "type": "int"
+   },
+   {
+    "name": "destin",
+    "type": "void far *"
+   }
+  ],
+  "comment": "conio gettext: copies a screen rectangle into a buffer of char/attr words.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1b29",
+  "name": "puttext",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "left",
+    "type": "int"
+   },
+   {
+    "name": "top",
+    "type": "int"
+   },
+   {
+    "name": "right",
+    "type": "int"
+   },
+   {
+    "name": "bottom",
+    "type": "int"
+   },
+   {
+    "name": "source",
+    "type": "void far *"
+   }
+  ],
+  "comment": "conio puttext: copies a buffer of char/attr words onto a screen rectangle.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1b7f",
+  "name": "harderr",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "handler",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Installs a DOS critical-error (INT 24h) handler; wrapper over __harderr_install. Game calls it with 2963:0008.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1b91",
+  "name": "hardresume",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "axret",
+    "type": "int"
+   }
+  ],
+  "comment": "Critical-error handler return to DOS with action code axret.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1b9f",
+  "name": "hardretn",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "retn",
+    "type": "int"
+   }
+  ],
+  "comment": "Critical-error handler return directly to the application with error code retn.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1c01",
+  "name": "__harderr_install",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "handler",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Stores handler at DS:7064, clears mode flag DS:705e, and hooks INT 24h with the RTL stub 1000:1bad via setvect.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1c2d",
+  "name": "_harderr",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "handler",
+    "type": "void far *"
+   }
+  ],
+  "comment": "MS-style _harderr: stores handler at DS:7060, sets mode flag DS:705e=1, hooks INT 24h with stub 1000:1bad.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1c59",
+  "name": "__hardresume_impl",
+  "convention": "__cdecl16near",
+  "return": "long",
+  "params": [
+   {
+    "name": "seg",
+    "type": "int"
+   },
+   {
+    "name": "axret",
+    "type": "int"
+   }
+  ],
+  "comment": "Internal for hardresume: unwinds to the saved INT24 frame (SP saved at DS:7068) and returns axret to DOS.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1000:1c74",
+  "name": "__hardretn_impl",
+  "convention": "__cdecl16near",
+  "return": "long",
+  "params": [
+   {
+    "name": "seg",
+    "type": "int"
+   },
+   {
+    "name": "retn",
+    "type": "int"
+   }
+  ],
+  "comment": "Internal for hardretn: resets DOS state (bdos 0x54), sets carry in saved INT24 frame flags and returns error code to the program.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1000:1cd3",
+  "name": "ioctl",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   },
+   {
+    "name": "func",
+    "type": "int"
+   }
+  ],
+  "comment": "DOS IOCTL (INT21 AH=44h); for func 0 returns device info word (DX).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1cfc",
+  "name": "kbhit",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Returns nonzero if a key is waiting (ungetch buffer DS:273c or DOS INT21 AH=0Bh).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1d0e",
+  "name": "movetext",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "left",
+    "type": "int"
+   },
+   {
+    "name": "top",
+    "type": "int"
+   },
+   {
+    "name": "right",
+    "type": "int"
+   },
+   {
+    "name": "bottom",
+    "type": "int"
+   },
+   {
+    "name": "destleft",
+    "type": "int"
+   },
+   {
+    "name": "desttop",
+    "type": "int"
+   }
+  ],
+  "comment": "conio movetext: copies a screen rectangle to another screen position, handling overlap.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1dab",
+  "name": "putch",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "c",
+    "type": "int"
+   }
+  ],
+  "comment": "conio putch: writes one character to the text window via __cputn.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1dc2",
+  "name": "__realcvt_thunk",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Indirect jump through function pointer DS:2798 (floating-point conversion hook used by __vprinter for %e/%f/%g).",
+  "confidence": "low"
+ },
+ {
+  "entry": "1000:1dc6",
+  "name": "__vram_ptr_to_xy",
+  "convention": "__stdcall16near",
+  "return": "uint",
+  "params": [
+   {
+    "name": "p",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Converts a video RAM pointer offset to (row<<8|col) using screen width DS:26f4.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1dfe",
+  "name": "__vram_advance_cursor",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "curpos",
+    "type": "int far *"
+   },
+   {
+    "name": "pos",
+    "type": "int far *"
+   }
+  ],
+  "comment": "Positions BIOS cursor at *pos if it differs from *curpos, then advances *pos one column (wrapping to next row at DS:26f4).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1e32",
+  "name": "__vram_bios_copy",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "count",
+    "type": "int"
+   },
+   {
+    "name": "src",
+    "type": "ushort far *"
+   },
+   {
+    "name": "dst",
+    "type": "ushort far *"
+   }
+  ],
+  "comment": "Copies count char/attr cells between memory and screen using BIOS video calls (when direct video is disabled); detects screen segment DS:26f9.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1efc",
+  "name": "__vram",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "count",
+    "type": "int"
+   },
+   {
+    "name": "src",
+    "type": "ushort far *"
+   },
+   {
+    "name": "dst",
+    "type": "ushort far *"
+   }
+  ],
+  "comment": "Copies count char/attr words to/from video memory: direct (1000:0f76) if directvideo DS:26fb set and no snow DS:26f5, else via BIOS (1000:1e32).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1f38",
+  "name": "__validatexy",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "bottom",
+    "type": "int"
+   },
+   {
+    "name": "right",
+    "type": "int"
+   },
+   {
+    "name": "top",
+    "type": "int"
+   },
+   {
+    "name": "left",
+    "type": "int"
+   }
+  ],
+  "comment": "Returns 1 if the rectangle is within screen bounds (cols DS:26f4, rows DS:26f3) and well-ordered, else 0.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1f8d",
+  "name": "__fill_blank_line",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "right",
+    "type": "int"
+   },
+   {
+    "name": "left",
+    "type": "int"
+   },
+   {
+    "name": "buf",
+    "type": "ushort far *"
+   }
+  ],
+  "comment": "Fills buf with blank cells (space + textattr DS:26f0) for columns left..right.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1faf",
+  "name": "__scroll",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "lines",
+    "type": "char"
+   },
+   {
+    "name": "bottom",
+    "type": "char"
+   },
+   {
+    "name": "right",
+    "type": "char"
+   },
+   {
+    "name": "top",
+    "type": "char"
+   },
+   {
+    "name": "left",
+    "type": "char"
+   },
+   {
+    "name": "dir",
+    "type": "char"
+   }
+  ],
+  "comment": "conio window scroll: for 1-line scrolls with direct video uses movetext/gettext/puttext, otherwise BIOS INT10 scroll (dir 6=up, 7=down).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2246",
+  "name": "setblock",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "segx",
+    "type": "uint"
+   },
+   {
+    "name": "newsize",
+    "type": "uint"
+   }
+  ],
+  "comment": "DOS resize memory block (INT21 AH=4Ah); returns -1 on success or max available paragraphs on failure.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:22ba",
+  "name": "sleep",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "seconds",
+    "type": "uint"
+   }
+  ],
+  "comment": "Busy-waits the given number of seconds using gettime (1000:03d8).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2323",
+  "name": "sound",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "frequency",
+    "type": "uint"
+   }
+  ],
+  "comment": "Starts PC speaker tone at frequency Hz (PIT channel 2, port 61h).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:234f",
+  "name": "nosound",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Turns off the PC speaker (clears port 61h bits 0-1).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2356",
+  "name": "__wherexy",
+  "convention": "__cdecl16near",
+  "return": "uint",
+  "params": [],
+  "comment": "Returns BIOS cursor position (row<<8|col) from video interrupt.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:2360",
+  "name": "wherex",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Returns cursor x relative to the conio window (DS:26ec).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:236f",
+  "name": "wherey",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Returns cursor y relative to the conio window (DS:26ed).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2382",
+  "name": "atol",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Converts a decimal string (skipping whitespace, optional sign) to long; uses ctype table DS:234b.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:23f7",
+  "name": "atoi",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "atoi: calls atol and returns low word.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2408",
+  "name": "bdos",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "dosfun",
+    "type": "int"
+   },
+   {
+    "name": "dosdx",
+    "type": "uint"
+   },
+   {
+    "name": "dosal",
+    "type": "uint"
+   }
+  ],
+  "comment": "Invokes DOS INT21 function dosfun with DX/AL; returns AX.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2418",
+  "name": "_chmod",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   },
+   {
+    "name": "func",
+    "type": "int"
+   }
+  ],
+  "comment": "Get (func 0) or set (func 1, extra attrib arg) file attributes via INT21 AH=43h.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2435",
+  "name": "close",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   }
+  ],
+  "comment": "Closes a file handle: validates against _nfile DS:25e8, clears _openfd[handle] (DS:25ea) and calls _close.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:245d",
+  "name": "_close",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   }
+  ],
+  "comment": "DOS close handle (INT21 AH=3Eh); clears _openfd entry.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:247b",
+  "name": "eof",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   }
+  ],
+  "comment": "Returns 1 if file position is at end of file (via lseek), 0 if not, -1 on error.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:24f2",
+  "name": "fclose",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Closes a stream: flushes, frees its buffer, closes handle, removes temp file if istemp.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:25aa",
+  "name": "fflush",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Flushes a stream's output buffer (or all streams via flushall when fp is NULL).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2677",
+  "name": "fgets",
+  "convention": "__cdecl16far",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   },
+   {
+    "name": "n",
+    "type": "int"
+   },
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Reads a line (up to n-1 chars, including newline) from stream into s.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2713",
+  "name": "findfirst",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "pathname",
+    "type": "char far *"
+   },
+   {
+    "name": "ffblk",
+    "type": "void far *"
+   },
+   {
+    "name": "attrib",
+    "type": "int"
+   }
+  ],
+  "comment": "DOS find first file (sets DTA to ffblk, INT21 AH=4Eh, restores DTA); returns 0 or -1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2746",
+  "name": "findnext",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "ffblk",
+    "type": "void far *"
+   }
+  ],
+  "comment": "DOS find next file (INT21 AH=4Fh with DTA=ffblk); returns 0 or -1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2773",
+  "name": "flushall",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Flushes all open streams in _streams (DS:2458, 20-byte FILE structs); returns count.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:27b5",
+  "name": "__getfmode",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "pmode",
+    "type": "int far *"
+   },
+   {
+    "name": "oflag",
+    "type": "uint far *"
+   },
+   {
+    "name": "mode",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Parses an fopen mode string into open flags (*oflag) and permission (*pmode); returns stream flags; sets exit hook DS:2450 to _xfclose.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:2871",
+  "name": "__openfp",
+  "convention": "__cdecl16near",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "shflag",
+    "type": "uint"
+   },
+   {
+    "name": "mode",
+    "type": "char far *"
+   },
+   {
+    "name": "path",
+    "type": "char far *"
+   },
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Opens path into the given FILE struct per mode: opens handle, sets tty flag, installs buffer via setvbuf; returns fp or NULL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2942",
+  "name": "__getfp",
+  "convention": "__cdecl16near",
+  "return": "void far *",
+  "params": [],
+  "comment": "Returns the first free FILE slot in _streams (fd<0), or NULL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:298c",
+  "name": "fopen",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   },
+   {
+    "name": "mode",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Opens a stream: finds free FILE via __getfp and calls __openfp.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:29c1",
+  "name": "fputs",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   },
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Writes string s to stream; returns last char written or -1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2a0b",
+  "name": "__fnlcount",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Returns number of buffered bytes in stream adjusted for newlines in text mode (helper for ftell/fseek).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:2a8d",
+  "name": "fseek",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   },
+   {
+    "name": "offset",
+    "type": "long"
+   },
+   {
+    "name": "whence",
+    "type": "int"
+   }
+  ],
+  "comment": "Repositions a stream: flushes, adjusts for buffered data, lseeks the handle.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2b0d",
+  "name": "ftell",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Returns current stream position (lseek of handle adjusted by buffered byte count).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2bed",
+  "name": "__flushterm",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Flushes all line-buffered terminal streams (flags & 0x300 == 0x300) among the 20 _streams.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:2c2b",
+  "name": "__ffill",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Refills a stream's input buffer via read(); sets EOF/error flags; returns 0 or -1.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:2ca3",
+  "name": "_fgetc",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "getc() slow path: re-increments level and calls fgetc.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2cbb",
+  "name": "fgetc",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Reads one character from a stream (unbuffered via 1-byte read into DS:706a, or from buffer, refilling with __ffill).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2db5",
+  "name": "getenv",
+  "convention": "__cdecl16far",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Looks up name in environment array (far pointer at DS:274e); returns value after '=' or NULL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2e25",
+  "name": "memcpy",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "dest",
+    "type": "void far *"
+   },
+   {
+    "name": "src",
+    "type": "void far *"
+   },
+   {
+    "name": "n",
+    "type": "uint"
+   }
+  ],
+  "comment": "Copies n bytes (word-wise) from src to dest; returns dest.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2e49",
+  "name": "setmem",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "dest",
+    "type": "void far *"
+   },
+   {
+    "name": "length",
+    "type": "uint"
+   },
+   {
+    "name": "value",
+    "type": "char"
+   }
+  ],
+  "comment": "Fills length bytes at dest with value.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2e6d",
+  "name": "memset",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "s",
+    "type": "void far *"
+   },
+   {
+    "name": "c",
+    "type": "int"
+   },
+   {
+    "name": "n",
+    "type": "uint"
+   }
+  ],
+  "comment": "memset via setmem; returns s.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2e8c",
+  "name": "movmem",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "src",
+    "type": "void far *"
+   },
+   {
+    "name": "dest",
+    "type": "void far *"
+   },
+   {
+    "name": "length",
+    "type": "uint"
+   }
+  ],
+  "comment": "Overlap-safe memory move (copies backwards when dest > src).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2ede",
+  "name": "memmove",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "dest",
+    "type": "void far *"
+   },
+   {
+    "name": "src",
+    "type": "void far *"
+   },
+   {
+    "name": "n",
+    "type": "uint"
+   }
+  ],
+  "comment": "memmove via movmem; returns dest.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:2eff",
+  "name": "__creat",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "attrib",
+    "type": "int"
+   },
+   {
+    "name": "path",
+    "type": "char far *"
+   }
+  ],
+  "comment": "DOS create file (INT21 AH=3Ch) helper used by open() with O_CREAT; returns handle or -1.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:2f1a",
+  "name": "__trunc",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   }
+  ],
+  "comment": "Truncates file at current position (INT21 AH=40h write 0 bytes); used by open() with O_TRUNC.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:2f2c",
+  "name": "open",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   },
+   {
+    "name": "access",
+    "type": "uint"
+   },
+   {
+    "name": "mode",
+    "type": "uint"
+   }
+  ],
+  "comment": "POSIX-style open: handles O_CREAT/O_EXCL/O_TRUNC, text/binary default (_fmode DS:2612, _notUmask DS:2614), records flags in _openfd DS:25ea.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:309b",
+  "name": "_open",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   },
+   {
+    "name": "oflag",
+    "type": "uint"
+   }
+  ],
+  "comment": "DOS open file (INT21 AH=3Dh); stores flags in _openfd[handle].",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:30ea",
+  "name": "printf",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "format",
+    "type": "char far *"
+   }
+  ],
+  "comment": "printf to stdout (DS:246c) via __vprinter (1000:0a8e) with __fputn as output function (variadic).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3105",
+  "name": "_fputc",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "c",
+    "type": "int"
+   },
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "putc() slow path: decrements level then calls fputc.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3121",
+  "name": "fputc",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "c",
+    "type": "int"
+   },
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Writes a character to a stream (buffered, line-buffered or unbuffered; LF->CRLF for unbuffered text). Uses DS:706c as temp.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:32b6",
+  "name": "fputchar",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "c",
+    "type": "int"
+   }
+  ],
+  "comment": "Writes a character to stdout (DS:246c) via fputc.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:32ca",
+  "name": "__fputn",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   },
+   {
+    "name": "n",
+    "type": "uint"
+   },
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Writes n bytes from s to stream, honouring buffering mode; returns n or 0 on error. Output routine for printf.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:34cd",
+  "name": "putenv",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Adds or replaces a NAME=value entry in the environment array (DS:274e), growing it if needed.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:35a9",
+  "name": "puts",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Writes string plus newline to stdout (DS:246c).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3601",
+  "name": "read",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   },
+   {
+    "name": "buf",
+    "type": "void far *"
+   },
+   {
+    "name": "len",
+    "type": "uint"
+   }
+  ],
+  "comment": "Reads from handle via _read; in text mode strips CR and stops at Ctrl-Z.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:36d2",
+  "name": "rename",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "oldname",
+    "type": "char far *"
+   },
+   {
+    "name": "newname",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Renames a file (INT21 AH=56h); returns 0 or -1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:36ef",
+  "name": "setvbuf",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   },
+   {
+    "name": "buf",
+    "type": "void far *"
+   },
+   {
+    "name": "type",
+    "type": "int"
+   },
+   {
+    "name": "size",
+    "type": "uint"
+   }
+  ],
+  "comment": "Sets stream buffering (allocates buffer if buf NULL); sets exit flush hook DS:244c to _xfflush.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:380c",
+  "name": "strcat",
+  "convention": "__cdecl16far",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "dest",
+    "type": "char far *"
+   },
+   {
+    "name": "src",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Appends src to dest.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:384b",
+  "name": "strcmp",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "s1",
+    "type": "char far *"
+   },
+   {
+    "name": "s2",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Compares two strings.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:387b",
+  "name": "strcpy",
+  "convention": "__cdecl16far",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "dest",
+    "type": "char far *"
+   },
+   {
+    "name": "src",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Copies src to dest.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:38a4",
+  "name": "stricmp",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "s1",
+    "type": "char far *"
+   },
+   {
+    "name": "s2",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Case-insensitive string compare (ASCII a-z folded).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:38e5",
+  "name": "strlen",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Returns string length (0 for NULL).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3904",
+  "name": "strncpy",
+  "convention": "__cdecl16far",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "dest",
+    "type": "char far *"
+   },
+   {
+    "name": "src",
+    "type": "char far *"
+   },
+   {
+    "name": "maxlen",
+    "type": "int"
+   }
+  ],
+  "comment": "Copies at most maxlen chars, zero-padding the rest.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3935",
+  "name": "dostounix",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "d",
+    "type": "void far *"
+   },
+   {
+    "name": "t",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Converts DOS struct date/time to Unix time (seconds since 1970), applying timezone DS:2786 and DST.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3a5f",
+  "name": "unixtodos",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "time",
+    "type": "long"
+   },
+   {
+    "name": "d",
+    "type": "void far *"
+   },
+   {
+    "name": "t",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Converts Unix time to DOS struct date and struct time, applying timezone and DST; uses month table DS:2758.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3c63",
+  "name": "tzset",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Parses TZ environment variable into timezone (DS:2786), daylight (DS:278a) and tzname[] (DS:277e/2782); defaults to EST5EDT.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:3e51",
+  "name": "__isDST",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "year",
+    "type": "int"
+   },
+   {
+    "name": "month",
+    "type": "uint"
+   },
+   {
+    "name": "yday",
+    "type": "uint"
+   },
+   {
+    "name": "hour",
+    "type": "uint"
+   }
+  ],
+  "comment": "Returns 1 if the given time falls in US daylight saving time (year is years since 1970); uses cumulative day table DS:2764.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:3f30",
+  "name": "__write",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   },
+   {
+    "name": "buf",
+    "type": "void far *"
+   },
+   {
+    "name": "len",
+    "type": "uint"
+   }
+  ],
+  "comment": "write(): handles append mode and LF->CRLF translation for text-mode handles via a 128-byte buffer, calling _write.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:4081",
+  "name": "_write",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   },
+   {
+    "name": "buf",
+    "type": "void far *"
+   },
+   {
+    "name": "len",
+    "type": "uint"
+   }
+  ],
+  "comment": "DOS write (INT21 AH=40h); fails with EACCES if handle is read-only; sets _openfd changed flag.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:40bd",
+  "name": "_xfclose",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Exit hook: closes all open streams in _streams.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:40fa",
+  "name": "_xfflush",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Exit hook: flushes the first 4 standard streams.",
+  "confidence": "high"
+ }
+]

@@ -1,0 +1,203 @@
+{
+  "structs": [
+    {
+      "name": "Sprite",
+      "size": 64,
+      "comment": "Sprite engine entry (seg 2d1d). Table = far ptr DS:2226, (capacity DS:2216 + 1) entries, slot 0 unused, used count DS:2218. Pixel sprites have bg_size<=0: frames[0] is the colour and bg_save[page] low word holds the saved pixel (0x100 = nothing saved).",
+      "fields": [
+        {"offset": 0,  "name": "x_fp",        "type": "int",          "comment": "x position * 64 (fixed point)"},
+        {"offset": 2,  "name": "y_fp",        "type": "int",          "comment": "y position * 64"},
+        {"offset": 4,  "name": "screen_x",    "type": "int[2]",       "comment": "drawn x per page (index DS:221e)"},
+        {"offset": 8,  "name": "screen_y",    "type": "int[2]",       "comment": "drawn y per page"},
+        {"offset": 12, "name": "image",       "type": "byte far *",   "comment": "current frame image (planar PBM), from g_sprite_images[frames[frame]]"},
+        {"offset": 16, "name": "bg_save",     "type": "byte far *[2]","comment": "background save buffer per page (x_get_pbm/x_put_pbm)"},
+        {"offset": 24, "name": "bg_size",     "type": "int",          "comment": "size of each bg_save buffer; <=0 means single-pixel sprite"},
+        {"offset": 26, "name": "active",      "type": "char",         "comment": ">0 active, 0 free, <0 dying (counts down -1..-7, freed at -3/-7)"},
+        {"offset": 27, "name": "vx",          "type": "int",          "comment": "velocity x (added to x_fp)"},
+        {"offset": 29, "name": "vy",          "type": "int"},
+        {"offset": 31, "name": "ax",          "type": "int",          "comment": "acceleration x (added to vx)"},
+        {"offset": 33, "name": "ay",          "type": "int"},
+        {"offset": 35, "name": "anim_delay",  "type": "char",         "comment": "ticks per animation frame (0 = no animation)"},
+        {"offset": 36, "name": "frame",       "type": "char",         "comment": "current animation frame index into frames[]"},
+        {"offset": 37, "name": "layer",       "type": "char",         "comment": "draw layer (drawn in ascending order up to DS:2220)"},
+        {"offset": 38, "name": "frames",      "type": "byte[20]",     "comment": "indices into g_sprite_images (DS:6dce), max 20"},
+        {"offset": 58, "name": "nframes",     "type": "byte"},
+        {"offset": 59, "name": "depth",       "type": "byte",         "comment": "0 = plain masked blit, else depth-tested against depth map DS:2222 / screen"},
+        {"offset": 60, "name": "anim_timer",  "type": "int",          "comment": "ticks since last frame change"},
+        {"offset": 62, "name": "lifetime",    "type": "int",          "comment": "frames left; 0 = infinite; at <1 sprite starts dying"}
+      ]
+    },
+    {
+      "name": "FontHeader",
+      "size": 6,
+      "comment": "Header of a loaded bitmap font (font_load 2728:0009, file magic 0xC3 + 3 skipped bytes). Followed by: palette byte[ncolors] (+6), char map byte[nglyphs], widths byte[nglyphs], then glyph bitmaps (each height rows of ((width+3)&~3) bytes).",
+      "fields": [
+        {"offset": 0, "name": "nglyphs",      "type": "byte"},
+        {"offset": 1, "name": "space_width",  "type": "byte",  "comment": "advance for characters not in the font"},
+        {"offset": 2, "name": "height",       "type": "byte"},
+        {"offset": 3, "name": "char_spacing", "type": "byte",  "comment": "added to glyph width for advance"},
+        {"offset": 4, "name": "unk_04",       "type": "byte"},
+        {"offset": 5, "name": "ncolors",      "type": "byte",  "comment": "size of the colour palette at +6 (font_set_color)"}
+      ]
+    },
+    {
+      "name": "Image16",
+      "size": 6,
+      "comment": "Header of a 16-bit hicolor image (load_image16 2ca2:0009 / put_image16 2ca2:01ae). Followed by width*height 2-byte pixels (bit7 of first byte = transparent). After first draw with format B1/B3 the image is converted in place: format becomes 0xB2 and a planar PBM {w/4,h,data} is stored from offset +2.",
+      "fields": [
+        {"offset": 0, "name": "zero",   "type": "byte",  "comment": "must be 0"},
+        {"offset": 1, "name": "format", "type": "byte",  "comment": "0xB1 = 16-bit, 0xB3 = 16-bit + cache as sprite, 0xB2 = converted to planar PBM at +2"},
+        {"offset": 2, "name": "width",  "type": "uint"},
+        {"offset": 4, "name": "height", "type": "uint"}
+      ]
+    },
+    {
+      "name": "PbmHeader",
+      "size": 2,
+      "comment": "Header of a Mode X planar bitmap (XLIB PBM) as built by sprite_load 2971:0000 etc.: followed by 4 planes of width_div4*height bytes each and one trailing byte (padding columns). Pointers to these are passed around as byte far *.",
+      "fields": [
+        {"offset": 0, "name": "width_div4", "type": "uchar", "comment": "width in bytes per plane (= pixel width / 4)"},
+        {"offset": 1, "name": "height",     "type": "uchar"}
+      ]
+    },
+    {
+      "name": "BmpHeader",
+      "size": 54,
+      "comment": "Constant BITMAPFILEHEADER+BITMAPINFOHEADER for a 320x200x8 BMP at DS:1df3, written byte by byte by save_bmp_screenshot until the 0xFF terminator at DS:1e29.",
+      "fields": [
+        {"offset": 0,  "name": "type",          "type": "char[2]", "comment": "'BM'"},
+        {"offset": 2,  "name": "file_size",     "type": "dword"},
+        {"offset": 6,  "name": "reserved",      "type": "dword"},
+        {"offset": 10, "name": "data_offset",   "type": "dword", "comment": "0x436"},
+        {"offset": 14, "name": "info_size",     "type": "dword", "comment": "40"},
+        {"offset": 18, "name": "width",         "type": "long",  "comment": "320"},
+        {"offset": 22, "name": "height",        "type": "long",  "comment": "200"},
+        {"offset": 26, "name": "planes",        "type": "word"},
+        {"offset": 28, "name": "bit_count",     "type": "word",  "comment": "8"},
+        {"offset": 30, "name": "compression",   "type": "dword"},
+        {"offset": 34, "name": "image_size",    "type": "dword", "comment": "64000"},
+        {"offset": 38, "name": "x_ppm",         "type": "long"},
+        {"offset": 42, "name": "y_ppm",         "type": "long"},
+        {"offset": 46, "name": "clr_used",      "type": "dword"},
+        {"offset": 50, "name": "clr_important", "type": "dword"}
+      ]
+    },
+    {
+      "name": "VbeModeInfo",
+      "size": 256,
+      "comment": "VESA VBE mode info block (int 10h AX=4F01), filled into the caller-supplied buffer of vesa_init_mode 264d:0037 (the same buffer is first used for the VbeInfoBlock 'VESA' check, so the param is not typed). Only win_granularity (+4) and win_func_ptr (+0c) are read.",
+      "fields": [
+        {"offset": 0,  "name": "mode_attributes",    "type": "word"},
+        {"offset": 2,  "name": "win_a_attributes",   "type": "byte"},
+        {"offset": 3,  "name": "win_b_attributes",   "type": "byte"},
+        {"offset": 4,  "name": "win_granularity",    "type": "word", "comment": "KB; used to compute bank step"},
+        {"offset": 6,  "name": "win_size",           "type": "word"},
+        {"offset": 8,  "name": "win_a_segment",      "type": "word"},
+        {"offset": 10, "name": "win_b_segment",      "type": "word"},
+        {"offset": 12, "name": "win_func_ptr",       "type": "void far *", "comment": "bank switch function, called by vesa_next_bank"},
+        {"offset": 16, "name": "bytes_per_scan_line","type": "word"},
+        {"offset": 18, "name": "x_resolution",       "type": "word"},
+        {"offset": 20, "name": "y_resolution",       "type": "word"},
+        {"offset": 22, "name": "x_char_size",        "type": "byte"},
+        {"offset": 23, "name": "y_char_size",        "type": "byte"},
+        {"offset": 24, "name": "number_of_planes",   "type": "byte"},
+        {"offset": 25, "name": "bits_per_pixel",     "type": "byte"},
+        {"offset": 26, "name": "number_of_banks",    "type": "byte"},
+        {"offset": 27, "name": "memory_model",       "type": "byte"},
+        {"offset": 28, "name": "bank_size",          "type": "byte"},
+        {"offset": 29, "name": "number_of_image_pages","type": "byte"},
+        {"offset": 30, "name": "reserved1",          "type": "byte"}
+      ]
+    }
+  ],
+  "globals": [
+    {"address": "3108:2216", "name": "g_sprite_capacity",     "type": "int",  "comment": "max sprites (initially 200)"},
+    {"address": "3108:2218", "name": "g_sprite_count",        "type": "int",  "comment": "used sprite slots (starts at 1, slot 0 unused)"},
+    {"address": "3108:221a", "name": "g_sprite_image_count",  "type": "int",  "comment": "entries used in g_sprite_images (max 100)"},
+    {"address": "3108:221c", "name": "g_sprite_clip_height",  "type": "int",  "comment": "pixel sprites drawn only for y < this"},
+    {"address": "3108:221e", "name": "g_sprite_page",         "type": "char", "comment": "page toggle 0/1, index into Sprite.screen_x/screen_y/bg_save"},
+    {"address": "3108:221f", "name": "g_sprite_zmode",        "type": "char", "comment": "depth test mode for depth map (set to 1 in play_race)"},
+    {"address": "3108:2220", "name": "g_sprite_max_layer",    "type": "char", "comment": "highest layer among active sprites (computed each frame)"},
+    {"address": "3108:2221", "name": "g_sprite_clip_logical", "type": "char", "comment": "nonzero: cull against logical screen size (1d63/1d65) instead of physical (1d49/1d4b)"},
+    {"address": "3108:2222", "name": "g_sprite_depth_map",    "type": "byte far *", "comment": "320-wide depth map (= track surface map DS:4504 during race), NULL = test against screen pixels"},
+    {"address": "3108:2226", "name": "g_sprites",             "type": "Sprite far *", "comment": "sprite table, malloc'd (capacity+1)*64 bytes"},
+    {"address": "3108:6dce", "name": "g_sprite_images",       "type": "byte far *[100]", "comment": "registered sprite frame images (planar PBM)"},
+
+    {"address": "3108:1d28", "name": "g_x_mode_tables",           "type": "byte *[14]", "comment": "XLIB: near ptrs to CRTC parameter tables per mode"},
+    {"address": "3108:1d44", "name": "g_x_curr_mode",             "type": "int",  "comment": "XLIB CurrXMode"},
+    {"address": "3108:1d46", "name": "g_x_in_graphics",           "type": "byte", "comment": "XLIB InGraphics"},
+    {"address": "3108:1d47", "name": "g_x_phys_byte_width",       "type": "int",  "comment": "XLIB ScrnPhysicalByteWidth"},
+    {"address": "3108:1d49", "name": "g_x_phys_pixel_width",      "type": "int",  "comment": "XLIB ScrnPhysicalPixelWidth"},
+    {"address": "3108:1d4b", "name": "g_x_phys_height",           "type": "int",  "comment": "XLIB ScrnPhysicalHeight"},
+    {"address": "3108:1d4d", "name": "g_x_error",                 "type": "byte", "comment": "XLIB ErrorValue"},
+    {"address": "3108:1d4e", "name": "g_x_split_active",          "type": "byte", "comment": "XLIB SplitScrnActive"},
+    {"address": "3108:1d4f", "name": "g_x_doublebuffer_active",   "type": "int",  "comment": "XLIB DoubleBufferActive"},
+    {"address": "3108:1d51", "name": "g_x_triplebuffer_active",   "type": "int",  "comment": "XLIB TrippleBufferActive"},
+    {"address": "3108:1d53", "name": "g_x_split_scanline",        "type": "int",  "comment": "XLIB SplitScrnScanLine"},
+    {"address": "3108:1d55", "name": "g_x_split_visible_height",  "type": "int",  "comment": "XLIB SplitScrnVisibleHeight"},
+    {"address": "3108:1d59", "name": "g_x_page0_offs",            "type": "uint", "comment": "XLIB Page0_Offs"},
+    {"address": "3108:1d5b", "name": "g_x_page1_offs",            "type": "uint", "comment": "XLIB Page1_Offs"},
+    {"address": "3108:1d5d", "name": "g_x_page2_offs",            "type": "uint", "comment": "XLIB Page2_Offs"},
+    {"address": "3108:1d5f", "name": "g_x_nonvisual_offs",        "type": "uint", "comment": "XLIB NonVisual_Offs (first byte after the pages)"},
+    {"address": "3108:1d61", "name": "g_x_logical_byte_width",    "type": "uint", "comment": "XLIB ScrnLogicalByteWidth"},
+    {"address": "3108:1d63", "name": "g_x_logical_pixel_width",   "type": "uint", "comment": "XLIB ScrnLogicalPixelWidth"},
+    {"address": "3108:1d65", "name": "g_x_logical_height",        "type": "uint", "comment": "XLIB ScrnLogicalHeight"},
+    {"address": "3108:1d67", "name": "g_x_max_scroll_x",          "type": "int",  "comment": "XLIB MaxScrollX"},
+    {"address": "3108:1d69", "name": "g_x_max_scroll_y",          "type": "int",  "comment": "XLIB MaxScrollY"},
+    {"address": "3108:1d6b", "name": "g_x_visible_page_idx",      "type": "int",  "comment": "XLIB VisiblePageIdx"},
+    {"address": "3108:1d6d", "name": "g_x_visible_page_offs",     "type": "uint", "comment": "XLIB VisiblePageOffs (front page)"},
+    {"address": "3108:1d6f", "name": "g_x_hidden_page_offs",      "type": "uint", "comment": "XLIB HiddenPageOffs (back page, sprites draw here)"},
+    {"address": "3108:1d71", "name": "g_x_waiting_page_offs",     "type": "uint", "comment": "XLIB WaitingPageOffs (triple buffering)"},
+    {"address": "3108:1d73", "name": "g_x_top_clip",              "type": "int",  "comment": "XLIB TopClip"},
+    {"address": "3108:1d75", "name": "g_x_bottom_clip",           "type": "int",  "comment": "XLIB BottomClip"},
+    {"address": "3108:1d77", "name": "g_x_left_clip",             "type": "int",  "comment": "XLIB LeftClip (bytes)"},
+    {"address": "3108:1d79", "name": "g_x_right_clip",            "type": "int",  "comment": "XLIB RightClip (bytes)"},
+    {"address": "3108:1d7b", "name": "g_x_phys_start_byte_x",     "type": "int",  "comment": "XLIB PhysicalStartByteX"},
+    {"address": "3108:1d7d", "name": "g_x_phys_start_pixel_x",    "type": "int",  "comment": "XLIB PhysicalStartPixelX"},
+    {"address": "3108:1d7f", "name": "g_x_phys_start_y",          "type": "int",  "comment": "XLIB PhysicalStartY"},
+    {"address": "3108:1d81", "name": "g_x_vsync_handler_active",  "type": "int",  "comment": "XLIB VsyncHandlerActive; if 1 page flips are queued in 1d89..1d8f"},
+    {"address": "3108:1d89", "name": "g_x_vsync_flip_pending",    "type": "int"},
+    {"address": "3108:1d8b", "name": "g_x_vsync_start_lo",        "type": "uint", "comment": "queued CRTC 0x0D out word"},
+    {"address": "3108:1d8d", "name": "g_x_vsync_start_hi",        "type": "uint", "comment": "queued CRTC 0x0C out word"},
+    {"address": "3108:1d8f", "name": "g_x_vsync_pel_pan",         "type": "uint", "comment": "queued ATC 0x33 pel panning"},
+    {"address": "3108:1d95", "name": "g_x_screen_seg",            "type": "uint", "comment": "0xA000"},
+    {"address": "3108:1d97", "name": "g_x_pel_pan_table",         "type": "byte[4]", "comment": "pel panning values for x&3 (0,2,4,6)"},
+    {"address": "3108:1d9b", "name": "g_x_double_scan",           "type": "byte", "comment": "mode < 4 (200-line modes): split line doubled"},
+
+    {"address": "3108:061f", "name": "g_font_main",     "type": "FontHeader far *", "comment": "font 1 (load_fonts)"},
+    {"address": "3108:0623", "name": "g_font_2",        "type": "FontHeader far *"},
+    {"address": "3108:0627", "name": "g_font_3",        "type": "FontHeader far *"},
+    {"address": "3108:1e40", "name": "g_font_tab_width",     "type": "int",  "comment": "tab stop width (10)"},
+    {"address": "3108:1e42", "name": "g_font_shadow_color",  "type": "int"},
+    {"address": "3108:1e44", "name": "g_font_shadow_dx",     "type": "char"},
+    {"address": "3108:1e45", "name": "g_font_shadow_dy",     "type": "char"},
+    {"address": "3108:1e46", "name": "g_font_extra_spacing", "type": "int"},
+
+    {"address": "3108:1df3", "name": "g_bmp_header",     "type": "BmpHeader"},
+    {"address": "3108:1e29", "name": "g_bmp_header_end", "type": "byte", "comment": "0xFF terminator for the byte-wise header write"},
+
+    {"address": "3108:48e7", "name": "g_car_sprites",   "type": "byte far *[4][17]", "comment": "per player 17 car sprite buffers (420 bytes each): 16 rotation frames + [16] square/shadow sprite (DS:4927+p*0x44)"},
+    {"address": "3108:4827", "name": "g_car_images16",  "type": "Image16 far *[16]", "comment": "/carimage16 hicolor car pictures (load_car_images)"},
+    {"address": "3108:4484", "name": "g_image16_4484",  "type": "Image16 far *"},
+    {"address": "3108:4488", "name": "g_image16_4488",  "type": "Image16 far *"},
+    {"address": "3108:448c", "name": "g_image16_448c",  "type": "Image16 far *", "comment": "drawn in top10 list for flag bit 2"},
+    {"address": "3108:4490", "name": "g_image16_4490",  "type": "Image16 far *", "comment": "best-time marker in intermission"},
+    {"address": "3108:2826", "name": "g_image16_tune_ind", "type": "Image16 far *", "comment": "/tune_ind 16-bit image"},
+    {"address": "3108:282a", "name": "g_image16_282a",  "type": "Image16 far *"},
+    {"address": "3108:282e", "name": "g_image16_282e",  "type": "Image16 far *"},
+
+    {"address": "3108:66d8", "name": "g_cur_palette",       "type": "uchar far *", "comment": "current palette pointer (usually -> g_palette_buf)"},
+    {"address": "3108:66dc", "name": "g_palette_buf",       "type": "uchar[768]",  "comment": "current RGB palette buffer (256*3, 6-bit)"},
+    {"address": "3108:2014", "name": "g_sprite_remap_palette", "type": "uchar far *", "comment": "if set, sprite_load remaps embedded colours to this palette"},
+    {"address": "3108:6289", "name": "g_palette_partii",    "type": "uchar far *", "comment": "/PartII palette"},
+    {"address": "3108:628d", "name": "g_palette_main",      "type": "uchar far *", "comment": "main game palette (load_fonts)"},
+    {"address": "3108:6291", "name": "g_palette_6291",      "type": "uchar far *", "comment": "palette used by show_race_results"},
+    {"address": "3108:6299", "name": "g_palette_tune",      "type": "uchar far *", "comment": "palette used by tuning_shop"}
+  ],
+  "params": [
+    {"entry": "2ca2:01ae", "index": 2, "name": "img", "type": "Image16 far *"}
+  ],
+  "returns": [
+    {"entry": "2ca2:0009", "type": "Image16 far *"}
+  ]
+}

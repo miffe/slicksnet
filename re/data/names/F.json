@@ -1,0 +1,1698 @@
+[
+ {
+  "entry": "2566:000e",
+  "name": "detect_cpu_type",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Returns CPU class (Ghidra folded the detection code down to a constant 4, i.e. 486+); main warns or quits if it is below 4 or 3.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "256c:0000",
+  "name": "x_put_pbm_region",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "rx",
+    "type": "uint"
+   },
+   {
+    "name": "ry",
+    "type": "int"
+   },
+   {
+    "name": "rw",
+    "type": "int"
+   },
+   {
+    "name": "rh",
+    "type": "char"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Mode X: draws only the sub-rectangle (rx,ry,rw,rh) of a planar bitmap at (x+rx, y+ry) on the page at page_offs (uses ScrnLogicalByteWidth DS:1d61).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2579:0004",
+  "name": "x_rect_fill_clipped",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_fill_clipped: fills a rectangle with a colour, clipped to the clip rectangle at DS:1d73-1d79. Returns 1 if fully clipped.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:0061",
+  "name": "x_rect_fill",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_fill: Mode X rectangle fill using the plane masks at DS:1b3c/1b40 (left/right edges).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:00e4",
+  "name": "x_rect_pattern_clipped",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "pattern",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_pattern_clipped: fills a clipped rectangle with a 4x4 pattern, using latches (pattern copied into VRAM at 0xfffc).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:0148",
+  "name": "x_rect_pattern",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "pattern",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_pattern: fills a rectangle with a 4x4 pattern using VGA latches.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:0218",
+  "name": "x_cp_vid_rect",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "src_x0",
+    "type": "int"
+   },
+   {
+    "name": "src_y0",
+    "type": "int"
+   },
+   {
+    "name": "src_x1",
+    "type": "int"
+   },
+   {
+    "name": "src_y1",
+    "type": "int"
+   },
+   {
+    "name": "dest_x",
+    "type": "int"
+   },
+   {
+    "name": "dest_y",
+    "type": "int"
+   },
+   {
+    "name": "src_width",
+    "type": "int"
+   },
+   {
+    "name": "dest_width",
+    "type": "uint"
+   },
+   {
+    "name": "src_page_offs",
+    "type": "uint"
+   },
+   {
+    "name": "dest_page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_cp_vid_rect: VRAM-to-VRAM rectangle copy via latches between two pages/bitmaps of given widths.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2579:02dc",
+  "name": "x_shift_rect",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "src_left",
+    "type": "int"
+   },
+   {
+    "name": "src_top",
+    "type": "int"
+   },
+   {
+    "name": "src_right",
+    "type": "int"
+   },
+   {
+    "name": "src_bottom",
+    "type": "int"
+   },
+   {
+    "name": "dest_left",
+    "type": "int"
+   },
+   {
+    "name": "dest_top",
+    "type": "int"
+   },
+   {
+    "name": "screen_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_shift_rect: latch copy of a rectangle to another position on the same page (decompilation is mangled; parameter list follows XLIB).",
+  "confidence": "low"
+ },
+ {
+  "entry": "25b0:0006",
+  "name": "x_put_masked_pbm_behind",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "max_bg_color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Mode X masked planar-bitmap blit that only writes a pixel where the existing screen pixel is <= max_bg_color (depth/priority test; reads via the GC read map).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "25b9:0084",
+  "name": "x_put_masked_pbm",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_put_masked_pbm: draws a planar bitmap (width/4,height header) skipping colour-0 pixels.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25b9:00fa",
+  "name": "x_put_pbm",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_put_pbm: draws an opaque planar bitmap at (x,y) on the given page.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25b9:0170",
+  "name": "x_flip_pbm",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "mirror",
+    "type": "int"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_flip_pbm: draws an opaque planar bitmap, horizontally mirrored if mirror != 0.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25b9:01ed",
+  "name": "x_get_pbm",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "width",
+    "type": "int"
+   },
+   {
+    "name": "height",
+    "type": "byte"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_get_pbm: captures a screen rectangle into a planar bitmap buffer (writes width/4,height header).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25e1:000a",
+  "name": "x_set_write_plane",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "x",
+    "type": "byte"
+   }
+  ],
+  "comment": "Selects the write-plane mask for pixel column x (Sequencer map mask, port 3c4 index 2).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25e1:001e",
+  "name": "x_put_pix_noplane",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Writes one pixel byte at (x,y) without setting the plane; the caller must call x_set_write_plane first.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25e1:003f",
+  "name": "x_set_read_plane",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "x",
+    "type": "byte"
+   }
+  ],
+  "comment": "Selects the read plane for pixel column x (GC read map select, port 3ce index 4).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25e1:0050",
+  "name": "x_get_pix_noplane",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Reads one pixel at (x,y) without setting the read plane.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25e8:0002",
+  "name": "x_put_pix",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_put_pix: sets the plane mask and writes one pixel (this build takes the colour before page_offs).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25e8:0032",
+  "name": "x_get_pix",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_get_pix: selects the read plane and returns the pixel at (x,y).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:0000",
+  "name": "x_set_logical_width_internal",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Internal XLIB helper: register params (CX=requested width, BX=fallback). Programs the CRTC offset (3d4/13) and recomputes ScrnLogicalByteWidth DS:1d61, LogicalPixelWidth 1d63, LogicalHeight 1d65, MaxScroll 1d67/1d69 and clip bounds 1d73-1d79.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "25ee:0062",
+  "name": "x_clear_vram_vsync",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Internal XLIB helper: enables all planes, waits for vertical retrace, then clears the whole 64K VGA segment.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "25ee:0087",
+  "name": "x_set_mode",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "mode",
+    "type": "int"
+   },
+   {
+    "name": "width",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_set_mode: sets one of the Mode X modes (0..13) from the CRTC table at DS:1d28, clears VRAM, initialises globals at DS:1d44.. (CurrXMode 1d44) and the mouse (int 33h). Returns -1 for an invalid mode.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:0185",
+  "name": "x_select_default_plane",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "plane",
+    "type": "byte"
+   }
+  ],
+  "comment": "XLIB x_select_default_plane: sets both the write map mask and the read map to the given plane.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:01a1",
+  "name": "x_set_splitscreen",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "line",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_set_splitscreen: enables a split screen at a scanline (CRTC line compare). Moves Page0 offset DS:1d59 below the split area.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:026c",
+  "name": "x_page_flip",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_page_flip: swaps the visible/hidden pages (double or triple buffer, DS:1d6d/1d6f/1d71) and sets the CRTC start address with pel panning at (x,y). Only sets the start address when no buffering is active.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:035d",
+  "name": "x_hide_splitscreen",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [],
+  "comment": "XLIB x_hide_splitscreen: moves the line compare to the bottom so the split screen is hidden.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:03d3",
+  "name": "x_show_splitscreen",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [],
+  "comment": "XLIB x_show_splitscreen: restores the line compare to SplitScrnScanLine DS:1d53.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:044c",
+  "name": "x_adjust_splitscreen",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "line",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_adjust_splitscreen: moves the split-screen start line (it must not be above the original split line).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:04ca",
+  "name": "x_set_doublebuffer",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "page_height",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_set_doublebuffer: splits VRAM into two pages of page_height lines and sets VisiblePageOffs/HiddenPageOffs (DS:1d6f/1d6d). Flag at DS:1d4f.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:0532",
+  "name": "x_set_triplebuffer",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "page_height",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_set_tripplebuffer: sets up three pages for triple buffering (DS:1d51 flag, WaitingPageOffs 1d71).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:05ae",
+  "name": "x_set_cliprect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "left",
+    "type": "int"
+   },
+   {
+    "name": "top",
+    "type": "int"
+   },
+   {
+    "name": "right",
+    "type": "int"
+   },
+   {
+    "name": "bottom",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_set_cliprect: sets the clip rectangle at DS:1d77 (left, in 4-pixel units), 1d73 (top), 1d79 (right) and 1d75 (bottom), normalising the order.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:05d7",
+  "name": "x_text_mode",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "XLIB x_text_mode: clears VRAM and returns to text mode via int 10h.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:05e5",
+  "name": "x_wait_vsync",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "XLIB x_wait_vsync: waits for the start of vertical retrace (port 3da bit 3).",
+  "confidence": "high"
+ },
+ {
+  "entry": "264d:0017",
+  "name": "vesa_next_bank",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "VESA: advances the current video memory window by the granularity step and calls the VBE window function (variables live in the code segment). Used for SVGA PCX display.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "264d:0037",
+  "name": "vesa_init_mode",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "vesa_mode",
+    "type": "int"
+   },
+   {
+    "name": "info_buf",
+    "type": "char far *"
+   }
+  ],
+  "comment": "VESA: int 10h AX=4F00/4F01/4F02 check for the 'VESA' signature, then sets the mode (0x101/0x103/0x107) and stores the window granularity, step and window function pointer. Returns 0 on success.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "265a:0006",
+  "name": "res_fopen",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Opens a data file either directly or from the packed archive (\"MF\\x1a\" header, 19-byte directory entries of 15-char name + 24-bit offset, count DS:1d9c, base DS:1d9e). 'name/' opens the archive; a '+' or '=' prefix uses the saved position DS:1da2. Returns the FILE* positioned at the entry (mode string at DS:1def).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "265a:0460",
+  "name": "res_init_archive",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Calls res_fopen (main passes \"SLICKS.000\"-style archive name) to load the archive directory, then returns the ftell position and closes the file.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "26a3:000d",
+  "name": "long_abs",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "value",
+    "type": "long"
+   }
+  ],
+  "comment": "Returns the absolute value of a 32-bit integer (callers pass x, x>>15).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "26a3:0035",
+  "name": "isqrt_long",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "n",
+    "type": "long"
+   }
+  ],
+  "comment": "Integer square root: counts up while i*i <= n (uses the long multiply helper).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "26a3:0073",
+  "name": "atan2_dist",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "dx",
+    "type": "int"
+   },
+   {
+    "name": "dy",
+    "type": "int"
+   },
+   {
+    "name": "dist",
+    "type": "uint far *"
+   }
+  ],
+  "comment": "Computes the angle of the vector (dx,dy) in tenths of a degree (0..3599) using a piecewise approximation, and writes an approximate vector length to *dist.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "26a3:05d6",
+  "name": "angle_diff_to",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "dx",
+    "type": "int"
+   },
+   {
+    "name": "dy",
+    "type": "int"
+   },
+   {
+    "name": "cur_angle",
+    "type": "int"
+   },
+   {
+    "name": "dist",
+    "type": "uint far *"
+   }
+  ],
+  "comment": "Returns atan2_dist(dx,dy) - cur_angle normalised to -1800..1800 (tenths of a degree); used for steering.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2703:000d",
+  "name": "bios_date_checksum",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Hashes the digit pairs of the BIOS date string at F000:FFF5 (\"MM/DD/YY\"). blaster.cfg stores this value to check the cfg was written on this machine.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2709:0007",
+  "name": "save_bmp_screenshot",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Writes the current Mode X page (DS:1d6d) as a 320x200 8-bit BMP: header bytes from DS:1df3, palette via a get-palette call, then pixels bottom-up. Returns 1 on open failure.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2709:011f",
+  "name": "take_screenshot",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "name_prefix",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Screenshot hotkey handler: builds \"SCREEN00.BMP\" (with a 6-char prefix), finds the first unused number 00-98 and calls save_bmp_screenshot. Enabled by the flag at DS:1df2; waits for the key release on port 60h.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2728:0009",
+  "name": "font_load",
+  "convention": "__cdecl16far",
+  "return": "byte far *",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   }
+  ],
+  "comment": "Loads a bitmap font file (magic 0xC3) through res_fopen into a malloc'd block (header: count, spacing, height, ..., palette, char map, widths, glyph bitmaps). Returns a far pointer, or NULL on failure.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0210",
+  "name": "font_set_color",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "color",
+    "type": "char"
+   },
+   {
+    "name": "font",
+    "type": "byte far *"
+   },
+   {
+    "name": "index",
+    "type": "char"
+   }
+  ],
+  "comment": "Sets font palette entry 'index' to color (index < 0 sets the shadow colour at DS:1e42 instead). Returns the old value.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2728:0221",
+  "name": "font_set_color_body",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [],
+  "comment": "Second entry into the body of font_set_color, reached with register params (AX=index, CL=color, DL=index) and the caller's BP frame. Probably a Ghidra mis-split.",
+  "confidence": "low"
+ },
+ {
+  "entry": "2728:0254",
+  "name": "font_find_glyph",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "ch",
+    "type": "byte"
+   },
+   {
+    "name": "font",
+    "type": "byte far *"
+   }
+  ],
+  "comment": "Looks up character ch in the font's character map. Returns the glyph index, or -1 if not found.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0293",
+  "name": "font_draw_glyph",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   },
+   {
+    "name": "glyph",
+    "type": "int"
+   }
+  ],
+  "comment": "Draws glyph number 'glyph' of a font column by column using x_set_write_plane/x_put_pix_noplane, mapping pixel values through the font palette.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:039b",
+  "name": "font_draw_char",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "ch",
+    "type": "byte"
+   },
+   {
+    "name": "font",
+    "type": "byte far *"
+   },
+   {
+    "name": "shadow",
+    "type": "char"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws one character, first as a shadow offset by DS:1e44/1e45 in the shadow colour DS:1e42 if requested. Returns the glyph index.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:046d",
+  "name": "font_text_width",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "str",
+    "type": "char far *"
+   },
+   {
+    "name": "font",
+    "type": "byte far *"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   }
+  ],
+  "comment": "Returns the pixel width of a string (up to CR/LF/NUL) in the given font, with tab stops DS:1e40 and extra spacing DS:1e46.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0523",
+  "name": "font_print",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "str",
+    "type": "char far *"
+   },
+   {
+    "name": "font",
+    "type": "byte far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Prints a string with a bitmap font. flags&3: 1 = centred, 2 = right-aligned; flags&4 = shadow. Handles newlines and returns the width drawn.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0613",
+  "name": "font_print_int",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "value",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "byte far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Converts a signed integer to decimal text and prints it with font_print.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:06b0",
+  "name": "gus_io_delay",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [],
+  "comment": "Reads port 300h seven times as a short I/O delay; used during the GUS reset.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2793:000d",
+  "name": "gus_poke",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "addr",
+    "type": "ulong"
+   },
+   {
+    "name": "value",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: writes a byte to on-board DRAM at a 20-bit address (regs 43h/44h, data port base+107h; base at DS:1e85).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0050",
+  "name": "gus_peek",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "addr",
+    "type": "ulong"
+   }
+  ],
+  "comment": "GUS: reads a byte from on-board DRAM at a 20-bit address.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0090",
+  "name": "gus_peek_addr",
+  "convention": "__cdecl16far",
+  "return": "ulong",
+  "params": [
+   {
+    "name": "addr",
+    "type": "ulong"
+   }
+  ],
+  "comment": "GUS: reads a 3-byte little-endian value (a stored DRAM address) from GUS memory.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2793:00f2",
+  "name": "gus_poke_addr",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "addr",
+    "type": "ulong"
+   },
+   {
+    "name": "value",
+    "type": "ulong"
+   }
+  ],
+  "comment": "GUS: writes a 3-byte little-endian value (a DRAM address) into GUS memory.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2793:0145",
+  "name": "gus_select_voice",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "voice",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: selects the active voice (port base+102h, written 3 times as a delay).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:015c",
+  "name": "gus_set_volume",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   },
+   {
+    "name": "volume",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: sets the voice volume (0-255 scaled by the master volume DS:1e5c) through a log table, register 9.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0211",
+  "name": "gus_set_pan",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   },
+   {
+    "name": "pan",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: sets the voice pan position (register 0Ch).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:023f",
+  "name": "gus_start_voice",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "sample",
+    "type": "int"
+   },
+   {
+    "name": "voice",
+    "type": "char"
+   },
+   {
+    "name": "priority",
+    "type": "byte"
+   },
+   {
+    "name": "mode",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: programs start, loop and end addresses for sample (address table at DS:6514) on a voice and starts it. Records the priority in DS:1e63[voice] and the sample in DS:64d2.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:03c2",
+  "name": "gus_stop_voice",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "voice",
+    "type": "char"
+   }
+  ],
+  "comment": "GUS: stops a voice and sets its current position to the end address.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0463",
+  "name": "gus_reset",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "GUS: resets the card and initialises all 32 voices (zero volume, centred pan), active voices DS:1e88.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:050f",
+  "name": "gus_poll_voices",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "GUS: marks voices whose playback has stopped as free (clears DS:1e63[voice]).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:056e",
+  "name": "gus_detect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Detects a Gravis UltraSound from the ULTRASND env var (port DS:1e85), probes DRAM banks (count DS:1e87), resets the card and sets the flag DS:1e84. Prints \"GUS detected.\"",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:068b",
+  "name": "gus_set_frequency",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   },
+   {
+    "name": "freq",
+    "type": "uint"
+   }
+  ],
+  "comment": "GUS: converts a playback rate in Hz to the frequency-control value for the active voice count (table at DS:1eb9) and writes register 1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0729",
+  "name": "gus_upload_sample",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   },
+   {
+    "name": "length",
+    "type": "ulong"
+   },
+   {
+    "name": "rate",
+    "type": "int"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: picks the DRAM bank with the most free space (DS:1e89/1e8b), uploads 8-bit sample data from the file (converted to signed), sets loop points (flags 2/4) and records rate DS:646e. Returns 0 on success.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:097f",
+  "name": "gus_free_all_samples",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "GUS: resets the DRAM bank allocation pointers and the sample count DS:1e61.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:09a3",
+  "name": "adlib_write",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "reg",
+    "type": "byte"
+   },
+   {
+    "name": "value",
+    "type": "byte"
+   }
+  ],
+  "comment": "Writes an OPL2/AdLib register (ports 388h/389h) with the required delays, if FM is enabled (DS:1e5e).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:09d7",
+  "name": "sb_dsp_wait_write",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [],
+  "comment": "Sound Blaster: waits (with timeout) until the DSP write port (DS:1edf) is ready.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:09f4",
+  "name": "sb_speaker_on",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Sound Blaster: sends DSP command D1h (speaker on).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0a07",
+  "name": "sb_speaker_off",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Sound Blaster: sends DSP command D3h (speaker off).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0a1a",
+  "name": "sb_set_sample_rate",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "rate",
+    "type": "uint"
+   }
+  ],
+  "comment": "Sound Blaster: sets the time constant (DSP 40h) for the rate and selects the DMA command (DS:1ee4) for normal or high speed.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0aa6",
+  "name": "snd_init",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "mix_rate",
+    "type": "uint"
+   }
+  ],
+  "comment": "Clamps the mixing rate to 4100..44100 (DS:1e5a) and initialises the sound system if enabled (DS:1e59). Main calls it with 15000.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0ad2",
+  "name": "snd_load_sample_data",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   },
+   {
+    "name": "length",
+    "type": "ulong"
+   },
+   {
+    "name": "rate",
+    "type": "int"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   },
+   {
+    "name": "volume",
+    "type": "byte"
+   }
+  ],
+  "comment": "Loads raw 8-bit sample data from an open file into a malloc'd far buffer (table DS:1ef9) for SB mixing, scaled by volume, or uploads it to the GUS. Returns the sample handle (DS:1e61), or a negative value on error.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0c71",
+  "name": "snd_load_wav",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   }
+  ],
+  "comment": "Opens a sound file with res_fopen, parses a RIFF/WAVE header (or the alternative 'tS' header) for length and rate, and calls snd_load_sample_data. Returns the sample handle, or -1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0f97",
+  "name": "sb_start_dma",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "page",
+    "type": "byte"
+   },
+   {
+    "name": "offset",
+    "type": "uint"
+   },
+   {
+    "name": "length",
+    "type": "uint"
+   }
+  ],
+  "comment": "Sound Blaster: programs the 8- or 16-bit DMA controller (channel DS:1ee3) for a transfer and starts DSP output.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:127f",
+  "name": "sb_reset_dsp",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [],
+  "comment": "Sound Blaster: resets the DSP (base+6, 1 then 0 with a delay loop).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:12e7",
+  "name": "sb_parse_blaster_env",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Parses the BLASTER env var (A/I/D/... handlers via a jump table at DS:1466), computes the DMA ports and IRQ vector/PIC values, and disables SB if the IRQ is already unmasked.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:147e",
+  "name": "snd_set_master_volume",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "volume",
+    "type": "byte"
+   }
+  ],
+  "comment": "Sets the master volume 0-100 (DS:1e5c) and rebuilds the SB 8-bit volume table at DS:1ef5.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:14c2",
+  "name": "sb_init",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Initialises the sound hardware: loads blaster.cfg/BLASTER, resets the DSP, allocates the DMA buffer, installs the IRQ, sets the rate and volume, and detects GUS. (Decompilation failed.)",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2793:171e",
+  "name": "snd_set_channel_pan",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   },
+   {
+    "name": "pan",
+    "type": "char"
+   }
+  ],
+  "comment": "Sets a channel's pan (-128..127 mapped to 0..15) on the GUS.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:173c",
+  "name": "snd_set_channel_freq",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   },
+   {
+    "name": "freq",
+    "type": "uint"
+   }
+  ],
+  "comment": "Sets a channel's playback rate: computes the SB mixing step (DS:66b6/6656/6696) or calls gus_set_frequency.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1822",
+  "name": "snd_set_channel_volume",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   },
+   {
+    "name": "percent",
+    "type": "byte"
+   }
+  ],
+  "comment": "Sets a channel's volume in percent (0-100), converted to 0-255.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1846",
+  "name": "snd_pause",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Mutes all sound: saves the master volume to DS:1f02, sets it to 0 and sets the paused flag DS:1f03.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1897",
+  "name": "snd_resume",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Restores the master volume saved by snd_pause and clears the paused flag DS:1f03.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:18e2",
+  "name": "snd_stop_channel",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   }
+  ],
+  "comment": "Stops a playing channel. Returns 1 if it was active.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:191c",
+  "name": "snd_stop_all",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Stops all channels, resumes the volume and returns the number of channels stopped.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1952",
+  "name": "snd_free_sample",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "char"
+   }
+  ],
+  "comment": "Frees an SB sample buffer (table DS:1ef9) and shrinks the sample count DS:1e61. Returns 1 for an invalid handle.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:19cd",
+  "name": "snd_free_all_samples",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Frees all loaded samples (SB) or resets GUS memory.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1a10",
+  "name": "snd_play_sample",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "sample",
+    "type": "int"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   },
+   {
+    "name": "priority",
+    "type": "char"
+   }
+  ],
+  "comment": "Plays a sample on a free (or lower-priority) channel. flags&1 = loop, flags&2 = do not restart if the same priority is already playing. Returns the channel number, or 0.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1bf4",
+  "name": "snd_load_blaster_cfg",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Reads blaster.cfg (validated against bios_date_checksum): enable flag, port DS:1edf, IRQ DS:1ee1 and DMA DS:1ee3. Sets DS:1f04 and clears the BLASTER/ULTRASND env vars.",
+  "confidence": "high"
+ }
+]

@@ -1,0 +1,154 @@
+{
+  "structs": [
+    {
+      "name": "XmsMove",
+      "size": 16,
+      "comment": "Standard XMS function 0Bh extended-memory move structure, built on the stack by xms_move (2f7c:00c4) and passed to xms_move_raw. Handle 0 means the offset is a real-mode seg:off far pointer.",
+      "fields": [
+        {"offset": 0,  "name": "length",     "type": "ulong", "comment": "byte count (rounded up to even)"},
+        {"offset": 4,  "name": "src_handle", "type": "uint"},
+        {"offset": 6,  "name": "src_offset", "type": "ulong"},
+        {"offset": 10, "name": "dst_handle", "type": "uint"},
+        {"offset": 12, "name": "dst_offset", "type": "ulong"}
+      ]
+    },
+    {
+      "name": "XmsImageEntry",
+      "size": 8,
+      "comment": "Directory entry of the XMS image store. The directory lives at the start of the XMS block (handle DS:6f8a), entry for slot n at (n-1)*8, reserved for DS:22ca entries; read with xms_move(8,...) in xms_put_image/xms_get_image/xms_draw_image/xms_image_get_size and written by xms_save_screen_rect/xms_load_image_file/xms_store_converted_image. Image data (4 planes, each width*height bytes) is at data_offset.",
+      "fields": [
+        {"offset": 0, "name": "data_offset", "type": "ulong", "comment": "offset of the image data within the XMS block"},
+        {"offset": 4, "name": "width",       "type": "int",   "comment": "bytes per plane row = pixel width / 4"},
+        {"offset": 6, "name": "height",      "type": "int"}
+      ]
+    },
+    {
+      "name": "SbSample",
+      "size": 10,
+      "comment": "Header of a Sound Blaster sample buffer farmalloc'd by snd_load_sample_data (table far ptr DS:1ef9, indexed by sample handle 1..49). The signed 8-bit PCM data follows at +10 (snd_play_sample sets the channel position to ptr+10 and the remaining length from 'length'). The 10-byte header mirrors the GUS DRAM sample header (end/loop-start/loop-end 24-bit addresses + mode byte at +9), but bytes 4..9 are unused on SB.",
+      "fields": [
+        {"offset": 0, "name": "length", "type": "ulong", "comment": "number of sample bytes after the header"}
+      ]
+    },
+    {
+      "name": "BlasterCfg",
+      "size": 7,
+      "comment": "Layout of the blaster.cfg file read field-by-field (getw/fgetc) by snd_load_blaster_cfg (2793:1bf4). Not typed in code; documents the file format.",
+      "fields": [
+        {"offset": 0, "name": "bios_checksum", "type": "int",  "comment": "must equal bios_date_checksum() (2703:000d) or the file is ignored"},
+        {"offset": 2, "name": "sb_enabled",    "type": "byte", "comment": "-> DS:1e59; 0 also clears ULTRASND"},
+        {"offset": 3, "name": "port",          "type": "int",  "comment": "-> DS:1edf"},
+        {"offset": 5, "name": "irq",           "type": "byte", "comment": "-> DS:1ee1"},
+        {"offset": 6, "name": "dma",           "type": "byte", "comment": "-> DS:1ee3"}
+      ]
+    },
+    {
+      "name": "WavHeader",
+      "size": 44,
+      "comment": "Canonical 44-byte RIFF/WAVE header as parsed byte-by-byte by snd_load_wav (2793:0c71): only 'RI', riff_size, channels (must be 1), sample_rate (low word), data_tag[1]=='a' (otherwise a 12-byte 'fact' chunk is skipped when 't') and data_size are used. Not typed in code; documents the file format.",
+      "fields": [
+        {"offset": 0,  "name": "riff_tag",        "type": "char[4]"},
+        {"offset": 4,  "name": "riff_size",       "type": "ulong"},
+        {"offset": 8,  "name": "wave_tag",        "type": "char[4]"},
+        {"offset": 12, "name": "fmt_tag",         "type": "char[4]"},
+        {"offset": 16, "name": "fmt_size",        "type": "ulong"},
+        {"offset": 20, "name": "format",          "type": "uint"},
+        {"offset": 22, "name": "channels",        "type": "uint"},
+        {"offset": 24, "name": "sample_rate",     "type": "ulong"},
+        {"offset": 28, "name": "byte_rate",       "type": "ulong"},
+        {"offset": 32, "name": "block_align",     "type": "uint"},
+        {"offset": 34, "name": "bits_per_sample", "type": "uint"},
+        {"offset": 36, "name": "data_tag",        "type": "char[4]"},
+        {"offset": 40, "name": "data_size",       "type": "ulong"}
+      ]
+    }
+  ],
+  "globals": [
+    {"address": "3108:6f84", "name": "g_xms_driver",        "type": "void far *", "comment": "XMS driver entry point (INT 2Fh AX=4310h)"},
+    {"address": "3108:22c6", "name": "g_xms_present",       "type": "byte"},
+    {"address": "3108:22c8", "name": "g_xms_error",         "type": "byte", "comment": "last XMS error code (BL)"},
+    {"address": "3108:6f88", "name": "g_xms_store_size_kb", "type": "uint", "comment": "current size of the image store EMB in KB"},
+    {"address": "3108:6f8a", "name": "g_xms_store_handle",  "type": "uint", "comment": "XMS handle of the image store (directory of XmsImageEntry at offset 0)"},
+    {"address": "3108:22ca", "name": "g_xms_max_slots",     "type": "int"},
+    {"address": "3108:22cc", "name": "g_xms_slot_count",    "type": "int"},
+    {"address": "3108:22ce", "name": "g_xms_store_capacity","type": "long", "comment": "bytes allocated in the EMB"},
+    {"address": "3108:22d2", "name": "g_xms_store_write_ofs","type": "ulong", "comment": "next free byte in the EMB; starts at max_slots*8 (after the directory)"},
+
+    {"address": "3108:1e58", "name": "g_snd_enabled",       "type": "byte", "comment": "nonzero = sound on (2 when GUS)"},
+    {"address": "3108:1e59", "name": "g_sb_enabled",        "type": "byte"},
+    {"address": "3108:1e5a", "name": "g_snd_mix_rate",      "type": "uint", "comment": "4100..44100"},
+    {"address": "3108:1e5c", "name": "g_snd_master_volume", "type": "byte", "comment": "0..100"},
+    {"address": "3108:1e5d", "name": "g_snd_num_channels",  "type": "char"},
+    {"address": "3108:1e5e", "name": "g_fm_enabled",        "type": "byte"},
+    {"address": "3108:1e5f", "name": "g_snd_next_rate",     "type": "uint", "comment": "rate override for the next snd_play_sample (0 = sample's own rate)"},
+    {"address": "3108:1e61", "name": "g_snd_sample_count",  "type": "int"},
+    {"address": "3108:1e63", "name": "g_snd_channel_priority","type": "char[32]", "comment": "per voice (channel-1); 0 = free, 0xfe = looping"},
+    {"address": "3108:1e84", "name": "g_gus_present",       "type": "byte"},
+    {"address": "3108:1e85", "name": "g_gus_port",          "type": "int"},
+    {"address": "3108:1e87", "name": "g_gus_num_banks",     "type": "char", "comment": "256K DRAM banks found (1..4)"},
+    {"address": "3108:1e88", "name": "g_gus_active_voices", "type": "byte"},
+    {"address": "3108:1e89", "name": "g_gus_bank_free",     "type": "ulong[4]", "comment": "next free DRAM address per bank"},
+    {"address": "3108:1edf", "name": "g_sb_port",           "type": "int"},
+    {"address": "3108:1ee1", "name": "g_sb_irq",            "type": "byte"},
+    {"address": "3108:1ee2", "name": "g_sb_irq_vector",     "type": "byte"},
+    {"address": "3108:1ee3", "name": "g_sb_dma",            "type": "byte"},
+    {"address": "3108:1ee4", "name": "g_sb_dma_cmd",        "type": "byte", "comment": "DSP output command in use"},
+    {"address": "3108:1ee5", "name": "g_sb_dma_cmd_a",      "type": "byte"},
+    {"address": "3108:1ee6", "name": "g_sb_dma_cmd_b",      "type": "byte"},
+    {"address": "3108:1ee9", "name": "g_sb_dma_addr_port",  "type": "byte"},
+    {"address": "3108:1eea", "name": "g_dma_page_ports",    "type": "byte[8]", "comment": "DMA page register port per channel"},
+    {"address": "3108:1ef2", "name": "g_sb_pic_mask",       "type": "byte"},
+    {"address": "3108:1ef3", "name": "g_sb_pic_port",       "type": "byte", "comment": "0x20 or 0xa0"},
+    {"address": "3108:1ef5", "name": "g_sb_volume_table",   "type": "char far *", "comment": "256-entry 8-bit volume lookup"},
+    {"address": "3108:1ef9", "name": "g_sb_samples",        "type": "SbSample far * far *", "comment": "sample buffer table indexed by handle"},
+    {"address": "3108:1efd", "name": "g_snd_load_volume",   "type": "byte", "comment": "volume scale applied when loading samples (0xff = none)"},
+    {"address": "3108:1f02", "name": "g_snd_saved_volume",  "type": "byte"},
+    {"address": "3108:1f03", "name": "g_snd_paused",        "type": "byte"},
+    {"address": "3108:1f04", "name": "g_blaster_cfg_loaded","type": "byte"},
+    {"address": "3108:646e", "name": "g_sample_rate",       "type": "int[50]", "comment": "playback rate per sample handle"},
+    {"address": "3108:64d2", "name": "g_voice_sample",      "type": "int[32]", "comment": "sample playing on voice (channel-1); code also addresses it as 0x64d0+channel*2"},
+    {"address": "3108:6514", "name": "g_gus_sample_addr",   "type": "ulong[50]", "comment": "GUS DRAM address of each sample header"},
+    {"address": "3108:65dc", "name": "g_gus_loop_start",    "type": "ulong"},
+    {"address": "3108:65e0", "name": "g_gus_loop_end",      "type": "ulong"},
+    {"address": "3108:65f4", "name": "g_sb_chan_pos",       "type": "char far *[16]", "comment": "SB mixer: current data pointer per channel (1-based)"},
+    {"address": "3108:6636", "name": "g_sb_chan_remaining", "type": "int[16]"},
+    {"address": "3108:6656", "name": "g_sb_chan_step",      "type": "int[16]"},
+    {"address": "3108:6676", "name": "g_sb_chan_frac",      "type": "int[16]"},
+    {"address": "3108:6696", "name": "g_sb_chan_step_acc",  "type": "int[16]"},
+    {"address": "3108:66b6", "name": "g_sb_chan_rate_ratio","type": "int[16]"},
+
+    {"address": "3108:2084", "name": "g_music_sample",      "type": "int", "comment": "sample handle of the looping music track (0 = none)"},
+    {"address": "3108:69ec", "name": "g_music_channel",     "type": "char"},
+
+    {"address": "3108:2066", "name": "g_timer_hz",          "type": "int", "comment": "0 = BIOS 18.2 Hz handler"},
+    {"address": "3108:69dc", "name": "g_old_int8",          "type": "void far *"},
+    {"address": "3108:69e0", "name": "g_timer_ticks",       "type": "ulong"},
+    {"address": "3108:69e4", "name": "g_timer_ticks2",      "type": "ulong"},
+    {"address": "3108:69e8", "name": "g_pit_divisor",       "type": "long"},
+
+    {"address": "3108:223a", "name": "g_old_int9",          "type": "void far *"},
+    {"address": "3108:22a2", "name": "g_last_scancode",     "type": "int", "comment": "0x80 = none"},
+    {"address": "3108:22a4", "name": "g_bios_ticks",        "type": "ulong far *", "comment": "-> 0040:006C"},
+
+    {"address": "3108:2252", "name": "g_lpt_joy_port",      "type": "byte"},
+    {"address": "3108:2253", "name": "g_joy_center_x",      "type": "int[2]"},
+    {"address": "3108:2257", "name": "g_joy_dead_zone",     "type": "int[2]"},
+    {"address": "3108:6f5e", "name": "g_joy_center_y",      "type": "int[2]"},
+    {"address": "3108:6f62", "name": "g_joy_x",             "type": "char[6]", "comment": "-100..100 per stick (0/1 game port, 2+ LPT)"},
+    {"address": "3108:6f68", "name": "g_joy_y",             "type": "char[6]"},
+    {"address": "3108:6f6e", "name": "g_joy_buttons",       "type": "byte[6]"},
+
+    {"address": "3108:2284", "name": "g_mouse_cursor_shown","type": "byte"},
+    {"address": "3108:2289", "name": "g_mouse_cursor_w",    "type": "int"},
+    {"address": "3108:228b", "name": "g_mouse_cursor_h",    "type": "int"},
+    {"address": "3108:22c4", "name": "g_mouse_buttons",     "type": "char", "comment": "-2 = not yet detected"},
+    {"address": "3108:6f76", "name": "g_mouse_bg_x",        "type": "int"},
+    {"address": "3108:6f78", "name": "g_mouse_bg_y",        "type": "int"},
+    {"address": "3108:6f7a", "name": "g_mouse_bg",          "type": "byte far *", "comment": "saved background under the cursor"},
+    {"address": "3108:6f7e", "name": "g_mouse_cursor_img",  "type": "byte far *"}
+  ],
+  "params": [
+    {"entry": "2f7c:00a4", "index": 0, "name": "move", "type": "XmsMove far *"}
+  ],
+  "returns": []
+}

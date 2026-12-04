@@ -1,0 +1,103 @@
+{
+  "structs": [
+    {
+      "name": "Top10Entry",
+      "size": 29,
+      "comment": "Track best-lap TOP10 record (0x1d bytes). In memory g_top10 (DS:4656) has 11 entries: [0] is the track record holder, [1..10] the list. Stored verbatim in the .SS track file at offset 8 (see TrackFileTop10Record). Written by play_race, read by top10_load/draw_top10_list.",
+      "fields": [
+        {"offset": 0,  "name": "name",      "type": "char[20]", "comment": "player name (from profile name table DS:2f0b); byte 19 forced to 0 on load"},
+        {"offset": 20, "name": "time",      "type": "int",  "comment": "lap time; <3 / 0 = empty slot, valid if 1<t<30000"},
+        {"offset": 22, "name": "day",       "type": "char", "comment": "date of record (DS:4797); 0 = no date shown"},
+        {"offset": 23, "name": "month",     "type": "char", "comment": "DS:4799"},
+        {"offset": 24, "name": "year",      "type": "int",  "comment": "DS:479b"},
+        {"offset": 26, "name": "car_plus1", "type": "char", "comment": "car type+1 (DS:4423[player]+1); 0 = none, indexes car image table DS:4827 (as DS:4823+n*4)"},
+        {"offset": 27, "name": "player_type_plus2", "type": "int", "comment": "player type (DS:4427: -1 human, 1 computer) + 2; bit 1 set => computer driver (icon DS:448c drawn, name shifted)"}
+      ]
+    },
+    {
+      "name": "TrackFileTop10Record",
+      "size": 32,
+      "comment": "On-disk layout of one TOP10 record in a .SS track file (11 of them from file offset 8). Not in memory; documented for reference. Checksum c = sum((b^0x7b)+3) over the 29 bytes.",
+      "fields": [
+        {"offset": 0,  "name": "entry",       "type": "Top10Entry"},
+        {"offset": 29, "name": "checksum_be", "type": "byte[2]", "comment": "big-endian word c"},
+        {"offset": 31, "name": "check_byte",  "type": "byte", "comment": "(c + 0x66) & 0xff"}
+      ]
+    },
+    {
+      "name": "TrackFileHeader",
+      "size": 378,
+      "comment": "Fixed header of a .SS track file (file layout, multi-byte values are big-endian). Followed by: author string, 'Registered' string (NUL-terminated), 4 BE checksum words, BE object count + 5-byte objects (x BE word, y byte, object id, variant), BE route count + 6-byte points, BE start-position count + 11-byte entries, BE waypoint count + 4-byte entries, finally 7 bytes start info. Parsed by load_track 1413:17d9 / top10_load / top10_save.",
+      "fields": [
+        {"offset": 0,     "name": "unk_00",        "type": "byte[2]", "comment": "00 01 in samples"},
+        {"offset": 2,     "name": "magic",         "type": "char[2]", "comment": "'SS'"},
+        {"offset": 4,     "name": "version",       "type": "byte", "comment": "0x7d; <0x7d = old (return 1), >0x7d = too new (return 2)"},
+        {"offset": 5,     "name": "format",        "type": "byte", "comment": "must be 2 (else TOP10 cleared / track rejected)"},
+        {"offset": 6,     "name": "unk_06",        "type": "byte[2]", "comment": "BE word, skipped"},
+        {"offset": 8,     "name": "top10",         "type": "TrackFileTop10Record[11]"},
+        {"offset": 360,   "name": "race_count_be", "type": "byte[2]", "comment": "BE word -> DS:4795"},
+        {"offset": 362,   "name": "top10_checksum","type": "byte", "comment": "low byte of sum((c|0x24)^100)"},
+        {"offset": 363,   "name": "unk_16b",       "type": "byte[2]"},
+        {"offset": 365,   "name": "unk_16d",       "type": "byte[2]"},
+        {"offset": 367,   "name": "flags",         "type": "byte", "comment": ">1 => fatal (bit 0x40 selects message)"},
+        {"offset": 368,   "name": "unk_170",       "type": "byte[10]", "comment": "skipped"}
+      ]
+    },
+    {
+      "name": "ResArchiveHeader",
+      "size": 5,
+      "comment": "Header of the resource archive (SLICKS.000 or appended to an .EXE): 'MF\\x1a' + BE entry count; directory of ResArchiveDirEntry follows. Read by res_fopen 265a:0006.",
+      "fields": [
+        {"offset": 0, "name": "magic",    "type": "char[3]", "comment": "'MF',0x1a"},
+        {"offset": 3, "name": "count_be", "type": "byte[2]", "comment": "big-endian entry count -> DS:1d9c"}
+      ]
+    },
+    {
+      "name": "ResArchiveDirEntry",
+      "size": 19,
+      "comment": "Resource archive directory entry (file layout). Name compared case-insensitively with '?' wildcard; data at archive base (DS:1d9e) + offset.",
+      "fields": [
+        {"offset": 0,  "name": "name",      "type": "char[15]", "comment": "e.g. 'kirj.@f', NUL padded"},
+        {"offset": 15, "name": "unk_0f",    "type": "byte", "comment": "skipped (0)"},
+        {"offset": 16, "name": "offset_be", "type": "byte[3]", "comment": "24-bit big-endian offset relative to archive start"}
+      ]
+    }
+  ],
+  "globals": [
+    {"address": "3108:4656", "name": "g_top10", "type": "Top10Entry[11]", "comment": "TOP10 of current track; [0] = track record (time DS:466a), [1..10] list (time of [1] = DS:4687)"},
+    {"address": "3108:4795", "name": "g_top10_race_count", "type": "int", "comment": "number of records set on this track, stored after TOP10 in track file"},
+    {"address": "3108:4797", "name": "g_date_day", "type": "int", "comment": "current date (read_current_date); 0 if year<1997"},
+    {"address": "3108:4799", "name": "g_date_month", "type": "int"},
+    {"address": "3108:479b", "name": "g_date_year", "type": "int"},
+    {"address": "3108:47a5", "name": "g_track_author", "type": "char[65]", "comment": "first header string of track file (uppercased), checksummed"},
+    {"address": "3108:47e6", "name": "g_track_registered", "type": "char[65]", "comment": "second header string of track file ('Registered'...)"},
+    {"address": "3108:4504", "name": "g_track_height_map", "type": "byte far *", "comment": "320x200 collision map (64000 bytes): height*8 + (surface&7); also used as image buffer in menus"},
+    {"address": "3108:4508", "name": "g_track_surface_hi_map", "type": "byte far *", "comment": "packed 2 bits/pixel (16000 bytes, 80 per row): surface bits 3-4"},
+    {"address": "3108:4d8f", "name": "g_dat_object_xms_base", "type": "int", "comment": "XMS image slot of first SLICKS.DAT track object"},
+    {"address": "3108:4d91", "name": "g_dat_mask_xms_base", "type": "int", "comment": "XMS slot of first object mask"},
+    {"address": "3108:4d93", "name": "g_dat_object_count", "type": "int", "comment": "number of track object images (must be >= 0x32)"},
+    {"address": "3108:4d97", "name": "g_dat_mask_count", "type": "int", "comment": "number of object masks"},
+    {"address": "3108:2dd4", "name": "g_special_object_images", "type": "byte far *[51]", "comment": "cached special object images / extra sprites from SLICKS.DAT"},
+    {"address": "3108:2ea0", "name": "g_special_object_count", "type": "int"},
+    {"address": "3108:1d9c", "name": "g_res_dir_count", "type": "int", "comment": "archive entry count (0 until archive opened)"},
+    {"address": "3108:1d9e", "name": "g_res_archive_base", "type": "long", "comment": "file offset of archive header (EXE image size if appended)"},
+    {"address": "3108:1da2", "name": "g_res_saved_pos", "type": "long", "comment": "saved file position for '+'/'=' opens; -1 = none"},
+    {"address": "3108:1da6", "name": "g_res_seq_index", "type": "int", "comment": "sequential directory index for empty-name opens"},
+    {"address": "3108:1da8", "name": "g_res_sequential", "type": "byte", "comment": "if set, plain opens continue at saved position"},
+    {"address": "3108:1da9", "name": "g_res_archive_name", "type": "char[70]", "comment": "archive file name (up to mode string DS:1def)"},
+    {"address": "3108:69ee", "name": "g_help_page_text", "type": "char far *", "comment": "buffer of current help topic text (size DS:6dbd)"},
+    {"address": "3108:6d62", "name": "g_help_index", "type": "byte far *", "comment": "help index byte stream: type 0 + uppercased anchor name + NUL, or type 1(topic)/2(page) + 24-bit LE file offset"},
+    {"address": "3108:6d66", "name": "g_help_index_entries", "type": "int"},
+    {"address": "3108:6d68", "name": "g_help_index_len", "type": "int"},
+    {"address": "3108:6d6a", "name": "g_help_index_cap", "type": "int"},
+    {"address": "3108:6d6c", "name": "g_help_header_lines", "type": "char far *[20]", "comment": "'!' header lines of help file"},
+    {"address": "3108:6dbc", "name": "g_help_header_count", "type": "byte"},
+    {"address": "3108:6dbd", "name": "g_help_max_topic_size", "type": "int"},
+    {"address": "3108:6dbf", "name": "g_help_body_offset", "type": "long", "comment": "file offset after header lines"},
+    {"address": "3108:6dc3", "name": "g_help_subpage", "type": "int"},
+    {"address": "3108:6dc5", "name": "g_help_link_count", "type": "int"},
+    {"address": "3108:6dc9", "name": "g_help_last_topic_offset", "type": "long"}
+  ],
+  "params": [],
+  "returns": []
+}

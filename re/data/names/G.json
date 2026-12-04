@@ -1,0 +1,890 @@
+[
+ {
+  "entry": "2963:0042",
+  "name": "install_critical_error_handler",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Calls harderr(2963:0008) to install a DOS critical-error (INT 24h) handler; called from main.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2971:0000",
+  "name": "sprite_load",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "dest",
+    "type": "void far * far *"
+   },
+   {
+    "name": "flags",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Loads a planar (Mode X) sprite from a data file (opened via 265a:0006), optionally RLE/'tI\\x1a' header, allocating *dest if needed (flag 2 forces alloc, 4 = linear, 1 passed to opener via DS:1da8). Optionally remaps colors to current palette DS:2014. Returns nonzero on error; stores file pos in DS:1da2.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2971:04cc",
+  "name": "sprite_load_alloc",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Wrapper: loads a sprite via sprite_load into a newly allocated buffer and returns its far pointer (NULL on error).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "29c0:000a",
+  "name": "char_toupper_intl",
+  "convention": "__cdecl16far",
+  "return": "uchar",
+  "params": [
+   {
+    "name": "c",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Converts a-z to uppercase and CP437 lowercase \u00e5/\u00e4/\u00f6/\u00e9 to uppercase \u00c5/\u00c4/\u00d6/\u00c9.",
+  "confidence": "high"
+ },
+ {
+  "entry": "29c4:0008",
+  "name": "exe_get_image_size",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Opens a file (mode string DS:2034), checks 'MZ' header and computes the EXE load image size from page counts; used to find data appended to the executable. Returns 0 if not an EXE.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "29d1:000e",
+  "name": "palette_fade",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "from_pct",
+    "type": "int"
+   },
+   {
+    "name": "to_pct",
+    "type": "int"
+   },
+   {
+    "name": "duration",
+    "type": "int"
+   },
+   {
+    "name": "palette",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Fades the VGA palette from from_pct to to_pct brightness over duration (1/100 s, scaled by timer rate DS:2066 and tick counter DS:69e0), waiting vsync each step; then copies palette into current palette buffer DS:66dc (ptr DS:66d8).",
+  "confidence": "high"
+ },
+ {
+  "entry": "29e6:000e",
+  "name": "sprite_load_multi",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "dests",
+    "type": "void far * far *"
+   },
+   {
+    "name": "count",
+    "type": "int"
+   },
+   {
+    "name": "flags",
+    "type": "uchar"
+   },
+   {
+    "name": "clear_first",
+    "type": "char"
+   }
+  ],
+  "comment": "Loads count consecutive sprites from one file into the array dests (continuing reads via filename DS:2040 after the first). Optionally NULLs entries first. Returns nonzero on error.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "29ee:000c",
+  "name": "palette_load",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "dest",
+    "type": "uchar far * far *"
+   },
+   {
+    "name": "flags",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Loads a 768-byte palette from a data file into *dest (flag 2 allocates, flag 4 also programs the VGA DAC, negative = auto). Returns 0 ok, 1 file error, 2 out of memory.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "29ee:01a2",
+  "name": "palette_load_into",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "buffer",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Loads a palette file into the given buffer via palette_load; returns 2 if buffer is NULL.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a1b:0001",
+  "name": "vga_set_palette_entry",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "index",
+    "type": "uchar"
+   },
+   {
+    "name": "r",
+    "type": "uchar"
+   },
+   {
+    "name": "g",
+    "type": "uchar"
+   },
+   {
+    "name": "b",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Writes one VGA DAC color via ports 3C8h/3C9h.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a1b:001c",
+  "name": "vga_get_palette_entry",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "index",
+    "type": "uchar"
+   },
+   {
+    "name": "r",
+    "type": "uchar far *"
+   },
+   {
+    "name": "g",
+    "type": "uchar far *"
+   },
+   {
+    "name": "b",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Reads one VGA DAC color via ports 3C7h/3C9h.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a1b:0040",
+  "name": "palette_find_nearest",
+  "convention": "__cdecl16far",
+  "return": "uchar",
+  "params": [
+   {
+    "name": "r",
+    "type": "char"
+   },
+   {
+    "name": "g",
+    "type": "char"
+   },
+   {
+    "name": "b",
+    "type": "char"
+   },
+   {
+    "name": "palette",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Returns the palette index (1..255) whose RGB is closest (sum of abs differences) to r,g,b.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a27:0002",
+  "name": "build_tint_remap",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "palette",
+    "type": "uchar far *"
+   },
+   {
+    "name": "remap",
+    "type": "uchar far *"
+   },
+   {
+    "name": "r",
+    "type": "int"
+   },
+   {
+    "name": "g",
+    "type": "int"
+   },
+   {
+    "name": "b",
+    "type": "int"
+   },
+   {
+    "name": "percent",
+    "type": "char"
+   }
+  ],
+  "comment": "Builds a 256-entry color remap table mixing every palette color toward (r,g,b) by percent, using palette_find_nearest.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a27:00c8",
+  "name": "remap_screen_rect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "x2",
+    "type": "int"
+   },
+   {
+    "name": "y2",
+    "type": "int"
+   },
+   {
+    "name": "remap",
+    "type": "uchar far *"
+   },
+   {
+    "name": "page",
+    "type": "int"
+   }
+  ],
+  "comment": "Applies a color remap table to a rectangle of the Mode X screen at A000:page, plane by plane (stride DS:1d61).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a27:0172",
+  "name": "tint_screen_rect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "x2",
+    "type": "int"
+   },
+   {
+    "name": "y2",
+    "type": "int"
+   },
+   {
+    "name": "r",
+    "type": "int"
+   },
+   {
+    "name": "g",
+    "type": "int"
+   },
+   {
+    "name": "b",
+    "type": "int"
+   },
+   {
+    "name": "percent",
+    "type": "char"
+   },
+   {
+    "name": "palette",
+    "type": "uchar far *"
+   },
+   {
+    "name": "page",
+    "type": "int"
+   }
+  ],
+  "comment": "Tints/darkens a screen rectangle toward an RGB color: builds remap table (reading DAC if palette NULL) and applies it with remap_screen_rect. Used for dialog/window shading.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a27:0218",
+  "name": "remap_sprite_shadow",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "sprite",
+    "type": "uchar far *"
+   },
+   {
+    "name": "remap",
+    "type": "uchar far *"
+   },
+   {
+    "name": "page",
+    "type": "int"
+   }
+  ],
+  "comment": "Applies a color remap table to screen pixels under the non-zero pixels of a planar sprite (shadow/tint effect) in Mode X.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a55:0003",
+  "name": "direction16_from_vector",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "dx",
+    "type": "int"
+   },
+   {
+    "name": "dy",
+    "type": "int"
+   }
+  ],
+  "comment": "Converts a vector to one of 16 compass directions (0..15) using slope thresholds (approx atan2).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a62:0005",
+  "name": "text_input_dialog",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "prompt",
+    "type": "char far *"
+   },
+   {
+    "name": "buffer",
+    "type": "char far *"
+   },
+   {
+    "name": "maxlen",
+    "type": "char"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "flags",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws a shaded box with prompt text (saving background unless flag 0x100), runs line editor 30bc:000a into buffer, restores background. Returns 1 if input empty/cancelled.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a80:00bd",
+  "name": "delay_ms",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "ms",
+    "type": "uint"
+   }
+  ],
+  "comment": "Busy-waits ms milliseconds using the BIOS tick counter (far ptr DS:22a4, 55 ms ticks).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a80:0103",
+  "name": "timer_set_rate",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "hz",
+    "type": "int"
+   }
+  ],
+  "comment": "Programs PIT channel 0 to hz; for hz>=100 installs own INT 8 handler (2a80:0057, old vector saved in DS:69dc) and resets tick counters DS:69e0/69e4; for <100 restores the BIOS handler. Rate saved in DS:2066.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a9c:0001",
+  "name": "copy_screen_page",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "src_page",
+    "type": "int"
+   },
+   {
+    "name": "dst_page",
+    "type": "int"
+   }
+  ],
+  "comment": "Copies a whole screen page line by line via a temp buffer (get_image 25b9:01ed / put_image 25b9:00fa), width DS:1d63, height DS:1d65.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2aa3:0005",
+  "name": "sprite_transform",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "src",
+    "type": "uchar far *"
+   },
+   {
+    "name": "dst",
+    "type": "uchar far *"
+   },
+   {
+    "name": "mode",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Rotates a planar sprite into dst: mode 1 = 90\u00b0, 2 = 180\u00b0, 3 = 270\u00b0, 0 = plain copy (memcpy).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2acb:000c",
+  "name": "draw_sprite_rotated_scaled",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "sprite",
+    "type": "uchar far *"
+   },
+   {
+    "name": "rotation",
+    "type": "uchar"
+   },
+   {
+    "name": "step",
+    "type": "uchar"
+   },
+   {
+    "name": "page",
+    "type": "int"
+   }
+  ],
+  "comment": "Draws a sprite pixel by pixel with putpixel (25e8:0002), rotated by 90\u00b0 steps and downscaled by sampling every step-th pixel; skips color 0.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2aee:0003",
+  "name": "music_stop",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Stops and frees the currently loaded music module (handle DS:2084, voice DS:69ec) via the 2793 player.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2aee:0025",
+  "name": "music_load_play",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "volume",
+    "type": "uchar"
+   }
+  ],
+  "comment": "If no music loaded, loads a music module (2793:0c71) and starts it at volume*2.5 (DS:1efd); returns handle DS:2084.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2af5:000b",
+  "name": "sprite_get_pixel",
+  "convention": "__cdecl16far",
+  "return": "uchar",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "sprite",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Returns pixel (x,y) of a planar sprite (header: width/4, height; 4 planes follow).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2af5:0048",
+  "name": "sprite_set_pixel",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "uchar"
+   },
+   {
+    "name": "sprite",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Sets pixel (x,y) of a planar sprite.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2afd:0006",
+  "name": "help_init",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "helpfile",
+    "type": "char far *"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Stores help file name (strcpy to 3102:0000) and help font pointer DS:2096.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2afd:002c",
+  "name": "help_copy_link_name",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "dst",
+    "type": "char far *"
+   },
+   {
+    "name": "src",
+    "type": "char far *"
+   },
+   {
+    "name": "maxlen",
+    "type": "int"
+   }
+  ],
+  "comment": "Copies a help link/topic name up to '>' or control char (max maxlen) and NUL-terminates.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0063",
+  "name": "help_decode_markup",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "text",
+    "type": "char far *"
+   }
+  ],
+  "comment": "In-place converts help markup: '<<' -> '<', '<>' -> 0x0C, '<' -> 0x0B tag marker; removes newlines. Errors 'help: #7' if too long (DS:6dbd).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:010f",
+  "name": "help_skip_tag",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "text",
+    "type": "char far *"
+   },
+   {
+    "name": "pos",
+    "type": "int"
+   }
+  ],
+  "comment": "Returns position after the end of a markup tag ('>' or control char).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0134",
+  "name": "help_parse_number",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "text",
+    "type": "char far *"
+   },
+   {
+    "name": "pos",
+    "type": "int"
+   },
+   {
+    "name": "out",
+    "type": "int far *"
+   }
+  ],
+  "comment": "Parses a decimal number at pos (skipping leading spaces) into *out via atoi; returns position after it.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0186",
+  "name": "help_draw_text_segment",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "text",
+    "type": "char far *"
+   },
+   {
+    "name": "len",
+    "type": "int"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "link_id",
+    "type": "int"
+   }
+  ],
+  "comment": "Draws len chars of help text at x,y with help font (centered if DS:6d60), highlighting background if it is the selected link (DS:6d5e). Returns new x.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:024f",
+  "name": "help_draw_line",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "line",
+    "type": "char far *"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "Clears and renders one help text line, handling 0x0B markup tags via jump table at DS:0680 (colors, links, centering). Returns next y.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:06a8",
+  "name": "help_load_page",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "offset",
+    "type": "long"
+   }
+  ],
+  "comment": "Opens help file, seeks to offset and reads a topic until '<e'/'<E'/'<!'/EOF into buffer DS:69ee, then decodes markup. Fatal errors 'Help: load #2', 'Help #8', 'Help: #6'.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:079d",
+  "name": "help_render_page",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "subpage",
+    "type": "int"
+   }
+  ],
+  "comment": "Renders the help window: header lines (DS:6d6c), then the given subpage (0x0C-separated) of the loaded topic text, setting page count DS:6dc3.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0901",
+  "name": "help_index_putc",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "b",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Appends a byte to the help index buffer (far ptr DS:6d62, length DS:6d68).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2afd:0918",
+  "name": "help_index_add_entry",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "type",
+    "type": "char"
+   },
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Adds an index entry: type 0 = anchor name read from file (uppercased), 1 = topic start / 2 = page break with 24-bit file offset. Grows buffer (realloc) and tracks max topic size DS:6dbd.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0a52",
+  "name": "help_build_index",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Scans the help file: reads up to 20 '!' header lines (DS:6d6c), then indexes topics '<e', anchors '<#', and page breaks for later lookup. Fatal 'Help: load #1'.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0c0c",
+  "name": "help_find_topic",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "name",
+    "type": "char far *"
+   },
+   {
+    "name": "offset",
+    "type": "long far *"
+   },
+   {
+    "name": "subpage",
+    "type": "int far *"
+   },
+   {
+    "name": "link",
+    "type": "int far *"
+   }
+  ],
+  "comment": "Looks up a topic/anchor name (uppercased) in the help index; on match returns file offset, page and link index. Returns 1 if not found.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0da5",
+  "name": "help_show",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "topic",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Main help viewer: builds index, allocates buffers, saves screen to XMS, displays the given topic and handles keys (Esc/F10 exit, F1 index, PgUp/PgDn, arrows/Tab links, Enter follow, Backspace back with 100-entry history). Restores screen afterwards.",
+  "confidence": "high"
+ }
+]

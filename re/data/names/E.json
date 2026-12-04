@@ -1,0 +1,662 @@
+[
+ {
+  "entry": "1fcc:0037",
+  "name": "car_free_weapon_capacity",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "player",
+    "type": "char"
+   },
+   {
+    "name": "part",
+    "type": "char"
+   }
+  ],
+  "comment": "Base capacity of the player's car (table DS:0132 indexed by car DS:4423[player]) minus capacity used by installed weapon-type parts (flag 2 in DS:16aa, levels in DS:6320[player*13]) and the candidate part; clamped at 0.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:00a4",
+  "name": "top10_clear_and_save",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Clears the 11 top-10 records (stride 0x1d at DS:466a), resets DS:4795 and writes the record file via FUN_1413_0ce9(filename).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:0340",
+  "name": "frag_1fcc_0340",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Mis-disassembled code fragment (uses caller's BP frame and registers); part of a larger function, not a real entry point.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1fcc:0396",
+  "name": "tracklist_find",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "track",
+    "type": "int"
+   }
+  ],
+  "comment": "Searches the race track playlist (far int array DS:05ca, count DS:144c) for a track index; returns position or -1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:03c3",
+  "name": "tracklist_add",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "track",
+    "type": "int"
+   }
+  ],
+  "comment": "Appends a track to the playlist DS:05ca if not already present; track<0 adds all tracks (DS:464c total).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:041a",
+  "name": "tracklist_remove",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "track",
+    "type": "int"
+   }
+  ],
+  "comment": "Removes a track from the playlist DS:05ca, shifting the rest down; track<0 clears the playlist.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:0466",
+  "name": "tracklist_toggle",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "track",
+    "type": "int"
+   }
+  ],
+  "comment": "Toggles a track in/out of the race playlist.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:0487",
+  "name": "tracklist_select_all",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Fills the playlist DS:05ca with all tracks 0..DS:464c-1 in order.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:04b5",
+  "name": "tracklist_shuffle",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Randomly shuffles the race playlist (swap with random(DS:144c)).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:13d5",
+  "name": "profile_copy",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "dst",
+    "type": "int"
+   },
+   {
+    "name": "src",
+    "type": "int"
+   }
+  ],
+  "comment": "Copies a player profile: name (21 bytes DS:2f0b), keys (9 bytes DS:403b), DS:43bf, stats (10 words DS:386b), colours (6 bytes DS:0159), flags DS:373f and car DS:3807.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:1499",
+  "name": "profile_find_next",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "index",
+    "type": "int"
+   },
+   {
+    "name": "dir",
+    "type": "char"
+   }
+  ],
+  "comment": "Steps from a profile index in direction dir to the next profile that is not already assigned to a player slot (DS:03b1[4]) or is a shared one (flag 2 in DS:373f); returns original index if none.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:2291",
+  "name": "mainmenu_init",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Prepares the main menu: loads background image into buffer DS:4504, blits it to both screen pages and plays /mainmenu.wav.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:22e6",
+  "name": "mainmenu_draw",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "selected",
+    "type": "char"
+   }
+  ],
+  "comment": "Draws the main menu frame: 7 menu items (strings ptrs DS:44a2) with the selected one highlighted, player type icons, track counts, enabled weapon icons, pulsing colour and REGISTERED tag; flips page.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:263c",
+  "name": "load_car_images",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Counts available cars (DS:4512) by probing FUN_1413_2f1e and loads /carimage16 images into far pointer array DS:4827.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:26b3",
+  "name": "title_show_help",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Shows the help viewer (FUN_2afd_0da5) for the title topic and sets help-shown flag DS:1798; called from main on F1/Y keypress at the title.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:26c5",
+  "name": "copy_settings_block",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "dst",
+    "type": "void far *"
+   },
+   {
+    "name": "src",
+    "type": "void far *"
+   }
+  ],
+  "comment": "memcpy(dst, src, 0x6a); used to restore the game settings block at DS:144c from backup DS:63f7.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:26e0",
+  "name": "mainmenu_loop",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Main menu loop: restores saved settings if DS:1799, redraws menu, reads keys and dispatches via jump table at DS:29b7 (12 keys); idle timeout triggers key 0x58.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:29e7",
+  "name": "show_race_results",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "points",
+    "type": "int far *"
+   }
+  ],
+  "comment": "Sorts the 4 players by score, draws result table with names and points, increments race count and win count in profile stats (DS:386f/3871), waits for key with palette fades.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:2d99",
+  "name": "player_has_upgrade_over4",
+  "convention": "__cdecl16far",
+  "return": "bool",
+  "params": [
+   {
+    "name": "player",
+    "type": "char"
+   }
+  ],
+  "comment": "Returns true if either of the player's first two parts (DS:6320[player*13+0..1]) is above level 4.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1fcc:2dc7",
+  "name": "tuning_part_price",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "player",
+    "type": "char"
+   },
+   {
+    "name": "part",
+    "type": "char"
+   }
+  ],
+  "comment": "Returns the price of the next upgrade of a part for a player: -1 if unavailable (player absent, weapon disabled, unregistered), 0 if maxed (DS:16de max level), else cost from DS:16c4 (scaled per level) or DS:0105.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:2f0d",
+  "name": "profiles_init_defaults",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Initialises the three built-in profiles: <NONE>, COMPUTER and DEFAULT with default flags/car/values.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:2f65",
+  "name": "draw_time_value",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "value",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "color",
+    "type": "char"
+   },
+   {
+    "name": "flag",
+    "type": "char"
+   }
+  ],
+  "comment": "Converts a tick value (value*9/0x1000 style scaling) to an 'SS.HH' string and draws it with the given font/colour.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:3027",
+  "name": "draw_track_name_and_record",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Draws the current track's name (list DS:4648, playlist index DS:05c8) and, if present, the record time DS:4687.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:30d8",
+  "name": "init_player_offsets",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "player",
+    "type": "char"
+   }
+  ],
+  "comment": "Computes ten per-player word values (DS:4db9..4e01) as constants minus DS:479d[player]; likely sprite/code offset setup.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1fcc:3157",
+  "name": "draw_loading_progress",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "percent",
+    "type": "int"
+   }
+  ],
+  "comment": "Draws the loading progress bar (extends from previous position DS:179a) with colour by progress and the version string '1.30D'.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:3212",
+  "name": "save_config",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "If config dirty flag DS:065f is set, writes SLICKS.CFG (settings, keys, players, volumes, track dir DS:0588) and SLICKS.PLR (user profiles from index 3).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:352f",
+  "name": "load_config",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Reads SLICKS.CFG (magic 0x0e, language check) into settings globals (DS:0583, 2894, 0580, 05c6, 4d3b keys, 144e, 03b1 slots, track dir DS:0588) and applies sound volume.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:3700",
+  "name": "load_language",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "lang",
+    "type": "char"
+   }
+  ],
+  "comment": "Builds '/langN.txt' from template and loads the language text file; fatal error if it fails.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:3743",
+  "name": "wait_key_or_joystick",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Waits for a new keypress (scancode DS:22a2) or joystick button on port 0x201 (returns 0x39 space); optional timeout when DS:05c4 set; waits for key release.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:393c",
+  "name": "load_profiles",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Loads user player profiles from SLICKS.PLR (magic 0x97) after the 3 built-in ones; sets DS:2f09 profile count.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:3ac0",
+  "name": "setup_race_players",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "no_computer",
+    "type": "char"
+   },
+   {
+    "name": "car_mode",
+    "type": "char"
+   }
+  ],
+  "comment": "For the 4 slots (profiles DS:03b1) sets player type DS:4427 (-1 human, 1 computer, 0 none), colours DS:296e, car DS:4423 (fixed or random), loads car data, counts players DS:4477 and builds human list DS:4453.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:3c28",
+  "name": "apply_game_mode_rules",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Sets weapon-enable and rules globals (DS:2882..2892) from game mode DS:1466: preset bitmasks or custom values for mode 4.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:3cc3",
+  "name": "init_default_settings",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Resets settings to defaults: volume 0, one track, profiles slots =1, weapons disabled, etc.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:3d14",
+  "name": "select_language_menu",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [],
+  "comment": "Text-mode menu listing available /langN.txt files (first line of each); arrow keys select; returns 1-based language number.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:3e7f",
+  "name": "scan_tracks",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "dir",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Scans the track directory into the name list DS:4648 and allocates the playlist array DS:05ca; returns track count.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:3ed6",
+  "name": "read_current_date",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Gets current date into DS:4797 (day), DS:4799 (month), DS:479b (year); day=0 if year<1997.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:3f0b",
+  "name": "parse_command_line",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "argc",
+    "type": "int"
+   },
+   {
+    "name": "argv",
+    "type": "char far * far *"
+   }
+  ],
+  "comment": "Parses argv: '-'/'/' switches via jump table DS:40b7, '-ejvb'/'-wpns' flags DS:012f/0130; other arg is the track directory copied to DS:0588 with trailing backslash.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:40df",
+  "name": "sort_track_names",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Bubble-sorts the track name list DS:4648 alphabetically.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:41b3",
+  "name": "tuning_nth_available_part",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "n",
+    "type": "char"
+   }
+  ],
+  "comment": "Returns the index of the n-th tuning part that is available for purchase (price>=0), or 0xff.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:41ec",
+  "name": "ai_buy_upgrades",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Computer players spend their money DS:4457 on random affordable upgrades (DS:6320).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:42c3",
+  "name": "tuning_draw_columns",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "sel_col",
+    "type": "char"
+   },
+   {
+    "name": "sel_row",
+    "type": "char"
+   },
+   {
+    "name": "only_player",
+    "type": "char"
+   },
+   {
+    "name": "only_row",
+    "type": "char"
+   },
+   {
+    "name": "rows",
+    "type": "char"
+   },
+   {
+    "name": "hl_color",
+    "type": "char"
+   },
+   {
+    "name": "bar_color",
+    "type": "char"
+   }
+  ],
+  "comment": "Redraws tuning shop columns: per-player money, part prices, levels and level bars, highlighting the cursor; returns slot index of selected column.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:460e",
+  "name": "tuning_next_human",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "cur",
+    "type": "char"
+   },
+   {
+    "name": "dir",
+    "type": "char"
+   }
+  ],
+  "comment": "Finds the next/previous human player slot (DS:4427<0) from cur in direction dir; returns cur if none.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:4655",
+  "name": "tuning_shop",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [],
+  "comment": "Tuning/upgrade shop screen: loads /tuning.@I, draws part list and players, AI buys, then key loop via jump table DS:4d51.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:4d85",
+  "name": "tracklist_file_read",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "index",
+    "type": "int"
+   },
+   {
+    "name": "names_out",
+    "type": "char far * far *"
+   }
+  ],
+  "comment": "Reads SLICKS.TRK (magic 'SSTr'); index<0 allocates and returns all list names (21 bytes each), else loads list #index into the playlist; returns list count.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:4f80",
+  "name": "tracklist_file_write",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "del_index",
+    "type": "int"
+   },
+   {
+    "name": "new_name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Rewrites SLICKS.TRK via DEL_THIS.$$$ temp, omitting list del_index, and appends the current playlist under new_name if non-null.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:51ba",
+  "name": "tracklist_menu",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "LOAD/SAVE/DELETE/EXIT menu for saved track lists (SLICKS.TRK); prompts for NEW TRACK LIST name or delete confirmation.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:58dc",
+  "name": "calc_player_car_stats",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "player",
+    "type": "char"
+   }
+  ],
+  "comment": "Computes 7 car performance values for a player into DS:6388[player*7] by interpolating tables by tuning level (DS:6320).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:599b",
+  "name": "parse_int",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Thin wrapper around atoi (FUN_1000_2382).",
+  "confidence": "high"
+ }
+]

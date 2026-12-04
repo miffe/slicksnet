@@ -1,0 +1,134 @@
+{
+  "structs": [
+    {
+      "name": "FILE",
+      "size": 20,
+      "comment": "Borland C stdio stream (large model). Table _streams[20] at DS:2458 (stdin=2458, stdout=246c, stderr=2480, stdaux=2494, stdprn=24a8); _nfile at DS:25e8. flags: 1=_F_READ 2=_F_WRIT 4=_F_BUF(malloc'd) 8=_F_LBUF 0x10=_F_ERR 0x20=_F_EOF 0x40=_F_BIN 0x80=_F_IN 0x100=_F_OUT 0x200=_F_TERM.",
+      "fields": [
+        {"offset": 0,  "name": "level",  "type": "int",  "comment": "fill/empty level of buffer (>0 chars left to read, <0 for write)"},
+        {"offset": 2,  "name": "flags",  "type": "uint", "comment": "_F_xxx status flags"},
+        {"offset": 4,  "name": "fd",     "type": "char", "comment": "DOS file handle; <0 = free slot"},
+        {"offset": 5,  "name": "hold",   "type": "uchar", "comment": "1-byte buffer used when unbuffered"},
+        {"offset": 6,  "name": "bsize",  "type": "int",  "comment": "buffer size (0 = unbuffered)"},
+        {"offset": 8,  "name": "buffer", "type": "uchar far *", "comment": "data transfer buffer"},
+        {"offset": 12, "name": "curp",   "type": "uchar far *", "comment": "current active pointer into buffer"},
+        {"offset": 16, "name": "istemp", "type": "uint", "comment": "temporary file indicator"},
+        {"offset": 18, "name": "token",  "type": "int",  "comment": "validity check: == (int)fp"}
+      ]
+    },
+    {
+      "name": "ffblk",
+      "size": 43,
+      "comment": "Borland dir.h findfirst/findnext DTA block. Used as stack local (bp-0x3c, name at bp-0x1e) in build_file_list 2d08:0008.",
+      "fields": [
+        {"offset": 0,  "name": "ff_reserved", "type": "char[21]", "comment": "DOS internal search state"},
+        {"offset": 21, "name": "ff_attrib",   "type": "char"},
+        {"offset": 22, "name": "ff_ftime",    "type": "uint"},
+        {"offset": 24, "name": "ff_fdate",    "type": "uint"},
+        {"offset": 26, "name": "ff_fsize",    "type": "long"},
+        {"offset": 30, "name": "ff_name",     "type": "char[13]"}
+      ]
+    },
+    {
+      "name": "date",
+      "size": 4,
+      "comment": "Borland dos.h struct date (INT 21h AH=2Ah: CX=year, DL=day, DH=month). Stack local in read_current_date 1fcc:3ed6 and time 1000:09da.",
+      "fields": [
+        {"offset": 0, "name": "da_year", "type": "int"},
+        {"offset": 2, "name": "da_day",  "type": "char"},
+        {"offset": 3, "name": "da_mon",  "type": "char"}
+      ]
+    },
+    {
+      "name": "dostime",
+      "size": 4,
+      "comment": "Borland dos.h struct time (INT 21h AH=2Ch: CL=min, CH=hour, DL=hundredths, DH=sec).",
+      "fields": [
+        {"offset": 0, "name": "ti_min",  "type": "uchar"},
+        {"offset": 1, "name": "ti_hour", "type": "uchar"},
+        {"offset": 2, "name": "ti_hund", "type": "uchar"},
+        {"offset": 3, "name": "ti_sec",  "type": "uchar"}
+      ]
+    },
+    {
+      "name": "VIDEOREC",
+      "size": 15,
+      "comment": "Borland conio _video state at DS:26ec (filled by __crtinit 1000:12ec). Window coords are 0-based. Followed by directvideo (int) at DS:26fb; _wscroll (int) precedes at DS:26ea.",
+      "fields": [
+        {"offset": 0,  "name": "windowx1",     "type": "uchar"},
+        {"offset": 1,  "name": "windowy1",     "type": "uchar"},
+        {"offset": 2,  "name": "windowx2",     "type": "uchar"},
+        {"offset": 3,  "name": "windowy2",     "type": "uchar"},
+        {"offset": 4,  "name": "attribute",    "type": "uchar", "comment": "current text attribute (textattr/textbackground)"},
+        {"offset": 5,  "name": "normattr",     "type": "uchar"},
+        {"offset": 6,  "name": "currmode",     "type": "uchar", "comment": "BIOS video mode"},
+        {"offset": 7,  "name": "screenheight", "type": "uchar"},
+        {"offset": 8,  "name": "screenwidth",  "type": "uchar"},
+        {"offset": 9,  "name": "graphicsmode", "type": "uchar"},
+        {"offset": 10, "name": "snow",         "type": "uchar", "comment": "CGA snow checking"},
+        {"offset": 11, "name": "displayptr",   "type": "byte far *", "comment": "video RAM (offset 0, segment b000/b800)"}
+      ]
+    },
+    {
+      "name": "FarHeapBlock",
+      "size": 8,
+      "comment": "Borland far heap block header at seg:0000 of every heap block (segments __first/__last/__rover kept at CS:146a/146c/146e). User data starts at seg:0004; free blocks also use prev_free/next_free (circular list). Medium confidence; accessed with seg-relative addressing so decompilation is garbled.",
+      "fields": [
+        {"offset": 0, "name": "size",      "type": "uint", "comment": "block size in paragraphs incl. header"},
+        {"offset": 2, "name": "prev_real", "type": "uint", "comment": "segment of previous physical block (0 marks free)"},
+        {"offset": 4, "name": "prev_free", "type": "uint", "comment": "free list: previous free block segment"},
+        {"offset": 6, "name": "next_free", "type": "uint", "comment": "free list: next free block segment"}
+      ]
+    }
+  ],
+  "globals": [
+    {"address": "3108:2458", "name": "g_streams", "type": "FILE[20]", "comment": "Borland _streams[]; stdin=2458 stdout=246c stderr=2480"},
+    {"address": "3108:25e8", "name": "g_nfile", "type": "uint", "comment": "Borland _nfile (number of stream/handle slots, 20)"},
+    {"address": "3108:25ea", "name": "g_openfd", "type": "uint[20]", "comment": "Borland _openfd[] per-handle open flags (O_RDONLY.. 0x200=O_EOF? 0x800=O_APPEND 0x4000=O_TEXT 0x8000=O_BINARY)"},
+    {"address": "3108:26ea", "name": "g_wscroll", "type": "int", "comment": "Borland _wscroll (conio auto-scroll)"},
+    {"address": "3108:26ec", "name": "g_video", "type": "VIDEOREC", "comment": "Borland _video conio state"},
+    {"address": "3108:26fb", "name": "g_directvideo", "type": "int", "comment": "Borland directvideo (write directly to video RAM)"},
+    {"address": "3108:2348", "name": "g_atexitcnt", "type": "int", "comment": "Borland _atexitcnt"},
+    {"address": "3108:6fd0", "name": "g_atexittbl", "type": "void far *[32]", "comment": "Borland _atexittbl: far function pointers run in reverse by __exit"}
+  ],
+  "params": [
+    {"entry": "1000:040b", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:24f2", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:25aa", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2677", "index": 2, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2713", "index": 1, "name": "ffblk", "type": "ffblk far *"},
+    {"entry": "1000:2746", "index": 0, "name": "ffblk", "type": "ffblk far *"},
+    {"entry": "1000:2871", "index": 3, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:29c1", "index": 1, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2a0b", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2a8d", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2b0d", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2c2b", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2ca3", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:2cbb", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:3105", "index": 1, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:3121", "index": 1, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:32ca", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:36ef", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "1000:03c5", "index": 0, "name": "datep", "type": "date far *"},
+    {"entry": "1000:08b6", "index": 0, "name": "datep", "type": "date far *"},
+    {"entry": "1000:03d8", "index": 0, "name": "timep", "type": "dostime far *"},
+    {"entry": "1000:08cb", "index": 0, "name": "timep", "type": "dostime far *"},
+    {"entry": "1000:3935", "index": 0, "name": "d", "type": "date far *"},
+    {"entry": "1000:3935", "index": 1, "name": "t", "type": "dostime far *"},
+    {"entry": "1000:3a5f", "index": 1, "name": "d", "type": "date far *"},
+    {"entry": "1000:3a5f", "index": 2, "name": "t", "type": "dostime far *"},
+    {"entry": "2793:0729", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "2793:0ad2", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "2afd:0918", "index": 1, "name": "fp", "type": "FILE far *"},
+    {"entry": "2c45:0002", "index": 0, "name": "fp", "type": "FILE far *"},
+    {"entry": "2c45:002e", "index": 1, "name": "fp", "type": "FILE far *"},
+    {"entry": "2c4a:00de", "index": 0, "name": "fp", "type": "FILE far *"}
+  ],
+  "returns": [
+    {"entry": "1000:298c", "type": "FILE far *"},
+    {"entry": "1000:2871", "type": "FILE far *"},
+    {"entry": "1000:2942", "type": "FILE far *"},
+    {"entry": "265a:0006", "type": "FILE far *"}
+  ]
+}

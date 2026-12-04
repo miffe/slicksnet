@@ -1,0 +1,1216 @@
+[
+ {
+  "entry": "1000:0000",
+  "name": "entry",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Borland C0 startup: saves DOS version/PSP (DS:007b) /env, sizes DS/stack, frees extra DOS memory, zeroes BSS, saves int vectors, runs #pragma startup procs, calls main(_argc,_argv,_envp) then exit().",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0157",
+  "name": "_cleanup",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Borland c0: runs #pragma exit procedures (via Cleanup loop 1000:0231).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:016a",
+  "name": "_checknull",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Borland c0: null-pointer-assignment check (empty in this build).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:016b",
+  "name": "_terminate",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "exitcode",
+    "type": "int"
+   }
+  ],
+  "comment": "Borland c0: terminates process with INT 21h AH=4Ch. Decompilation overlaps following code.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:017d",
+  "name": "__SaveVectors",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Borland c0 SaveVectors: saves INT 0,4,5,6 vectors (DS:005b..0069) and installs divide-error handler.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:01c0",
+  "name": "_restorezero",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Borland c0: restores interrupt vectors 0,4,5,6 saved at startup.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:01ed",
+  "name": "__StartupProcs",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Borland c0 Initialize: runs #pragma startup table entries (6-byte records, SI..DI) in ascending priority order.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0231",
+  "name": "__ExitProcs",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Borland c0 Cleanup: runs #pragma exit table entries (SI..DI) in descending priority order.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0272",
+  "name": "__ErrorDisplay",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Borland c0 ErrorDisplay: writes message (DS:DX, len CX) to stderr via INT 21h AH=40h.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:027a",
+  "name": "abort",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Prints 'Abnormal program termination' (DS:0030) and calls _exit(3).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:02c2",
+  "name": "_dos_getfileattr",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   },
+   {
+    "name": "attrib",
+    "type": "uint far *"
+   }
+  ],
+  "comment": "INT 21h AX=4300h; stores attributes (CX) in *attrib, returns 0 or DOS error via __DOSerror.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:02e2",
+  "name": "_dos_setfileattr",
+  "convention": "__cdecl16far",
+  "return": "uint",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   },
+   {
+    "name": "attrib",
+    "type": "uint"
+   }
+  ],
+  "comment": "INT 21h AX=4301h set file attributes; returns 0 or DOS error via __DOSerror.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:02ff",
+  "name": "__exit_nop",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Empty default handler (dummy _exitbuf/_exitfopen/_exitopen stub) used by __exit.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0300",
+  "name": "__exit",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "errcode",
+    "type": "int"
+   },
+   {
+    "name": "dontexit",
+    "type": "int"
+   },
+   {
+    "name": "quick",
+    "type": "int"
+   }
+  ],
+  "comment": "Borland exit core: if !quick runs atexit table (DS:6fd0, count DS:2348), _cleanup and _exitbuf; restores vectors; if !dontexit calls _exitfopen/_exitopen and _terminate(errcode).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0357",
+  "name": "exit",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "status",
+    "type": "int"
+   }
+  ],
+  "comment": "exit(status): __exit(status,0,0).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0366",
+  "name": "_exit",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "status",
+    "type": "int"
+   }
+  ],
+  "comment": "_exit(status): quick exit without atexit/stream cleanup.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0392",
+  "name": "__LXMUL__",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [],
+  "comment": "Borland F_LXMUL@ helper: long multiply DX:AX * CX:BX -> DX:AX (register args).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:03a9",
+  "name": "__SCOPY__",
+  "convention": "__stdcall16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "src",
+    "type": "void far *"
+   },
+   {
+    "name": "dst",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Borland F_SCOPY@ struct copy: copies CX bytes from src to dst (callee pops).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:03c5",
+  "name": "getdate",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "datep",
+    "type": "void far *"
+   }
+  ],
+  "comment": "INT 21h AH=2Ah; fills struct date {int da_year; char da_day; char da_mon;}.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:03d8",
+  "name": "gettime",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "timep",
+    "type": "void far *"
+   }
+  ],
+  "comment": "INT 21h AH=2Ch; fills struct time {min,hour,hund,sec}.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:03eb",
+  "name": "getvect",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "intno",
+    "type": "int"
+   }
+  ],
+  "comment": "INT 21h AH=35h; returns interrupt vector ES:BX.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:03fa",
+  "name": "setvect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "intno",
+    "type": "int"
+   },
+   {
+    "name": "isr",
+    "type": "void far *"
+   }
+  ],
+  "comment": "INT 21h AH=25h; sets interrupt vector.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:040b",
+  "name": "getw",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Reads a 16-bit word (two getc's, using _fgetc 1000:2ca3 on buffer empty) from a FILE; EOF (-1) on failure.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:048b",
+  "name": "__N_LDIV__",
+  "convention": "__stdcall16near",
+  "return": "long",
+  "params": [
+   {
+    "name": "dividend",
+    "type": "long"
+   },
+   {
+    "name": "divisor",
+    "type": "long"
+   }
+  ],
+  "comment": "Borland N_LDIV@: near-call entry for signed long division; falls into F_LDIV@.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:048e",
+  "name": "__LDIV__",
+  "convention": "__stdcall16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "dividend",
+    "type": "long"
+   },
+   {
+    "name": "divisor",
+    "type": "long"
+   }
+  ],
+  "comment": "Borland F_LDIV@: signed long division (CX=0 mode into common routine 1000:04a8).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:049a",
+  "name": "__N_LMOD__",
+  "convention": "__stdcall16near",
+  "return": "long",
+  "params": [
+   {
+    "name": "dividend",
+    "type": "long"
+   },
+   {
+    "name": "divisor",
+    "type": "long"
+   }
+  ],
+  "comment": "Borland N_LMOD@: near-call entry for signed long modulo (CX=2 mode).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:04a8",
+  "name": "__LDIV_common__",
+  "convention": "__stdcall16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "a",
+    "type": "long"
+   },
+   {
+    "name": "b",
+    "type": "long"
+   }
+  ],
+  "comment": "Borland long div/mod common routine; CX bit0=unsigned, bit1=modulo. Callee pops 8 bytes.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0539",
+  "name": "__N_LXLSH__",
+  "convention": "__cdecl16near",
+  "return": "long",
+  "params": [],
+  "comment": "Borland N_LXLSH@: near entry for long shift left DX:AX <<= CL; falls into F_LXLSH@.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:053c",
+  "name": "__LXLSH__",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [],
+  "comment": "Borland F_LXLSH@: long shift left DX:AX by CL (register args).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:055d",
+  "name": "__LXRSH__",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [],
+  "comment": "Borland F_LXRSH@: signed (arithmetic) long shift right DX:AX by CL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:057d",
+  "name": "__LXURSH__",
+  "convention": "__cdecl16far",
+  "return": "ulong",
+  "params": [],
+  "comment": "Borland F_LXURSH@: unsigned long shift right DX:AX by CL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:059b",
+  "name": "__PADD__",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [],
+  "comment": "Borland huge-pointer add helper (PADD@): DX:AX + CX:BX, normalized far pointer. Register args.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:05fb",
+  "name": "__PSBP__",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [],
+  "comment": "Borland PSBP@: huge pointer subtraction (DX:AX - CX:BX) -> long byte difference.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0623",
+  "name": "__IOerror",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "doserror",
+    "type": "int"
+   }
+  ],
+  "comment": "Maps DOS error (or negated errno) to errno (DS:007f) and _doserrno (DS:2616) via table DS:2618; returns -1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:065c",
+  "name": "__DOSerror",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "doserror",
+    "type": "int"
+   }
+  ],
+  "comment": "Calls __IOerror and returns the DOS error code.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:066e",
+  "name": "isatty",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   }
+  ],
+  "comment": "IOCTL get device info (INT 21h AX=4400h); returns DX & 0x80 (character device).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:067f",
+  "name": "__longtoa",
+  "convention": "__stdcall16near",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "hexStyle",
+    "type": "char"
+   },
+   {
+    "name": "maybeSigned",
+    "type": "char"
+   },
+   {
+    "name": "radix",
+    "type": "int"
+   },
+   {
+    "name": "strP",
+    "type": "char far *"
+   },
+   {
+    "name": "value",
+    "type": "long"
+   }
+  ],
+  "comment": "Converts long to string in given radix (2..36); hexStyle is 'a' or 'A'.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0701",
+  "name": "__utoa",
+  "convention": "__stdcall16near",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "buf",
+    "type": "char far *"
+   },
+   {
+    "name": "value",
+    "type": "uint"
+   }
+  ],
+  "comment": "Unsigned to decimal string via __longtoa('a',0,10).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0721",
+  "name": "lseek",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   },
+   {
+    "name": "offset",
+    "type": "long"
+   },
+   {
+    "name": "fromwhere",
+    "type": "int"
+   }
+  ],
+  "comment": "INT 21h AH=42h; clears _O_EOF in _openfd[handle] (DS:25ea).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:074a",
+  "name": "__mkname",
+  "convention": "__stdcall16near",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "num",
+    "type": "uint"
+   },
+   {
+    "name": "prefix",
+    "type": "char far *"
+   },
+   {
+    "name": "buf",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Builds temp file name prefix+num+'.$$$' (defaults 'TMP' DS:2672, buffer DS:7050).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:07a7",
+  "name": "__tmpnam",
+  "convention": "__stdcall16near",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "numP",
+    "type": "uint far *"
+   },
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Generates unique temp file name, incrementing *numP until _dos_getfileattr fails.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0800",
+  "name": "__N_LXMUL__",
+  "convention": "__cdecl16near",
+  "return": "long",
+  "params": [],
+  "comment": "Borland N_LXMUL@: near long multiply DX:AX * CX:BX (register args).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0817",
+  "name": "__N_PCMP__",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [],
+  "comment": "Borland huge pointer compare helper (N_PCMP@), sets flags; used by __brk/__sbrk. Register args.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0838",
+  "name": "srand",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "seed",
+    "type": "uint"
+   }
+  ],
+  "comment": "Sets rand seed (DS:267c/267e).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0849",
+  "name": "rand",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Seed = Seed*0x015A4E35+1; returns (Seed>>16)&0x7fff.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:086f",
+  "name": "_read",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "handle",
+    "type": "int"
+   },
+   {
+    "name": "buf",
+    "type": "void far *"
+   },
+   {
+    "name": "len",
+    "type": "uint"
+   }
+  ],
+  "comment": "Low-level read INT 21h AH=3Fh; fails with EACCES if handle opened write-only (_openfd DS:25ea).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:089e",
+  "name": "remove",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Deletes a file (INT 21h AH=41h); 0 or -1. Game uses it for 'DEL_THIS.$$$' etc.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:08b6",
+  "name": "setdate",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "datep",
+    "type": "void far *"
+   }
+  ],
+  "comment": "INT 21h AH=2Bh set DOS date.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:08cb",
+  "name": "settime",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "timep",
+    "type": "void far *"
+   }
+  ],
+  "comment": "INT 21h AH=2Dh set DOS time.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:099a",
+  "name": "stime",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "tp",
+    "type": "long far *"
+   }
+  ],
+  "comment": "Sets system date/time from time_t via unixtodos, setdate, settime.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:09da",
+  "name": "time",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "timer",
+    "type": "long far *"
+   }
+  ],
+  "comment": "Returns current time_t via getdate/gettime/dostounix; stores to *timer if non-NULL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0a32",
+  "name": "toupper",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "c",
+    "type": "int"
+   }
+  ],
+  "comment": "Uses _ctype table (DS:234a) lowercase bit 8; EOF passes through.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0a5e",
+  "name": "unlink",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   }
+  ],
+  "comment": "INT 21h AH=41h delete file; used by fclose for temp files.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0a76",
+  "name": "__vprinter_hex4",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "__vprinter internal: writes AX as 4 hex digits at ES:DI (for %p).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0a7d",
+  "name": "__vprinter_hex2",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "__vprinter internal: writes AL as 2 hex digits at ES:DI.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0a86",
+  "name": "__vprinter_hex1",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "__vprinter internal: converts low nibble of AL to hex char (DAS trick) and stores at ES:DI.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0a8e",
+  "name": "__vprinter",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "argP",
+    "type": "void *"
+   },
+   {
+    "name": "formP",
+    "type": "char far *"
+   },
+   {
+    "name": "outP",
+    "type": "void far *"
+   },
+   {
+    "name": "putter",
+    "type": "void *"
+   }
+  ],
+  "comment": "Borland printf engine entry: sets up frame then runs format loop (1000:0af2). putter is a near output callback called with (outP, len, buf).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0aa8",
+  "name": "__vprinter_strlen",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [],
+  "comment": "__vprinter internal: scasb strlen of ES:DI.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0ab5",
+  "name": "__vprinter_putc",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "__vprinter internal: stores AL in the 80-byte output buffer, flushing through putter when full.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0abe",
+  "name": "__vprinter_flush",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "__vprinter internal: flushes the local output buffer via the putter callback, updates total count.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:0af2",
+  "name": "__vprinter_body",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [],
+  "comment": "__vprinter format-parsing loop (shares the frame of __vprinter 1000:0a8e): flags, width, precision, %d/%u/%x/%o/%s/%c/%n/%p/%e/%f (float via __realcvt, not linked).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0f51",
+  "name": "__vptr",
+  "convention": "__stdcall16near",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   }
+  ],
+  "comment": "conio: returns far pointer into video RAM (seg DS:26f9) for 1-based (x,y) using screen width DS:26f4.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0f76",
+  "name": "__vram_direct",
+  "convention": "__stdcall16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "len",
+    "type": "int"
+   },
+   {
+    "name": "src",
+    "type": "void far *"
+   },
+   {
+    "name": "dst",
+    "type": "void far *"
+   }
+  ],
+  "comment": "conio: copies len words to/from video RAM, waiting for CGA retrace (port 3DAh) when snow check flag DS:26f6 set.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:0ff0",
+  "name": "stpcpy",
+  "convention": "__cdecl16far",
+  "return": "char far *",
+  "params": [
+   {
+    "name": "dest",
+    "type": "char far *"
+   },
+   {
+    "name": "src",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Copies src to dest (strlen+memcpy) and returns pointer to the terminating NUL in dest.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1024",
+  "name": "clrscr",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "conio: scrolls/clears current text window (DS:26ec..26ef) with attribute DS:26f0 and homes cursor.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1062",
+  "name": "textbackground",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "newcolor",
+    "type": "int"
+   }
+  ],
+  "comment": "conio: sets background bits of text attribute DS:26f0.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:107b",
+  "name": "textattr",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "newattr",
+    "type": "int"
+   }
+  ],
+  "comment": "conio: sets text attribute DS:26f0.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1099",
+  "name": "__cputn",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   },
+   {
+    "name": "n",
+    "type": "int"
+   },
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "conio: writes n chars to text window handling BEL/BS/LF/CR, wrapping and scrolling; direct video when enabled (DS:26fb).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:11e7",
+  "name": "cputs",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "s",
+    "type": "char far *"
+   }
+  ],
+  "comment": "conio: writes string to text window via __cputn.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1209",
+  "name": "__crt_farcmp",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "s1",
+    "type": "char far *"
+   },
+   {
+    "name": "s2",
+    "type": "char far *"
+   }
+  ],
+  "comment": "crtinit helper: returns 1 if s1 is a prefix of s2 (used to detect COMPAQ ROM signature at F000:FFEA).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1236",
+  "name": "__egainstalled",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [],
+  "comment": "conio: INT 10h AH=12h BL=10h EGA presence check.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1244",
+  "name": "__VideoInt",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [],
+  "comment": "conio: INT 10h wrapper (AX in register) with special handling for mode 0x40 (C4350) and get-mode.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:12ec",
+  "name": "__crtinit",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [
+   {
+    "name": "newmode",
+    "type": "uchar"
+   }
+  ],
+  "comment": "conio: sets video mode, fills _video struct (mode DS:26f2, rows DS:26f3, cols DS:26f4, graphics DS:26f5, snow DS:26f6, segment DS:26f9, window DS:26ec..26ef).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:13ae",
+  "name": "__realcvt_notlinked",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Default float formatting stub: prints 'print scanf : floating point formats not linked' (DS:2704) and aborts.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:13cd",
+  "name": "__delay_nop",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Empty I/O delay helper used between PIT port accesses.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:13ce",
+  "name": "__readtimer",
+  "convention": "__cdecl16near",
+  "return": "uint",
+  "params": [],
+  "comment": "Latches and reads PIT channel 0 counter (ports 43h/40h), returns inverted count.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1409",
+  "name": "delay",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "milliseconds",
+    "type": "uint"
+   }
+  ],
+  "comment": "Busy-waits the given milliseconds using the PIT counter.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1476",
+  "name": "__farheap_free_last_block",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Far heap internal: releases the last heap block (DX=seg) back to DOS via __brk, updating __first/__last/__rover (CS:146a/146c/146e).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:14d9",
+  "name": "__farheap_free_inner_block",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Far heap internal: marks block free and merges with adjacent free blocks.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:154a",
+  "name": "__farheap_pull_free_block",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Far heap internal: unlinks a block from the free list (rover CS:146e).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1573",
+  "name": "__farheap_insert_free_block",
+  "convention": "__cdecl16near",
+  "return": "void",
+  "params": [],
+  "comment": "Far heap internal: inserts a block into the circular free list.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:15aa",
+  "name": "free",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "block",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Far heap free (also farfree in large model).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:15d3",
+  "name": "__farheap_create_heap",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [],
+  "comment": "Far heap internal: creates first heap block via __sbrk (AX=paragraphs).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1637",
+  "name": "__farheap_extend_heap",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [],
+  "comment": "Far heap internal: grows heap with __sbrk for a new block of AX paragraphs.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:1691",
+  "name": "__farheap_allocate_partial_block",
+  "convention": "__cdecl16near",
+  "return": "int",
+  "params": [],
+  "comment": "Far heap internal: splits a larger free block, returning the tail part.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:16b4",
+  "name": "malloc",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "size",
+    "type": "uint"
+   }
+  ],
+  "comment": "Large-model malloc: allocates size bytes from the far heap (shares code with farmalloc).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:16be",
+  "name": "farmalloc",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "nbytes",
+    "type": "ulong"
+   }
+  ],
+  "comment": "Allocates nbytes (<1MB) from the far heap; returns NULL on failure.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:173b",
+  "name": "__farheap_grow_block",
+  "convention": "__cdecl16near",
+  "return": "void far *",
+  "params": [],
+  "comment": "farrealloc internal: allocates new block, copies data, frees old one.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:17b7",
+  "name": "__farheap_shrink_block",
+  "convention": "__cdecl16near",
+  "return": "void far *",
+  "params": [],
+  "comment": "farrealloc internal: shrinks block in place, freeing the remainder.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1000:181b",
+  "name": "realloc",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "block",
+    "type": "void far *"
+   },
+   {
+    "name": "size",
+    "type": "uint"
+   }
+  ],
+  "comment": "Large-model realloc (size_t).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:1822",
+  "name": "farrealloc",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "block",
+    "type": "void far *"
+   },
+   {
+    "name": "nbytes",
+    "type": "ulong"
+   }
+  ],
+  "comment": "Resizes far heap block.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1000:189c",
+  "name": "__setbrk",
+  "convention": "__stdcall16near",
+  "return": "int",
+  "params": [
+   {
+    "name": "addr",
+    "type": "void far *"
+   }
+  ],
+  "comment": "brk/sbrk internal: resizes the program's DOS memory block (setblock on _psp DS:007b, heaptop DS:0091) in 1KB steps, sets _brklvl (DS:008b/008d).",
+  "confidence": "medium"
+ }
+]

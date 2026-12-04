@@ -1,0 +1,272 @@
+# Strings in data segment 3108 (DS). Format: DS-offset(hex)	string
+0004	Borland C++ - Copyright 1991 Borland Intl.
+002f	Divide error\r\nAbnormal program termination\r\n
+013c	OPQRY
+0161	-(0< 
+0400	\rL:* 
+050d	>SFT
+051c	CTRL
+0535	HOME
+053a	PGUP
+053f	PGDN
+0553	CAPS
+0558	<SFT
+0662	d\G&
+0673	&G\d\G&
+0716	 !"?@/car_
+0721	SAVE,SAVE AS..,DELETE
+0748	CHANGE CARS
+0754	SAVE GAME
+0760	NEXT TRACK
+076c	END MATCH
+0778	/end1.pcx
+0783	Print
+0789	/KIRJ.@F
+0792	load error
+079d	Out of memory [img]
+07b1	/PartII
+07b9	/tune_ind.@16
+07c7	=/samples
+07d1	UNABLE TO LOAD SAMPLE (OUT OF MEMORY)
+07fe	OLD TRACK!
+0809	TOP10 error [1]
+0819	Top10 error [2]
+082d	REALLY REMOVE TOP10 RECORDS? (Y/N)
+0850	TOP10 RECORS REMOVED
+0869	DEMO...
+0871	Sorry but this game can't read this tracks.\nPlease buy the original game.\n
+08bc	Sorry, the track is too new for this version.\nPlease get a newer one from www.lut.fi/~tkauppin
+091b	Error in track
+092a	Problems with track %s\nUnable to load track block
+095c	Unknown track block. Please use newer game.
+0988	SLICKS.DAT
+0993	+SLICKS.DAT
+099f	Oom [xms]
+09a9	SLICKS.dat
+09b4	XMS problems
+09c1	Error [dat]
+09cd	OoM [dat]
+09d7	/masks
+09de	XMS error
+09ec	WRONG FILE VERSION
+09ff	TRACK NOT FOUND
+0a0f	CANNOT FIND HUMAN PLAYER
+0a2b	LOAD,DELETE
+0a37	NO FILES TO LOAD..
+0a4a	DELETE THIS SAVED GAME FILE?
+0a67	.SSS
+0a6c	DELETED...
+0a77	SAVING FILE:
+0a84	*.SSS
+0a8c	GAME__
+0a93	[Quick exit (Ctlr-F12) pressed]
+0ab3	/intermed.wav
+0ac3	CARS
+0ac8	OoM [plr_bg]
+0ad5	Out of memory [buffer10]
+0aee	SORRY BUT OLD TRACKS ARE NOT COMPATIBLE
+0b16	WITH THE UNREGISTERED VERSION.
+0b35	TRACK IS IN THE WRONG FORMAT
+0b52	CONVERT OLD TRACKS WITH SSHELP (SSHELP -C)
+0b7d	/lahto1.@I
+0fba	Memory status after loading EXE: conventional %d, xms %d\n
+0ff4	Not enough free CONVENTIONAL memory (%d required)\nPlease try to free more conventional memory (remove unnecessary drivers\nfrom CONFIG.SYS and AUTOEXEC.BAT\n
+1090	Not enough free XMS memory (about %dkb required)\nIf you don't have XMS driver installed, add this line to\nthe CONFIG.SYS:\n DEVICE=C:DOSHIMEM.SYS (path may various)\n
+1135	Slicks 'N' Slide / SPP edition  1.30D\nCopyright (C) 1993-1997  Timo Kauppinen\n
+1184	SLICKS.000/
+1190	SORRY,\n YOU HAVE TO USE OLDER GAME WITH THAT SSEDIT... :(\n
+11cb	XMS not detected.\nPlease use some XMS driver (write e.g. DEVICE=C:DOSHIMEM.SYS in CONFIG.SYS).\n
+122b	Sorry, this game is far too slow with 286.\nBesides it uses 386 instructions.\n
+1279	Sorry, this game is very slow with 386.\nPlease use as few players as possible.\n
+12c9	SLICKS.REK
+12d4	Invalid SLICKS.REK
+12e7	*.SS
+12ec	No tracks in default directory. Run with -?
+1318	SLICKS.000/HELP.TXT
+132c	/startImg.wav
+133a	/SPB_640.PCX
+1347	/startImg.pcx
+1355	/loading.pcx
+1362	(C) 1994-1997  TIMO KAUPPINEN
+1380	TRIAL TIME EXPIRED!
+1394	HAVE YOU EVER THOUGHT ABOUT
+13b0	ORDERING THE REGISTERED VERSION?
+13d1	PLEASE READ ORDERING INFORMATION
+13f2	FROM THE HELP (F1 IN MAIN MENU)
+1412	/webf_ord.pcx
+1420	/slix_reg.bin
+142e	/slix_sw.bin
+143b	Used XMS: %ukB\n
+14b6	SOUNDS
+14c5	BG SOUNDS
+14d4	LAPS
+14e3	PLAY MODE
+14f2	MONEY(START)
+1501	+MONEY/TRACK
+1510	+MONEY /POS
+151f	WEAPONS
+152e	TUNING
+153d	FUEL (SECS)
+154c	DAMAGE%
+155b	COLLISIONS
+156a	CHANGE CAR
+1579	CONTROLLERS
+1588	CLEAR TOP10s
+1597	EXIT
+15ab	CLASSIC
+15b7	WEAPONS
+15c3	TUNING
+15cf	TUNE+WPNS
+15db	CUSTOM
+15e7	ENGINE
+15f6	TIRES
+1605	STEERING
+1614	SHIELD
+1623	FUEL TANK
+1632	MACHINE GUN
+1641	SHOTGUN
+1650	RIFLE
+165f	MINE
+166e	BACK GUN
+167d	MISSILE
+168c	FLAMER
+169b	TIME BOMB
+16e3	d22\nP\nd\n
+16ef	LISTS
+16f7	SHUFFLE
+1707	NONE
+170f	RANDOM
+1717	EXIT
+171f	NAME
+1727	TYPE
+1737	COLOR1
+173f	COLOR2
+1747	DONE
+174f	HUMAN
+1758	COMPUTER
+1761	ADD PLAYER
+176c	MODIFY
+1777	DELETE
+1782	EXIT
+179c	/lang_.txt
+17ac	/lang_.txt
+17b7	/vir__.@16
+17c2	/keys_m?.@16
+182b	Print
+1838	/trckmenu.@p
+1864	: MENU   T: TOP10   ESC: EXIT
+1884	track_menu
+1891	RANDOM
+1898	RANDOM IN EVERY TRACK
+18ae	SELECT ALWAYS
+18bc	NAME
+18c1	COLOR
+18c7	SELECT
+18ce	/players.pcx
+18db	/computer.@16
+18ed	,ENTER: SELECT  C: CAR  ESC: EXIT
+1913	plr_menu
+191c	MODIFY,REMOVE,CANCEL
+1931	DELETE PLAYER? (Y/N)
+1946	options
+194e	/mainmenu.wav
+195c	REGISTERED
+1967	/carimage16
+1977	<NONE>
+197e	COMPUTER
+1987	DEFAULT
+198f	1.30D
+1995	SLICKS.CFG
+19a3	SLICKS.PLR
+19c3	,ENTER)
+19cb	OoM [tracks]
+19d8	\n -?     This Help\n <x>    Path of tracks\n -l     Change language\n -a<x>  LPTC port\n -s<x>  SB mixing rate (default:8000hz)\n
+1a55	-ejvb
+1a5b	-wpns
+1a66	/tuning.@I
+1a75	: SELECT  ENTER: BUY  BACKSPACE: SELL  ESC: EXIT  F10: END GAME
+1ab5	REGISTER!
+1abf	tuning
+1ac6	TUNING
+1acd	SLICKS.TRK
+1ad8	DEL_THIS.$$$
+1aec	LOAD,SAVE,DELETE,EXIT
+1b02	NEW TRACK LIST
+1b11	DELETE THIS TRACKLIST? (Y/N)
+1b2e	DEFAULTS
+1e2a	SCREEN00.BMP
+1e52	Print
+1f06	Print
+1f0c	ULTRASND
+1f15	GUS detected.\n
+1f24	BLASTER
+1f2c	[SB_detect: invalid DMA]\n
+1f46	[SB_detect: invalid IRQ]\n
+1f60	[SB_detect: invalid PORT]\n
+1f7b	[SB_detect: irq already in use]\n
+1f9c	[SB_Alloc: out of memory]\n
+1fb7	[SB detected: %x %d %d]\n
+1fd0	blaster.cfg
+1fdf	ULTRASND=
+1fe9	[SB: blaster.cfg loaded]\n
+2003	BLASTER=
+200d	Print
+2019	Print
+201f	Out of memory [load]
+2039	Print
+2041	Print
+2049	Print
+2058	Print
+205f	Print
+206d	Print
+2075	Print
+207d	Print
+2087	Print
+20b0	Print
+20b6	help: #7
+20bf	Help: load #2
+20cd	Help #8
+20d5	Help: #6
+20de	Help: OoM #1
+20eb	Help [load #1]
+20fa	Help [no font]
+2109	Help: OoM [links]
+211b	help: Out of XMS memory
+2135	Print
+213b	ShowPcx: load error
+214f	PCX [!8bit]
+215b	PCX [not right type]
+2170	loadPCX [too large image]
+218a	OoM [PCX]
+2194	PCX: palette error
+21a7	PCX [not PCX]
+21b7	Print
+21bd	Load16 [FileMode?]
+21d0	OoM [16bmp]
+21dc	Load16 [unknown file]
+21f2	put16] format
+2200	put16] Format
+220f	Print
+222a	OoM [sprite#0]
+224b	Print
+225c	Print
+228d	Print
+2293	OoM [mouse]
+22ad	Print
+22b5	Print
+22d7	Print
+22df	Print
+22e7	Print
+22ef	Print
+22f5	OoM [loadScr]
+2309	Print
+2311	Print
+2319	Print
+231f	Out of memory [lang]
+2337	Print
+233f	Print
+23c6	@@@@ 
+2676	.$$$
+2682	(null)
+26fd	COMPAQ
+2704	print scanf : floating point formats not linked\r\n

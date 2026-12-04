@@ -1,0 +1,1100 @@
+{
+ "structs": [
+  {
+   "name": "PlayerState",
+   "size": 54,
+   "comment": "Per-player race state record, array of 4 at DS:2896 (stride 0x36). Base is 2896 (not 2897): DS:2894 is a separate int and DS:296e (player colours) follows exactly 4*0x36 later. Cleared by reset_players_race_state 1413:23c5; most accesses are in race_main_loop (decompile failed; fields recovered from disassembly).",
+   "fields": [
+    {
+     "offset": 1,
+     "name": "sprite_id",
+     "type": "int",
+     "comment": "car sprite slot from sprite_create_anim (play_race)"
+    },
+    {
+     "offset": 3,
+     "name": "last_lap_time",
+     "type": "long",
+     "comment": "(race clock DS:6241 - lap_start_time)*2 when crossing the finish line; compared against best lap DS:4467"
+    },
+    {
+     "offset": 7,
+     "name": "lap_start_time",
+     "type": "long",
+     "comment": "race clock DS:6241 at start of current lap"
+    },
+    {
+     "offset": 11,
+     "name": "engine_power",
+     "type": "long",
+     "comment": "grows by dt*0xa0 while accelerating (fuel consumed), capped at max power DS:44de*100, 3000 when out of fuel; damped by DS:4de1 coefficient"
+    },
+    {
+     "offset": 23,
+     "name": "impact",
+     "type": "long",
+     "comment": "collision impulse: speed/divisor on wall hit (player_wall_hit_snap), mass-scaled relative velocity on car-car hit; never read in decompiled code"
+    },
+    {
+     "offset": 27,
+     "name": "damage",
+     "type": "int[4]",
+     "comment": "damage values 0..999, all 4 increased by damage_player; decay by 8 in repair zone; [0] drives HUD damage bar, [2]/[3] affect handling"
+    },
+    {
+     "offset": 35,
+     "name": "spin_dir",
+     "type": "char",
+     "comment": "random +-1 chosen when first damaged"
+    },
+    {
+     "offset": 36,
+     "name": "jump_timer",
+     "type": "int",
+     "comment": "nonzero = car airborne: walls/other cars/surface ignored (is_track_solid, find_player_near_point)"
+    },
+    {
+     "offset": 38,
+     "name": "unk_26",
+     "type": "int",
+     "comment": "only cleared in reset_players_race_state"
+    },
+    {
+     "offset": 40,
+     "name": "checkpoint",
+     "type": "int",
+     "comment": "next route checkpoint index (rects DS:5d49/5e11/5ed9/5fa1, count DS:5d47); reset to 0 on lap completion"
+    },
+    {
+     "offset": 42,
+     "name": "flags",
+     "type": "byte",
+     "comment": "bit0 = out of fuel"
+    },
+    {
+     "offset": 43,
+     "name": "fuel",
+     "type": "long",
+     "comment": "current fuel; decreases while driving, refilled in pit up to fuel_capacity-1"
+    },
+    {
+     "offset": 47,
+     "name": "fuel_capacity",
+     "type": "long",
+     "comment": "fuel tank size computed in play_race from option DS:2886 and car tank DS:48df"
+    },
+    {
+     "offset": 51,
+     "name": "grid_slot",
+     "type": "char",
+     "comment": "start-grid slot; shuffled by shuffle_start_positions, set to (players - finish position) at finish, saved in .SSS"
+    },
+    {
+     "offset": 52,
+     "name": "unk_34",
+     "type": "char",
+     "comment": "reset to -1"
+    },
+    {
+     "offset": 53,
+     "name": "unk_35",
+     "type": "byte",
+     "comment": "reset to 0"
+    }
+   ]
+  },
+  {
+   "name": "PlayerControls",
+   "size": 5,
+   "comment": "Per-player control flags (DS:4d27, set by keyboard/joystick/AI) and same layout for key scancode bindings (DS:4d3b, saved in SLICKS.CFG as 20 bytes).",
+   "fields": [
+    {
+     "offset": 0,
+     "name": "accel",
+     "type": "byte"
+    },
+    {
+     "offset": 1,
+     "name": "brake",
+     "type": "byte"
+    },
+    {
+     "offset": 2,
+     "name": "left",
+     "type": "byte",
+     "comment": "joystick x<0"
+    },
+    {
+     "offset": 3,
+     "name": "right",
+     "type": "byte",
+     "comment": "joystick x>0"
+    },
+    {
+     "offset": 4,
+     "name": "fire",
+     "type": "byte"
+    }
+   ]
+  },
+  {
+   "name": "ProfileStats",
+   "size": 20,
+   "comment": "Player-profile statistics, 10 words; array of 100 at DS:386b. 9 words saved to SLICKS.PLR.",
+   "fields": [
+    {
+     "offset": 0,
+     "name": "races_finished",
+     "type": "int",
+     "comment": "incremented when the car finishes a race (race_main_loop)"
+    },
+    {
+     "offset": 2,
+     "name": "race_wins",
+     "type": "int",
+     "comment": "incremented on 1st place finish"
+    },
+    {
+     "offset": 4,
+     "name": "matches_played",
+     "type": "int",
+     "comment": "show_race_results"
+    },
+    {
+     "offset": 6,
+     "name": "match_wins",
+     "type": "int",
+     "comment": "show_race_results"
+    },
+    {
+     "offset": 8,
+     "name": "unk_8",
+     "type": "int[6]"
+    }
+   ]
+  },
+  {
+   "name": "GameOption",
+   "size": 8,
+   "comment": "One adjustable main-menu option: value with limits. Static data e.g. {100,0,100,5,1}.",
+   "fields": [
+    {
+     "offset": 0,
+     "name": "value",
+     "type": "int"
+    },
+    {
+     "offset": 2,
+     "name": "min",
+     "type": "int"
+    },
+    {
+     "offset": 4,
+     "name": "max",
+     "type": "int"
+    },
+    {
+     "offset": 6,
+     "name": "step",
+     "type": "byte"
+    },
+    {
+     "offset": 7,
+     "name": "type",
+     "type": "byte",
+     "comment": "display kind: 1 numeric, 2 on/off, 6 numeric with OFF below threshold"
+    }
+   ]
+  },
+  {
+   "name": "GameSettings",
+   "size": 106,
+   "comment": "Main-menu settings block at DS:144c (backup copy DS:63f7, restored by copy_settings_block 1fcc:26c5, memcpy 0x6a). The 13 option values are saved in SLICKS.CFG. Custom-mode (game_mode==4) values are copied into the rule globals DS:2882..2892 by apply_game_mode_rules.",
+   "fields": [
+    {
+     "offset": 0,
+     "name": "playlist_count",
+     "type": "int",
+     "comment": "number of tracks in playlist DS:05ca"
+    },
+    {
+     "offset": 2,
+     "name": "sound_volume",
+     "type": "GameOption",
+     "comment": "master volume 0..100"
+    },
+    {
+     "offset": 10,
+     "name": "music_volume",
+     "type": "GameOption"
+    },
+    {
+     "offset": 18,
+     "name": "laps",
+     "type": "GameOption",
+     "comment": "laps per race (copied to DS:4478)"
+    },
+    {
+     "offset": 26,
+     "name": "game_mode",
+     "type": "GameOption",
+     "comment": "0..3 presets (rule mask DS:17a7), 4 = custom"
+    },
+    {
+     "offset": 34,
+     "name": "start_money",
+     "type": "GameOption",
+     "comment": "-> DS:288c"
+    },
+    {
+     "offset": 42,
+     "name": "race_money",
+     "type": "GameOption",
+     "comment": "-> DS:288e, money every player gets per race"
+    },
+    {
+     "offset": 50,
+     "name": "place_money",
+     "type": "GameOption",
+     "comment": "-> DS:2890, money * place rank / fastest lap bonus"
+    },
+    {
+     "offset": 58,
+     "name": "weapons",
+     "type": "GameOption",
+     "comment": "-> DS:2882"
+    },
+    {
+     "offset": 66,
+     "name": "tuning",
+     "type": "GameOption",
+     "comment": "-> DS:2884"
+    },
+    {
+     "offset": 74,
+     "name": "fuel",
+     "type": "GameOption",
+     "comment": "-> DS:2886 (0 if <6)"
+    },
+    {
+     "offset": 82,
+     "name": "damage",
+     "type": "GameOption",
+     "comment": "-> DS:2888"
+    },
+    {
+     "offset": 90,
+     "name": "car_collisions",
+     "type": "GameOption",
+     "comment": "-> DS:288a"
+    },
+    {
+     "offset": 98,
+     "name": "rule_12",
+     "type": "GameOption",
+     "comment": "-> DS:2892 (affects intermission menu items)"
+    }
+   ]
+  }
+ ],
+ "globals": [
+  {
+   "address": "3108:2896",
+   "name": "g_player_state",
+   "type": "PlayerState[4]"
+  },
+  {
+   "address": "3108:296e",
+   "name": "g_player_colors",
+   "type": "byte[4][6]",
+   "comment": "two RGB colours per player (copied from profile colours DS:0159)"
+  },
+  {
+   "address": "3108:4d27",
+   "name": "g_player_controls",
+   "type": "PlayerControls[4]"
+  },
+  {
+   "address": "3108:4d3b",
+   "name": "g_key_bindings",
+   "type": "PlayerControls[4]",
+   "comment": "scancodes per human player (indexed via DS:4453)"
+  },
+  {
+   "address": "3108:144c",
+   "name": "g_settings",
+   "type": "GameSettings"
+  },
+  {
+   "address": "3108:63f7",
+   "name": "g_settings_backup",
+   "type": "GameSettings"
+  },
+  {
+   "address": "3108:17a7",
+   "name": "g_game_mode_rules",
+   "type": "byte[5]",
+   "comment": "per preset game mode: bit0 tuning, bit1 weapons, bit3 damage"
+  },
+  {
+   "address": "3108:2882",
+   "name": "g_rule_weapons",
+   "type": "int"
+  },
+  {
+   "address": "3108:2884",
+   "name": "g_rule_tuning",
+   "type": "int",
+   "comment": "0 = all tuning parts fixed at level 4"
+  },
+  {
+   "address": "3108:2886",
+   "name": "g_rule_fuel",
+   "type": "int",
+   "comment": "fuel amount factor (0 = fuel off)"
+  },
+  {
+   "address": "3108:2888",
+   "name": "g_rule_damage",
+   "type": "int",
+   "comment": "damage percentage (0 = off)"
+  },
+  {
+   "address": "3108:288a",
+   "name": "g_rule_car_collisions",
+   "type": "int"
+  },
+  {
+   "address": "3108:288c",
+   "name": "g_rule_start_money",
+   "type": "int"
+  },
+  {
+   "address": "3108:288e",
+   "name": "g_rule_race_money",
+   "type": "int"
+  },
+  {
+   "address": "3108:2890",
+   "name": "g_rule_place_money",
+   "type": "int"
+  },
+  {
+   "address": "3108:2892",
+   "name": "g_rule_2892",
+   "type": "int"
+  },
+  {
+   "address": "3108:2894",
+   "name": "g_config_date",
+   "type": "int",
+   "comment": "date stamp saved in SLICKS.CFG (day+month*31+year*372), used for trial check"
+  },
+  {
+   "address": "3108:0159",
+   "name": "g_profile_colors",
+   "type": "byte[100][6]"
+  },
+  {
+   "address": "3108:2f09",
+   "name": "g_profile_count",
+   "type": "int",
+   "comment": "includes the 3 built-in profiles"
+  },
+  {
+   "address": "3108:2f0b",
+   "name": "g_profile_names",
+   "type": "char[100][21]"
+  },
+  {
+   "address": "3108:373f",
+   "name": "g_profile_flags",
+   "type": "byte[100]",
+   "comment": "bit0 computer, bit1 shared/may be reused in several slots"
+  },
+  {
+   "address": "3108:37a3",
+   "name": "g_profile_level",
+   "type": "byte[100]",
+   "comment": "10..100 (default 100); >100 excludes TOP10 entry"
+  },
+  {
+   "address": "3108:3807",
+   "name": "g_profile_car",
+   "type": "byte[100]",
+   "comment": "preferred car (>= car count = random)"
+  },
+  {
+   "address": "3108:386b",
+   "name": "g_profile_stats",
+   "type": "ProfileStats[100]"
+  },
+  {
+   "address": "3108:403b",
+   "name": "g_profile_code",
+   "type": "char[100][9]",
+   "comment": "9-byte string per profile, stored +0x28 in SLICKS.PLR (password?)"
+  },
+  {
+   "address": "3108:43bf",
+   "name": "g_profile_43bf",
+   "type": "byte[100]",
+   "comment": "copied by profile_copy, not saved"
+  },
+  {
+   "address": "3108:03b1",
+   "name": "g_slot_profile",
+   "type": "int[4]",
+   "comment": "profile index assigned to each of the 4 player slots"
+  },
+  {
+   "address": "3108:03b9",
+   "name": "g_place_points",
+   "type": "byte[4]",
+   "comment": "championship points by finish place (code indexes DS:03b8 with 1-based place)"
+  },
+  {
+   "address": "3108:03bd",
+   "name": "g_fastest_lap_points",
+   "type": "byte"
+  },
+  {
+   "address": "3108:0584",
+   "name": "g_joystick_device",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:0588",
+   "name": "g_track_dir",
+   "type": "char[60]"
+  },
+  {
+   "address": "3108:05c8",
+   "name": "g_playlist_pos",
+   "type": "int"
+  },
+  {
+   "address": "3108:05ca",
+   "name": "g_playlist",
+   "type": "int far *",
+   "comment": "track playlist (count = g_settings.playlist_count)"
+  },
+  {
+   "address": "3108:05cf",
+   "name": "g_registered",
+   "type": "byte"
+  },
+  {
+   "address": "3108:2f08",
+   "name": "g_damage_objects",
+   "type": "byte",
+   "comment": "0 if track has no damage/fuel objects usable"
+  },
+  {
+   "address": "3108:4423",
+   "name": "g_player_car",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4427",
+   "name": "g_player_type",
+   "type": "char[4]",
+   "comment": "-1 human, 1 computer, 0 none"
+  },
+  {
+   "address": "3108:442b",
+   "name": "g_player_loaded_car",
+   "type": "char[4]",
+   "comment": "car whose data is currently loaded"
+  },
+  {
+   "address": "3108:442f",
+   "name": "g_finish_pos",
+   "type": "char[4]",
+   "comment": "finishing position (-1/0 while racing)"
+  },
+  {
+   "address": "3108:4433",
+   "name": "g_hud_bg_image",
+   "type": "byte far *[4]"
+  },
+  {
+   "address": "3108:4443",
+   "name": "g_hud_bar_image",
+   "type": "byte far *[4]"
+  },
+  {
+   "address": "3108:4453",
+   "name": "g_human_players",
+   "type": "byte[4]",
+   "comment": "player index of n-th human"
+  },
+  {
+   "address": "3108:4457",
+   "name": "g_player_money",
+   "type": "int[4]",
+   "comment": "cash for tuning shop"
+  },
+  {
+   "address": "3108:445f",
+   "name": "g_player_laps",
+   "type": "int[4]",
+   "comment": "completed laps"
+  },
+  {
+   "address": "3108:4467",
+   "name": "g_best_lap",
+   "type": "long[4]",
+   "comment": "best lap time (init 30000)"
+  },
+  {
+   "address": "3108:4477",
+   "name": "g_num_players",
+   "type": "byte"
+  },
+  {
+   "address": "3108:4478",
+   "name": "g_race_laps",
+   "type": "int"
+  },
+  {
+   "address": "3108:44d6",
+   "name": "g_player_handling",
+   "type": "int[4]",
+   "comment": "surface-dependent from car stats"
+  },
+  {
+   "address": "3108:44de",
+   "name": "g_player_max_power",
+   "type": "int[4]",
+   "comment": "engine power cap /100"
+  },
+  {
+   "address": "3108:450c",
+   "name": "g_player_sound_channel",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4514",
+   "name": "g_player_4514",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:451c",
+   "name": "g_player_451c",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4548",
+   "name": "g_car_marker_x",
+   "type": "char[4][2][16]",
+   "comment": "sprite marker coords per player/marker/frame"
+  },
+  {
+   "address": "3108:45c8",
+   "name": "g_car_marker_y",
+   "type": "char[4][2][16]"
+  },
+  {
+   "address": "3108:464e",
+   "name": "g_player_464e",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4652",
+   "name": "g_player_colliding",
+   "type": "byte[4]",
+   "comment": "car-car collision in progress"
+  },
+  {
+   "address": "3108:479d",
+   "name": "g_car_sprite_offset",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:4d4f",
+   "name": "g_player_hit_car",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4d53",
+   "name": "g_player_4d53",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4d57",
+   "name": "g_player_accelerating",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4d5b",
+   "name": "g_player_surface_eff",
+   "type": "byte[4]",
+   "comment": "surface used for physics (0 while airborne)"
+  },
+  {
+   "address": "3108:4d5f",
+   "name": "g_player_surface",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4d63",
+   "name": "g_player_surface_hi",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4d67",
+   "name": "g_player_surface_lo",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:4d6b",
+   "name": "g_player_layer",
+   "type": "byte[4]",
+   "comment": "bridge level"
+  },
+  {
+   "address": "3108:4d6f",
+   "name": "g_player_x",
+   "type": "long[4]",
+   "comment": "x*100"
+  },
+  {
+   "address": "3108:4d7f",
+   "name": "g_player_y",
+   "type": "long[4]",
+   "comment": "y*100"
+  },
+  {
+   "address": "3108:4d99",
+   "name": "g_player_px",
+   "type": "int[4]",
+   "comment": "pixel x"
+  },
+  {
+   "address": "3108:4da1",
+   "name": "g_player_py",
+   "type": "int[4]",
+   "comment": "pixel y"
+  },
+  {
+   "address": "3108:4da9",
+   "name": "g_ai_timer",
+   "type": "int[4]",
+   "comment": "init 60000"
+  },
+  {
+   "address": "3108:61ff",
+   "name": "g_player_heading",
+   "type": "int[4]",
+   "comment": "angle, /0x4b0 = 16 directions"
+  },
+  {
+   "address": "3108:6209",
+   "name": "g_player_points",
+   "type": "int[4]",
+   "comment": "championship points"
+  },
+  {
+   "address": "3108:6211",
+   "name": "g_player_vx",
+   "type": "long[4]"
+  },
+  {
+   "address": "3108:6221",
+   "name": "g_player_vy",
+   "type": "long[4]"
+  },
+  {
+   "address": "3108:6231",
+   "name": "g_player_speed",
+   "type": "long[4]"
+  },
+  {
+   "address": "3108:6241",
+   "name": "g_race_clock",
+   "type": "long"
+  },
+  {
+   "address": "3108:62c8",
+   "name": "g_ai_last_px",
+   "type": "int[4]",
+   "comment": "stuck detection"
+  },
+  {
+   "address": "3108:62d0",
+   "name": "g_ai_last_py",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:62d8",
+   "name": "g_ai_stuck_timer",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:62e0",
+   "name": "g_ai_waypoint",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:62e8",
+   "name": "g_ai_target_x",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:62f0",
+   "name": "g_ai_target_y",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:62f8",
+   "name": "g_ai_reverse_timer",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:6300",
+   "name": "g_ai_timer2",
+   "type": "int[4]"
+  },
+  {
+   "address": "3108:6308",
+   "name": "g_ai_state",
+   "type": "byte[4]",
+   "comment": "0 follow waypoints, 1 go to target, 2 reverse/unstick"
+  },
+  {
+   "address": "3108:630c",
+   "name": "g_ai_630c",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:6310",
+   "name": "g_ai_6310",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:6314",
+   "name": "g_ai_pit",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:6320",
+   "name": "g_player_upgrades",
+   "type": "int[4][13]",
+   "comment": "tuning levels (parts 0-4) and weapon ammo (parts 5-12)"
+  },
+  {
+   "address": "3108:6388",
+   "name": "g_car_perf",
+   "type": "int[4][7]",
+   "comment": "computed by calc_player_car_stats"
+  },
+  {
+   "address": "3108:4db9",
+   "name": "g_car_phys_4db9",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4dc1",
+   "name": "g_car_phys_4dc1",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4dc9",
+   "name": "g_car_phys_4dc9",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets (velocity damping >>15)"
+  },
+  {
+   "address": "3108:4dd1",
+   "name": "g_car_phys_4dd1",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4dd9",
+   "name": "g_car_phys_4dd9",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4de1",
+   "name": "g_car_phys_4de1",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets (engine power damping >>15)"
+  },
+  {
+   "address": "3108:4de9",
+   "name": "g_car_phys_4de9",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4df1",
+   "name": "g_car_phys_4df1",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4df9",
+   "name": "g_car_phys_4df9",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4e01",
+   "name": "g_car_phys_4e01",
+   "type": "int[4]",
+   "comment": "per-player physics coefficient set by init_player_offsets"
+  },
+  {
+   "address": "3108:4867",
+   "name": "g_car_shadow_w",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:486b",
+   "name": "g_car_shadow_h",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:486f",
+   "name": "g_car_radius",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:4873",
+   "name": "g_car_power",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:4877",
+   "name": "g_car_handling",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:487b",
+   "name": "g_car_stat_487b",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:487f",
+   "name": "g_car_stat_487f",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:4883",
+   "name": "g_car_stat_4883",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:4887",
+   "name": "g_car_stat_4887",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:488b",
+   "name": "g_car_stat_488b",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:488f",
+   "name": "g_car_stat_488f",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:4893",
+   "name": "g_car_stat_4893",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:4897",
+   "name": "g_car_stat_4897",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:489b",
+   "name": "g_car_stat_489b",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:489f",
+   "name": "g_car_stat_489f",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48a3",
+   "name": "g_car_stat_48a3",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48a7",
+   "name": "g_car_stat_48a7",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48ab",
+   "name": "g_car_stat_48ab",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48af",
+   "name": "g_car_stat_48af",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48b3",
+   "name": "g_car_stat_48b3",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48b7",
+   "name": "g_car_stat_48b7",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48bb",
+   "name": "g_car_stat_48bb",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48bf",
+   "name": "g_car_mass",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48c3",
+   "name": "g_car_stat_48c3",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48c7",
+   "name": "g_car_stat_48c7",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48cb",
+   "name": "g_car_stat_48cb",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48cf",
+   "name": "g_car_stat_48cf",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48d3",
+   "name": "g_car_stat_48d3",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48d7",
+   "name": "g_car_stat_48d7",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48db",
+   "name": "g_car_stat_48db",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48df",
+   "name": "g_car_fuel_tank",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:48e3",
+   "name": "g_car_armour",
+   "type": "byte[4]",
+   "comment": "car data byte per player (load_player_car)"
+  },
+  {
+   "address": "3108:15e7",
+   "name": "g_part_names",
+   "type": "char[13][15]",
+   "comment": "ENGINE..TIME BOMB"
+  },
+  {
+   "address": "3108:16aa",
+   "name": "g_part_flags",
+   "type": "byte[13]",
+   "comment": "1 tuning,2 weapon,4 needs damage,8 needs fuel,0x10 registered only"
+  },
+  {
+   "address": "3108:16b7",
+   "name": "g_part_capacity",
+   "type": "byte[13]",
+   "comment": "weapon capacity units"
+  },
+  {
+   "address": "3108:16c4",
+   "name": "g_part_price",
+   "type": "int[13]"
+  },
+  {
+   "address": "3108:16de",
+   "name": "g_part_max_level",
+   "type": "char[13]"
+  },
+  {
+   "address": "3108:010f",
+   "name": "g_weapon_ammo_price",
+   "type": "int[8]",
+   "comment": "refill price for parts 5..12 (code indexes DS:0105 with part*2)"
+  },
+  {
+   "address": "3108:0132",
+   "name": "g_car_weapon_capacity",
+   "type": "byte[10]",
+   "comment": "per car type"
+  }
+ ],
+ "params": [
+  {
+   "entry": "1fcc:26c5",
+   "index": 0,
+   "name": "dst",
+   "type": "GameSettings far *"
+  },
+  {
+   "entry": "1fcc:26c5",
+   "index": 1,
+   "name": "src",
+   "type": "GameSettings far *"
+  }
+ ],
+ "returns": []
+}
