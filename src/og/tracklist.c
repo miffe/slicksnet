@@ -62,6 +62,7 @@ GameSettings g_settings = {         /* DS:144c (values exactly as in the origina
 char *g_track_names;                /* DS:4648 file list of the *.SS tracks (9 bytes per name) */
 int g_track_count;                  /* DS:464c */
 
+static char s_lists_menu[] = "LOAD,SAVE,DELETE,EXIT";  /* modified by list_select_dialog while drawing */
 static int s_menu_cursor;           /* DS:16eb track select menu cursor (kept between calls) */
 static int s_menu_top;              /* DS:16ed first visible track */
 static char s_track_author[40];     /* DS:4520 author line of the track shown in the info screen */
@@ -627,7 +628,7 @@ char tracklist_menu(int x, int y)
     done = 0;
     while (!done) {
         done = 1;
-        sel = list_select_dialog(x, y, x + 130, y + 70, "LOAD,SAVE,DELETE,EXIT", names,
+        sel = list_select_dialog(x, y, x + 130, y + 70, s_lists_menu, names,
                                  TRK_LIST_NAME_LEN, count, 0, g_font_main, 0);
         if (sel >= LIST_LOAD && sel < LIST_SAVE && count > 0) {
             tracklist_file_read(sel, NULL);

@@ -1,0 +1,23 @@
+weapons.c(54): Warning! W400: Array subscript is of type plain char
+weapons.c(62): Warning! W400: Array subscript is of type plain char
+weapons.c(63): Warning! W400: Array subscript is of type plain char
+weapons.c(64): Warning! W400: Array subscript is of type plain char
+weapons.c(69): Warning! W400: Array subscript is of type plain char
+weapons.c(73): Warning! W400: Array subscript is of type plain char
+weapons.c(78): Warning! W400: Array subscript is of type plain char
+weapons.c(83): Warning! W400: Array subscript is of type plain char
+weapons.c(95): Warning! W400: Array subscript is of type plain char
+weapons.c(98): Warning! W400: Array subscript is of type plain char
+weapons.c(99): Warning! W400: Array subscript is of type plain char
+weapons.c(110): Warning! W400: Array subscript is of type plain char
+weapons.c(113): Warning! W400: Array subscript is of type plain char
+weapons.c(128): Warning! W400: Array subscript is of type plain char
+weapons.c(129): Warning! W400: Array subscript is of type plain char
+weapons.c(131): Warning! W400: Array subscript is of type plain char
+weapons.c(152): Error! E1011: Symbol 'g_explosion_frames' has not been declared
+weapons.c(156): Error! E1011: Symbol 'g_smoke_frames' has not been declared
+weapons.c(177): Warning! W400: Array subscript is of type plain char
+weapons.c(179): Warning! W400: Array subscript is of type plain char
+weapons.c(180): Warning! W400: Array subscript is of type plain char
+weapons.c(186): Warning! W400: Array subscript is of type plain char
+weapons.c(187): Warning! W400: Array subscript is of type plain char
