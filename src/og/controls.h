@@ -3,11 +3,11 @@
 #define CONTROLS_H
 
 /* globals owned by controls.c (DS offset in original) */
-extern uchar g_068a; /* DS:068a */
+extern uchar g_068a; /* DS:068a game-port joystick poll interval (3), changed in the tuning-shop options */
 extern byte g_human_players[4]; /* DS:4453 player index of n-th human */
 
 /* functions (original address) */
-void read_player_joystick(char player, char dt); /* 1413:00ae */
+void read_player_joystick(signed char player, signed char dt); /* 1413:00ae */
 void keyboard_to_controls(void); /* 1413:0ef8 */
 
 #endif

@@ -18,7 +18,7 @@ extern uint g_447c; /* DS:447c */
 /* functions (original address) */
 long get_time_ms(void); /* 1413:0002 */
 void show_text_screen(char * name, int row); /* 1413:001d */
-void print_colored_text_line(char * text); /* 1413:ad02 */
+void print_colored_text_line(const char * text); /* 1413:ad02 */
 void print_exit_order_info(void); /* 1413:ad71 */
 void check_free_memory(uint conv_required, uint xms_required_kb); /* 1413:ae70 */
 int main(int argc, char * * argv); /* 1413:aee6 */
