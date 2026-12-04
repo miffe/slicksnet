@@ -78,7 +78,7 @@ and should fix it up). Everything includes `"slicks.h"` (umbrella: Watcom CRT he
 10. **Quality**: readable C – meaningful local names, `for`/`switch` instead of goto spaghetti, named constants
     (`#define`/`enum` at the top of your .c, or in your header if shared) for magic numbers you understand.
     No decompiler artifacts (`CONCAT22`, `extraout_`, `unaff_`, `in_DX`, `(char *)0x31080782` …) may remain.
-11. **Compile**: every .c you write must compile cleanly: `src/og/cc.sh M.c` (zero errors; fix warnings
+11. **Compile**: every .c you write must compile cleanly: `cd src/og && ./cc.sh M.c` (zero errors; fix warnings
     unless they're genuinely harmless). Unresolved calls into other modules are fine at this stage (no link).
     Compile often while working.
 
