@@ -1,0 +1,25 @@
+{
+    "version": 6,
+    "configurePresets": [
+        {
+            "name": "djgpp_release",
+            "displayName": "DJGPP Release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/release",
+            "toolchainFile": "${sourceDir}/cmake/toolchain-djgpp.cmake",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+        },
+        {
+            "name": "djgpp_debug",
+            "displayName": "DJGPP Debug",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/debug",
+            "toolchainFile": "${sourceDir}/cmake/toolchain-djgpp.cmake",
+            "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+        }
+    ],
+    "buildPresets": [
+        { "name": "djgpp_release", "configurePreset": "djgpp_release" },
+        { "name": "djgpp_debug", "configurePreset": "djgpp_debug" }
+    ]
+}

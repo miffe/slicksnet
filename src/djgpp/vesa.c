@@ -1,0 +1,198 @@
+/*
+ * vesa.c - VESA SVGA mode setup with bank switching (original segment 264d) and the
+ * full-screen SVGA PCX viewer used for the start image (segment 3063).
+ *
+ * The bank-switching state lived in the code segment of 264d in the original
+ * (CS:0006..CS:0016); here it is ordinary static data.
+ */
+#include "slicks.h"
+
+#define VBE_GET_INFO        0x4F00
+#define VBE_GET_MODE_INFO   0x4F01
+#define VBE_SET_MODE        0x4F02
+#define VBE_OK              0x004F
+
+#define VBE_MODE_640x480    0x101
+#define VBE_MODE_800x600    0x103
+#define VBE_MODE_1024x768   0x107
+
+#define VGA_SEG             0xA000
+#define PCX_SIGNATURE       0x0A
+#define PCX_PALETTE_MARK    0x0C
+
+typedef void (__far *vbe_win_func_t)(void);
+
+static uint s_win_granularity;      /* CS:0006 window granularity in KB */
+static vbe_win_func_t s_win_func;   /* CS:0008 VBE window (bank switch) function */
+static uint s_cur_bank;             /* CS:0010 current window position (granularity units) */
+static byte s_gran_shift;           /* CS:0012 log2(granularity) */
+static uint s_gran_mask;            /* CS:0013 granularity - 1 (unused) */
+static uint s_bank_step;            /* CS:0015 64 KB in granularity units */
+
+/* Call the VBE window function: BX = 0 (set window A), DX = window position. The far
+ * function may clobber registers, so save what the original saved. */
+static void call_win_func(uint position)
+{
+    vbe_win_func_t fn = s_win_func;
+
+    _asm {
+        push es
+        push di
+        push ds
+        push si
+        mov  bx, 0
+        mov  dx, position
+        call dword ptr fn
+        pop  si
+        pop  ds
+        pop  di
+        pop  es
+    }
+}
+
+/* 264d:0017  Move the VESA window to the next 64 KB bank. */
+void vesa_next_bank(void)
+{
+    s_cur_bank += s_bank_step;
+    call_win_func(s_cur_bank);
+}
+
+/* 264d:0037  Check for VESA, get the mode info into info_buf (256 bytes, also used for the
+ * controller info), set the mode and prepare bank switching (bank 0 selected).
+ * Returns 0 on success, 1 if the 'V' signature is missing, else the VBE status - 0x4F. */
+int vesa_init_mode(int vesa_mode, byte *info_buf)
+{
+    union REGS r;
+    struct SREGS s;
+    VbeModeInfo *info = (VbeModeInfo *)info_buf;
+    uint gran;
+    byte bits;
+
+    segread(&s);
+    r.x.ax = VBE_GET_INFO;
+    r.x.di = FP_OFF(info_buf);
+    s.es = FP_SEG(info_buf);
+    int86x(0x10, &r, &r, &s);
+    if (r.x.ax - VBE_OK != 0)
+        return r.x.ax - VBE_OK;
+    if (info_buf[0] != 'V')
+        return 1;
+
+    r.x.ax = VBE_GET_MODE_INFO;
+    r.x.cx = vesa_mode;
+    r.x.di = FP_OFF(info_buf);
+    s.es = FP_SEG(info_buf);
+    int86x(0x10, &r, &r, &s);
+    if (r.x.ax - VBE_OK != 0)
+        return r.x.ax - VBE_OK;
+
+    r.x.ax = VBE_SET_MODE;
+    r.x.bx = vesa_mode;
+    int86(0x10, &r, &r);                /* result ignored, as in the original */
+
+    s_win_granularity = info->win_granularity;
+    gran = s_win_granularity;
+    if (gran == 0)
+        gran = 4;
+    bits = 0;
+    do {
+        bits++;
+        gran >>= 1;
+    } while (gran != 0);
+    s_gran_shift = (byte)(bits - 1);
+    s_bank_step = 64u >> s_gran_shift;
+    s_gran_mask = s_win_granularity - 1;
+    s_win_func = (vbe_win_func_t)info->win_func_ptr;
+    s_cur_bank = 0;
+    call_win_func(0);
+    return 0;
+}
+
+/* Store one decoded pixel into the 64 KB window, switching banks on overflow. */
+#define SVGA_PUT(value)                         \
+    do {                                        \
+        vram[(uint)ofs] = (value);              \
+        ofs++;                                  \
+        written++;                              \
+        if ((uint)(ofs >> 16) & 1) {            \
+            vesa_next_bank();                   \
+            ofs = 0;                            \
+        }                                       \
+    } while (0)
+
+/* 3063:000c  Show an 8-bit PCX of width 640/800/1024 full screen in a VESA mode.
+ * Returns 0 = ok, 1 = no file, 2 = not PCX, 3 = not 8 bit, 4 = palette error,
+ * 5 = unsupported width, 6 = VESA mode not available. (The file is left open on errors,
+ * as in the original.) */
+int pcx_show_svga(const char *filename)
+{
+    byte info_buf[256];
+    byte *vram = (byte *)MK_FP(VGA_SEG, 0);
+    byte rgb[3];
+    FILE *fp;
+    int xmin, ymin, lo;
+    int width, height;
+    int mode, i, c;
+    ulong ofs;                  /* offset within the current bank (bit 16 = overflow) */
+    long written, total;
+    byte b, value;
+
+    fp = res_fopen((char *)filename);
+    if (fp == NULL)
+        return 1;
+    if (fgetc(fp) != PCX_SIGNATURE)
+        return 2;
+    fgetc(fp);                  /* version */
+    fgetc(fp);                  /* encoding */
+    if (fgetc(fp) != 8)
+        return 3;
+    lo = fgetc(fp);
+    xmin = lo + (fgetc(fp) << 8);
+    lo = fgetc(fp);
+    ymin = lo + (fgetc(fp) << 8);
+    lo = fgetc(fp);
+    width = lo + (fgetc(fp) << 8) - xmin + 1;
+    lo = fgetc(fp);
+    height = lo + (fgetc(fp) << 8) - ymin + 1;
+    fseek(fp, 0x35L, SEEK_CUR);
+    fgetc(fp);                  /* number of planes (not checked) */
+    fseek(fp, 0x3EL, SEEK_CUR);
+
+    switch (width) {
+    case 640:  mode = VBE_MODE_640x480;  break;
+    case 800:  mode = VBE_MODE_800x600;  break;
+    case 1024: mode = VBE_MODE_1024x768; break;
+    default:   return 5;
+    }
+    if (vesa_init_mode(mode, info_buf) != 0)
+        return 6;
+
+    for (i = 0; i < 256; i++)
+        vga_set_palette_entry((uchar)i, 0, 0, 0);
+
+    ofs = 0;
+    written = 0;
+    total = (long)((ulong)(uint)width * (uint)height);
+    while (total > written) {
+        b = (byte)fgetc(fp);
+        if (b <= 0xC0) {        /* (0xC0 itself is taken as a literal, original quirk) */
+            SVGA_PUT(b);
+        } else {
+            value = (byte)fgetc(fp);
+            for (b &= 0x3F; b != 0; b--)
+                SVGA_PUT(value);
+        }
+    }
+
+    if (fgetc(fp) != PCX_PALETTE_MARK)
+        return 4;
+    for (i = 0; i < 256; i++) {
+        for (c = 0; c < 3; c++)
+            rgb[c] = (byte)(fgetc(fp) / 4);
+        vga_set_palette_entry((uchar)i, rgb[0], rgb[1], rgb[2]);
+    }
+    fclose(fp);
+    /* original: ftell() after fclose(), which fails in Borland's RTL and yields -1L */
+    g_res_saved_pos = -1L;
+    return 0;
+}
