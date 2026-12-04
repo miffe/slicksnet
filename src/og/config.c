@@ -341,3 +341,428 @@ int parse_int(char *s)
 {
     return (int)atol(s);
 }
+
+/* ------------------------------------------------------------------------------------------
+ * Options menu and controller setup (1fcc:1cb6, 1fcc:52eb - not in the Ghidra function list)
+ * ------------------------------------------------------------------------------------------ */
+
+#define NUM_MENU_OPTIONS    16      /* 13 GameOptions + CONTROLLERS, CLEAR TOP10s, EXIT */
+#define OPT_CONTROLLERS     13
+#define OPT_CLEAR_TOP10     14
+#define OPT_EXIT            15
+#define OPT_GAME_MODE       3
+#define OPT_TYPE_GREYED     0x02    /* GameOption.type: greyed out unless custom game mode */
+#define OPT_TYPE_OFF_AT_0   0x04    /* GameOption.type: value 0 shown as OFF */
+#define REDRAW_ALL          (-1)
+#define REDRAW_VALUES       0x6f
+#define REDRAW_NONE         0x7b
+
+#define KEY_ESC     0x01
+#define KEY_ENTER   0x1c
+#define KEY_CTRL    0x1d
+#define KEY_SPACE   0x39
+#define KEY_F1      0x3b
+#define KEY_F9      0x43
+#define KEY_F10     0x44
+#define KEY_HOME    0x47
+#define KEY_UP      0x48
+#define KEY_PGUP    0x49
+#define KEY_LEFT    0x4b
+#define KEY_RIGHT   0x4d
+#define KEY_END     0x4f
+#define KEY_DOWN    0x50
+#define KEY_PGDN    0x51
+#define KEY_Y       0x15
+#define KEY_J       0x24
+#define KEY_K       0x25
+
+#define NUM_KEY_NAMES       69
+
+/* GameOption.min is really {byte ?; signed char min}: the menu only uses the high byte */
+#define OPTION_MIN(o)       ((int)((signed char *)&(o)->min)[1])
+
+/* DS:14b6 option names */
+static char s_option_names[NUM_MENU_OPTIONS][15] = {
+    "SOUNDS", "BG SOUNDS", "LAPS", "PLAY MODE", "MONEY(START)", "+MONEY/TRACK", "+MONEY /POS",
+    "WEAPONS", "TUNING", "FUEL (SECS)", "DAMAGE%", "COLLISIONS", "CHANGE CAR", "CONTROLLERS",
+    "CLEAR TOP10s", "EXIT"
+};
+/* DS:15ab game mode names (12 bytes each) */
+static char s_game_mode_names[5][12] = { "CLASSIC", "WEAPONS", "TUNING", "TUNE+WPNS", "CUSTOM" };
+
+/* DS:03bf scancodes with a printable name (index 0 = none), DS:0404 their names */
+static const byte s_key_scancodes[NUM_KEY_NAMES] = {
+    0, 41, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26,
+    30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 43, 86, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,
+    75, 77, 80, 72, 15, 54, 57, 28, 29, 56, 82, 83, 79, 71, 73, 81, 27, 13, 76, 58, 42
+};
+static char s_key_names[NUM_KEY_NAMES][5] = {
+    " ", "\xab", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "+", "<-", "Q", "W", "E", "R",
+    "T", "Y", "U", "I", "O", "P", "\x8f", "A", "S", "D", "F", "G", "H", "J", "K", "L", "\x99",
+    "\x8e", "'", "<", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "-", "\x11", "\x10", "\x1f",
+    "\x1e", "TAB", ">SFT", "SPC", "ENT", "CTRL", "ALT", "INS", "DEL", "END", "HOME", "PGUP",
+    "PGDN", "^", "'", "[5]", "CAPS", "<SFT"
+};
+/* DS:064b default key bindings (accel, brake, left, right, fire) for players 1-4 */
+static const PlayerControls s_default_keys[4] = {
+    {0x3a, 0x2a, 0x2c, 0x2d, 0x1d}, {0x47, 0x4b, 0x52, 0x1c, 0x4f},
+    {0x0b, 0x18, 0x28, 0x2b, 0x19}, {0x15, 0x23, 0x30, 0x31, 0x24}
+};
+
+/* 1413:4239 (not in the function list; only used here) - index of scancode in the key name
+ * table, 0 if it has no name */
+static int key_name_index(int scancode)
+{
+    int i;
+
+    for (i = 0; i < NUM_KEY_NAMES; i++)
+        if ((char)s_key_scancodes[i] == scancode)
+            return i;
+    return 0;
+}
+
+/* 1413:0885 (not in the function list; only used here) - recalibrate both joysticks */
+static void joystick_recenter(void)
+{
+    g_joy_center_x[0] = 0;
+    g_joy_center_x[1] = 0;
+    joystick_read(0);
+    joystick_read(1);
+}
+
+/* 1413:0e35 (not in the function list; only used here) - after confirmation, clear the TOP10
+ * of every track file */
+static void clear_all_top10s(void)
+{
+    char path[80];
+    int i;
+    int j;
+
+    for (i = 0; i < 11; i++)
+        for (j = 0; j < (int)sizeof(Top10Entry); j++)
+            ((char *)&g_top10[i])[j] = 0;
+    g_top10_race_count = 0;
+    if (message_popup("REALLY REMOVE TOP10 RECORDS? (Y/N)", 160, 100, g_font_main, 0) != KEY_Y)
+        return;
+    for (i = 0; i < g_track_count; i++) {
+        strcpy(path, g_track_dir);
+        strcat(path, file_list_entry(g_track_names, i));
+        strcat(path, ".SS");
+        top10_save(path);
+    }
+    message_popup("TOP10 RECORS REMOVED", 160, 100, g_font_main, 0);
+}
+
+/* 1fcc:52eb (not in the function list; called from the options menu and the in-game popup
+ * menu 1413:46aa) - controller setup at x,y: device per player (keyboard / joystick n),
+ * the five key bindings, DEFAULTS and >> (exit) */
+void keys_config_dialog(int x, int y)
+{
+    char image_name[13];
+    byte *background;
+    Image16 *img;
+    int saved_slot;
+    byte old_font3;
+    byte old_main;
+    char row;
+    char col;
+    char done;
+    char redraw;
+    char i;
+    char k;
+    char dev;
+    char icon;
+    int yy;
+    int key;
+    int p;
+
+    background = malloc(17090);
+    if (background == NULL)
+        return;
+    saved_slot = xms_save_screen_rect(x, y - 2, 200, 84);
+    old_font3 = font_set_color(palette_find_nearest(50, 50, 40, g_cur_palette), g_font_3, 0);
+    old_main = font_set_color(1, g_font_main, 0);
+    tint_screen_rect(x, y, x + 200, y + 80, 45, 10, 45, 75, g_cur_palette, g_x_visible_page_offs);
+    for (i = 0; i < 5; i++) {
+        strcpy(image_name, "/keys_m?.@16");
+        image_name[7] = (char)(i + '1');
+        img = load_image16(image_name, 2);
+        put_image16(x + i * 28 + 55, y + 6, img, g_x_visible_page_offs);
+        free(img);
+    }
+    for (i = 0; i < 4; i++)
+        font_print_int(x + 10, y + i * 12 + 15, i + 1, g_font_3, 1, g_x_visible_page_offs);
+    x_get_pbm(x, y, 200, 80, background, g_x_visible_page_offs);
+    g_last_scancode = 0x80;
+    row = 0;
+    col = 0;
+    done = 0;
+    redraw = REDRAW_ALL;
+
+    while (!done) {
+        if (row >= 4 && col > 1)
+            col = 1;
+        if (redraw != REDRAW_VALUES) {
+            yy = y + 16;
+            for (i = 0; i < 5; i++, yy += 12) {
+                font_set_color(palette_find_nearest(55, 55, 50, g_cur_palette), g_font_main, 0);
+                if (redraw != i && redraw >= 0)
+                    continue;
+                x_put_pbm_region(x, y, 0, i * 12 + 15, 200, 12, background, g_x_visible_page_offs);
+                if (i < 4) {
+                    if (i == row)
+                        draw_bevel_panel(x + col * 28 + 19, yy, 35, 10, 50, 10, 10,
+                                         g_x_visible_page_offs);
+                    /* device icon: 0 keyboard, 1..2 game port joystick, >2 LPT joystick n-2 */
+                    dev = (char)g_joystick_device[(int)i];
+                    icon = dev;
+                    if (icon > 2) {
+                        dev = icon - 2;
+                        icon = 2;
+                    } else if (icon > 0) {
+                        icon = 1;
+                    }
+                    x_put_masked_pbm(x + 29, yy, g_sprites_062b[(int)icon], g_x_visible_page_offs);
+                    if (dev != 0)
+                        font_print_int(x + 42, yy + 1, dev, g_font_main, 1, g_x_visible_page_offs);
+                    if (g_joystick_device[(int)i] != 0)
+                        font_set_color(palette_find_nearest(38, 38, 38, g_cur_palette), g_font_main, 0);
+                    for (k = 0; k < 5; k++) {
+                        key = ((byte *)&g_key_bindings[(int)i])[(int)k];
+                        if (key != 0)
+                            font_print(x + k * 28 + 64, yy + 2, s_key_names[key_name_index(key)],
+                                       g_font_main, 1, g_x_visible_page_offs);
+                    }
+                } else {
+                    if (i == row)
+                        draw_bevel_panel(x + col * 80 + 19, yy, 60, 10, 50, 10, 10,
+                                         g_x_visible_page_offs);
+                    font_print(x + 50, yy + 2, "DEFAULTS", g_font_main, 1, g_x_visible_page_offs);
+                    font_print(x + 130, yy + 2, ">>", g_font_main, 1, g_x_visible_page_offs);
+                }
+            }
+            redraw = REDRAW_VALUES;
+        }
+
+        key = kbd_get_key(2);
+        switch (key) {
+        case KEY_ESC:
+        case KEY_F9:
+        case KEY_F10:
+            done = 1;
+            break;
+        case KEY_UP:
+            if (row > 0) {
+                row--;
+                redraw = REDRAW_ALL;
+            }
+            break;
+        case KEY_DOWN:
+            if (row < 4) {
+                row++;
+                redraw = REDRAW_ALL;
+            }
+            break;
+        case KEY_LEFT:
+            if (col > 0) {
+                col--;
+                redraw = row;
+            }
+            break;
+        case KEY_RIGHT:
+            if (col < 5) {
+                col++;
+                redraw = row;
+            }
+            break;
+        case KEY_ENTER:
+        case KEY_CTRL:
+        case KEY_SPACE:
+            redraw = row;
+            if (row >= 4) {
+                if (col == 0) {
+                    for (p = 0; p < 4; p++)
+                        g_key_bindings[p] = s_default_keys[p];
+                    redraw = REDRAW_ALL;
+                } else {
+                    done = 1;
+                }
+            } else if (col == 0) {
+                /* cycle the input device (SPACE backwards) */
+                if (key == KEY_SPACE)
+                    g_joystick_device[(int)row]--;
+                else
+                    g_joystick_device[(int)row]++;
+                if ((char)g_joystick_device[(int)row] < 0)
+                    g_joystick_device[(int)row] = 2;
+                if ((char)g_joystick_device[(int)row] > 2)
+                    g_joystick_device[(int)row] = 0;
+            } else {
+                font_print(x + (col - 1) * 28 + 64, y + row * 12 + 17, "???", g_font_3, 1,
+                           g_x_visible_page_offs);
+                key = kbd_wait_key(0);
+                if (key_name_index(key) != 0)
+                    ((byte *)&g_key_bindings[(int)row])[col - 1] = (byte)key;
+            }
+            break;
+        }
+    }
+    joystick_recenter();
+    g_last_scancode = 0x80;
+    xms_put_image(saved_slot, x, y - 2, 0, 0, 0, 0, g_x_visible_page_offs);
+    xms_free_slots_from(saved_slot);
+    free(background);
+    font_set_color(old_main, g_font_main, 0);
+    font_set_color(old_font3, g_font_3, 0);
+}
+
+/* 1fcc:1cb6 (not in the function list) - the OPTIONS menu: the 13 game options with value
+ * bars, CONTROLLERS, CLEAR TOP10s and EXIT */
+char options_menu(void)
+{
+    uchar remap[256];
+    char on_off[2][4];
+    byte color_on;
+    byte color_off;
+    byte color_bar;
+    char sel;
+    char redraw;
+    char done;
+    char i;
+    char delta;
+    char width;
+    int key;
+    int y;
+    int bar;
+    GameOption *opt;
+
+    color_on = palette_find_nearest(70, 70, 40, g_cur_palette);
+    color_off = palette_find_nearest(30, 30, 30, g_cur_palette);
+    font_set_color(palette_find_nearest(60, 60, 60, g_cur_palette), g_font_3, 0);
+    tint_screen_rect(5, 30, 140, 200, 10, 10, 50, 66, g_cur_palette, g_x_visible_page_offs);
+    font_print(75, 25, g_lang_strings[5], g_font_3, 1, g_x_visible_page_offs);
+    build_tint_remap(g_palette_partii, remap, 30, 10, 30, 75);
+    for (i = 0; i < NUM_OPTIONS; i++)
+        if ((&g_settings.sound_volume)[(int)i].type != 0)
+            remap_screen_rect(80, i * 10 + 40, 130, i * 10 + 48, remap, g_x_visible_page_offs);
+    x_get_pbm(0, 0, 320, 200, g_track_height_map, g_x_visible_page_offs);
+    color_bar = palette_find_nearest(50, 45, 20, g_cur_palette);
+    sel = 0;
+    redraw = REDRAW_ALL;
+    done = 0;
+
+    while (!done) {
+        if (redraw != REDRAW_NONE) {
+            for (i = 0; i < NUM_MENU_OPTIONS; i++) {
+                if (redraw < 0 || i == redraw || i == redraw - 1) {
+                    width = (char)font_text_width(s_option_names[(int)i], g_font_main, 0);
+                    x_put_pbm_region(0, 0, 2, i * 10 + 38, 77, 11, g_track_height_map,
+                                     g_x_visible_page_offs);
+                    if (i == sel)
+                        draw_bevel_panel(76 - width - 5, i * 10 + 38, width + 9, 9, 50, 10, 10,
+                                         g_x_visible_page_offs);
+                    font_set_color(color_on, g_font_main, 0);
+                    if (g_settings.game_mode.value < GAME_MODE_CUSTOM && i < NUM_OPTIONS &&
+                        ((&g_settings.sound_volume)[(int)i].type & OPT_TYPE_GREYED))
+                        font_set_color(color_off, g_font_main, 0);
+                    font_print(77, i * 10 + 40, s_option_names[(int)i], g_font_main, 2,
+                               g_x_visible_page_offs);
+                }
+                font_set_color(color_on, g_font_main, 0);
+                if (i >= NUM_OPTIONS)
+                    continue;
+                opt = &(&g_settings.sound_volume)[(int)i];
+                y = i * 10 + 40;
+                bar = (int)((long)opt->value * 50 / opt->max) + 80;
+                if (i == OPT_GAME_MODE) {
+                    x_put_pbm_region(0, 0, 80, y, 70, 10, g_track_height_map, g_x_visible_page_offs);
+                    font_print(82, y, s_game_mode_names[opt->value], g_font_main, 0,
+                               g_x_visible_page_offs);
+                } else {
+                    x_put_pbm_region(0, 0, bar, y, 140 - bar, 10, g_track_height_map,
+                                     g_x_visible_page_offs);
+                    x_rect_fill_clipped(80, y, bar, y + 8, color_bar, g_x_visible_page_offs);
+                    memcpy(on_off, "OFF\0ON\0", 8);
+                    if (opt->max == 1 || (opt->value == 0 && (opt->type & OPT_TYPE_OFF_AT_0)))
+                        font_print(107, y + 1, on_off[opt->value], g_font_main, 1,
+                                   g_x_visible_page_offs);
+                    else
+                        font_print_int(107, y + 1, opt->value, g_font_main, 1, g_x_visible_page_offs);
+                }
+            }
+            redraw = REDRAW_NONE;
+        }
+
+        key = kbd_get_key(2);
+        switch (key) {
+        case KEY_F1:
+            help_show("options");
+            break;
+        case KEY_ESC:
+        case KEY_F10:
+            done = 1;
+            break;
+        case KEY_UP:
+            if (sel > 0) {
+                redraw = sel;
+                sel--;
+            }
+            break;
+        case KEY_DOWN:
+            if (sel < NUM_MENU_OPTIONS - 1) {
+                sel++;
+                redraw = sel;
+            }
+            break;
+        case KEY_ENTER:
+        case KEY_CTRL:
+        case KEY_SPACE:
+        case KEY_HOME:
+        case KEY_PGUP:
+        case KEY_LEFT:
+        case KEY_RIGHT:
+        case KEY_END:
+        case KEY_PGDN:
+            g_065f = 1;
+            redraw = REDRAW_VALUES;
+            if (sel == OPT_GAME_MODE)
+                redraw = REDRAW_ALL;    /* greying of the custom options changes */
+            delta = 0;
+            if (key == KEY_RIGHT)
+                delta = (char)(&g_settings.sound_volume)[(int)sel].step;
+            if (key == KEY_LEFT)
+                delta = (char)-(char)(&g_settings.sound_volume)[(int)sel].step;
+            if (sel == OPT_CLEAR_TOP10 && delta == 0)
+                clear_all_top10s();
+            if (sel == OPT_EXIT) {
+                if (delta == 0)
+                    done = 1;
+                break;
+            }
+            if (sel == OPT_CONTROLLERS && delta == 0) {
+                keys_config_dialog(100, 80);
+                break;
+            }
+            /* the original also "adjusted" the non-existent options 13/14 here, writing into
+             * the option name table that follows g_settings (see notes) */
+            if (sel >= NUM_OPTIONS)
+                break;
+            opt = &(&g_settings.sound_volume)[(int)sel];
+            opt->value += delta;
+            if (opt->value > opt->max)
+                opt->value = opt->max;
+            if (opt->value < OPTION_MIN(opt))
+                opt->value = OPTION_MIN(opt);
+            if (delta == 0)             /* ENTER toggles between min and max */
+                opt->value = (opt->value == OPTION_MIN(opt)) ? opt->max : OPTION_MIN(opt);
+            if (key == KEY_PGUP || key == KEY_HOME)
+                opt->value = OPTION_MIN(opt);
+            if (key == KEY_PGDN || key == KEY_END)
+                opt->value = opt->max;
+            break;
+        }
+    }
+    palette_fade(100, 0, 1, g_cur_palette);
+    snd_set_master_volume((byte)g_settings.sound_volume.value);
+    return 0;
+}

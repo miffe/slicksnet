@@ -25,7 +25,9 @@ void profiles_init_defaults(void); /* 1fcc:2f0d */
 void load_profiles(void); /* 1fcc:393c */
 void setup_race_players(char no_computer, signed char car_mode); /* 1fcc:3ac0 */
 /* not in the Ghidra function list (found in unanalysed code): */
-char profile_edit_dialog(int profile, int x, int y); /* 1fcc:0e12 */
+void slot_assign_profile(char slot, int profile); /* 1fcc:0db7 */
+char profile_edit_dialog(int profile, char is_new); /* 1fcc:0e12 */
+int select_profile_dialog(int sel, int x, int y); /* 1fcc:1399 */
 char players_menu(void); /* 1fcc:14ed */
 
 #endif

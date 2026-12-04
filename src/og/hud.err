@@ -1,0 +1,13 @@
+hud.c(55): Error! E1011: Symbol 'g_part_icons' has not been declared
+hud.c(55): Error! E1045: Subscript on non-array
+hud.c(55): Warning! W102: Parameter 4: Type mismatch (warning)
+hud.c(55): Note! I2003: source conversion type is 'unsigned int'
+hud.c(55): Note! I2004: target conversion type is 'unsigned char const *'
+hud.c(55): Note! I2002: 'x_put_masked_pbm' defined in: xlib.h(97)
+hud.c(55): Error! E1151: Parameter count does not agree with previous definition
+hud.c(56): Error! E1045: Subscript on non-array
+hud.c(56): Warning! W102: Parameter 4: Type mismatch (warning)
+hud.c(56): Note! I2003: source conversion type is 'unsigned int'
+hud.c(56): Note! I2004: target conversion type is 'unsigned char const *'
+hud.c(56): Note! I2002: 'x_put_masked_pbm' defined in: xlib.h(97)
+hud.c(56): Error! E1151: Parameter count does not agree with previous definition

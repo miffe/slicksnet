@@ -4,6 +4,8 @@
  */
 #include "slicks.h"
 
+#pragma disable_message(400)   /* char subscripts: plain char is signed (-j) as in the original */
+
 #define HUD_X(p)        ((p) * 0x3c)    /* HUD panel x offset per player */
 #define HUD_BAR_LEN     20              /* bar length in pixels */
 

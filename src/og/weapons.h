@@ -17,18 +17,18 @@
 /* Read-only weapon property tables (original DS offsets; they lie inside globals.tsv ranges of
    other modules but are only used by race/ai/weapons). Indexed by weapon slot. */
 extern const int         g_weapon_reload[NUM_WEAPONS];     /* DS:0097 frames between shots */
-extern const signed char g_weapon_kind[NUM_WEAPONS];       /* DS:00a7 projectile kind (0 bullet, 1 mine, 2 missile/flame/bomb) */
-extern const int         g_weapon_blast_force[NUM_WEAPONS];/* DS:00af explosion push force */
-extern const signed char g_weapon_damage[NUM_WEAPONS];     /* DS:00bf damage on impact */
+extern const signed char g_weapon_sprite_off[NUM_WEAPONS]; /* DS:00a7 sprite centre offset of the projectile */
+extern const int         g_weapon_damage[NUM_WEAPONS];     /* DS:00af damage_player amount on a hit */
+extern const signed char g_weapon_push[NUM_WEAPONS];       /* DS:00bf push factor on a hit (velocity * push / mass) */
 extern const signed char g_weapon_shots[NUM_WEAPONS];      /* DS:00cf projectiles per shot */
 extern const signed char g_weapon_spread[NUM_WEAPONS];     /* DS:00d7 random velocity spread */
 extern const int         g_weapon_lifetime[NUM_WEAPONS];   /* DS:00df projectile lifetime (frames) */
 extern const signed char g_weapon_ai_range[NUM_WEAPONS];   /* DS:00ef AI line-of-fire range (<0 = fires backwards) */
 extern const signed char g_weapon_speed[NUM_WEAPONS];      /* DS:00f7 projectile speed (<0 = backwards) */
-extern const signed char g_weapon_hit_mode[NUM_WEAPONS];   /* DS:00ff 0 hits cars, 1 explodes, 2 flame */
+extern const signed char g_weapon_hit_mode[NUM_WEAPONS];   /* DS:00ff impact effect: 0 dust spark, 1 explosion, 2 bright spark */
 extern const signed char g_weapon_muzzle[NUM_WEAPONS];     /* DS:0107 muzzle flash speed (0 = none) */
 extern const signed char g_weapon_sample[NUM_WEAPONS];     /* DS:011f index into the sample table (DS:44e6) */
-extern const signed char g_weapon_127[NUM_WEAPONS];        /* DS:0127 (all 16) */
+extern const signed char g_weapon_hit_sample[NUM_WEAPONS]; /* DS:0127 sample index played when a car is hit */
 
 /* functions (original address) */
 long apply_sign(long value); /* 1413:27d6 (long absolute value) */

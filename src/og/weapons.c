@@ -4,6 +4,8 @@
  */
 #include "slicks.h"
 
+#pragma disable_message(400)   /* char subscripts: plain char is signed (-j) as in the original */
+
 #define DAMAGE_MAX          999     /* cap of PlayerState.damage[] */
 #define BLAST_RADIUS        50      /* explosion_blast: Manhattan distance in pixels */
 #define WALL_BOUNCE_NUM     10      /* velocity * 10/16 after a wall hit */
@@ -13,9 +15,9 @@
 /* ---- weapon property tables (read-only data from the original data segment) ---------- */
 /*                                          MG   SHOT RIFLE MINE BACK MISS FLAME BOMB */
 const int         g_weapon_reload[NUM_WEAPONS]      = { 10,  70,  90, 175,  40, 190,   5, 180 };
-const signed char g_weapon_kind[NUM_WEAPONS]        = {  0,   0,   0,   1,   0,   2,   2,   2 };
-const int         g_weapon_blast_force[NUM_WEAPONS] = { 25,  15,  17, 211,  30, 100,  12, 120 };
-const signed char g_weapon_damage[NUM_WEAPONS]      = { 15,  17,  20,  30,  16,  25,   5,  45 };
+const signed char g_weapon_sprite_off[NUM_WEAPONS]        = {  0,   0,   0,   1,   0,   2,   2,   2 };
+const int         g_weapon_damage[NUM_WEAPONS] = { 25,  15,  17, 211,  30, 100,  12, 120 };
+const signed char g_weapon_push[NUM_WEAPONS]      = { 15,  17,  20,  30,  16,  25,   5,  45 };
 const signed char g_weapon_shots[NUM_WEAPONS]       = {  1,   3,   1,   1,   1,   1,   1,   1 };
 const signed char g_weapon_spread[NUM_WEAPONS]      = {  4,  10,   1,   0,   8,   0,   3,   0 };
 const int         g_weapon_lifetime[NUM_WEAPONS]    = { 50,  43,  85,  90,  45, 900,  40, 200 };
@@ -24,7 +26,7 @@ const signed char g_weapon_speed[NUM_WEAPONS]       = { 25,  15,  45,   0, -20, 
 const signed char g_weapon_hit_mode[NUM_WEAPONS]    = {  0,   0,   0,   1,   0,   1,   2,   1 };
 const signed char g_weapon_muzzle[NUM_WEAPONS]      = {  1,   1,   1,   0,  -1,   0,   0,   0 };
 const signed char g_weapon_sample[NUM_WEAPONS]      = { 10,  11,  12,  13,  14,  15,  15,  13 };
-const signed char g_weapon_127[NUM_WEAPONS]         = { 16,  16,  16,  16,  16,  16,  16,  16 };
+const signed char g_weapon_hit_sample[NUM_WEAPONS]         = { 16,  16,  16,  16,  16,  16,  16,  16 };
 
 /* 1413:27d6 - absolute value of a long (the original took the long as two words) */
 long apply_sign(long value)
@@ -149,11 +151,11 @@ void spawn_explosion_sprites(int x, int y, char count)
 
     for (i = 0; i < count; i++) {
         if (i == 0) {
-            id = sprite_create_anim((void **)g_explosion_frames, 4);
+            id = sprite_create_anim((void **)g_sprites_2866, 4);
             lifetime = 30;
             vx = vy = 0;
         } else {
-            id = sprite_create_anim((void **)g_smoke_frames, 3);
+            id = sprite_create_anim((void **)g_sprites_285a, 3);
             lifetime = 45;
             vx = (char)(rnd(30) - 15);
             vy = (char)(rnd(30) - 15);

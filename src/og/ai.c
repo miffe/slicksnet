@@ -4,6 +4,8 @@
  */
 #include "slicks.h"
 
+#pragma disable_message(400)   /* char subscripts: plain char is signed (-j) as in the original */
+
 /* Track tables owned by the track module that still have placeholder scalar types in track.h;
    accessed through these casts so it works whether they are declared as scalars or arrays. */
 #define ROUTE_COUNT        (*(int *)&g_4e09)          /* DS:4e09 number of AI waypoints */

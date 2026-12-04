@@ -19,9 +19,7 @@ extern int g_demo_saved_slots[4]; /* DS:6461 (was g_6461/g_6463) */
 #define g_63f5 g_demo_saved_track
 #define g_6461 g_demo_saved_slots[0]
 
-/* Sample handle table DS:44e6 (byte[30], filled by load_samples 1413:06e0, owned by loadgfx).
- * REQUEST loadgfx: define it as `char g_sample_ids[30]`. Entry 0x1a (DS:4500) = menu click. */
-extern char g_sample_ids[30];
+/* menu click = entry 0x1a (DS:4500) of loadgfx's sample table g_44e6[] */
 #define SAMPLE_MENU_CLICK 0x1a
 
 /* functions (original address) */

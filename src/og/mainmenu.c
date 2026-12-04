@@ -50,7 +50,7 @@ int g_demo_saved_slots[4];          /* DS:6461 (was g_6461/g_6463) slot profiles
 /* 1413:0372 (not in the function list; all callers are in segment 1fcc) - menu click sound */
 void play_menu_click(void)
 {
-    snd_play_sample(g_sample_ids[SAMPLE_MENU_CLICK], 0, 1);
+    snd_play_sample(g_44e6[SAMPLE_MENU_CLICK], 0, 1);
 }
 
 /* 1fcc:2291 - draw the main menu background (from XMS) on both pages and start the music */
@@ -204,14 +204,14 @@ int mainmenu_loop(void)
         case KEY_LEFT:
             if (selected == ITEM_TRACKS && g_settings.playlist_count > 1)
                 g_settings.playlist_count--;
-            if (selected == 3 && g_settings.game_mode.value > 0)
+            if (selected == ITEM_OPTIONS && g_settings.game_mode.value > 0)
                 g_settings.game_mode.value--;
             g_1797 = 2;
             break;
         case KEY_RIGHT:
             if (selected == ITEM_TRACKS && g_settings.playlist_count < g_track_count)
                 g_settings.playlist_count++;
-            if (selected == 3 && g_settings.game_mode.value < 4)
+            if (selected == ITEM_OPTIONS && g_settings.game_mode.value < 4)
                 g_settings.game_mode.value++;
             g_1797 = 2;
             break;
