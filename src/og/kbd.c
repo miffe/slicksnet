@@ -55,9 +55,9 @@ static void __interrupt __far kbd_isr(void)
             g_key_state[index] &= ~bit;
         g_kbd_event_count++;
         g_kbd_prev_scancode = raw;
-        /* far hook pointer DS:223e (offset g_223e, segment g_2240), set by main */
-        if ((g_223e | g_2240) != 0)
-            ((void (__far *)(void))MK_FP(g_2240, g_223e))();
+        /* hook DS:223e, set by main to keyboard_to_controls */
+        if (g_controls_callback != NULL)
+            g_controls_callback();
     }
     if (g_22a1 == 0) {
         uchar ctrl = inp(KBD_CTRL_PORT) | 0x80;    /* acknowledge the keyboard */

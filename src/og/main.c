@@ -11,7 +11,7 @@
 uchar g_video_mode;                     /* DS:0094 mode argument for gfx_reset_mode (always 0) */
 uchar g_show_xms_usage;                 /* DS:05c5 print used XMS at exit (never set) */
 uchar g_1df2;                           /* DS:1df2 set to 1 at startup, checked by take_screenshot */
-void (*g_controls_callback)(void);      /* DS:223e/2240 set to keyboard_to_controls, never called */
+void (*g_controls_callback)(void);      /* DS:223e/2240 set to keyboard_to_controls; the INT 9 handler calls it */
 uchar g_2287;                           /* DS:2287 set to 2 at startup, otherwise unused */
 uint *g_text_screen = (uint *)0xB8000000L; /* DS:22a8 colour text-mode screen B800:0000 */
 uint g_country_code;                    /* DS:22be DOS country code (init_country_info); 358 = Finland */

@@ -6,7 +6,7 @@
 extern uchar g_video_mode; /* DS:0094 mode argument for gfx_reset_mode (was g_0094) */
 extern uchar g_show_xms_usage; /* DS:05c5 print used XMS at exit, never set (was g_05c5) */
 extern uchar g_1df2; /* DS:1df2 set to 1 at startup, checked by take_screenshot */
-extern void (*g_controls_callback)(void); /* DS:223e/2240 = keyboard_to_controls, never called (was g_223e/g_2240) */
+extern void (*g_controls_callback)(void); /* DS:223e/2240 = keyboard_to_controls, called by the INT 9 handler (kbd.c) on every key event (was g_223e/g_2240) */
 extern uchar g_2287; /* DS:2287 set to 2 at startup, otherwise unused */
 extern uint *g_text_screen; /* DS:22a8 B800:0000 colour text screen (was g_22a8) */
 extern uint g_country_code; /* DS:22be DOS country code (init_country_info); 358 = Finland (was g_22be) */

@@ -85,8 +85,7 @@ FontHeader *font_load(const char *filename, byte flags)
     }
 
     /* remembered as the "last loaded font" (used for message popups by savegame) */
-    g_646a = FP_OFF(font);
-    g_646c = FP_SEG(font);
+    g_last_font = font;
     g_res_saved_pos = ftell(fp);
     fclose(fp);
     return (FontHeader *)font;

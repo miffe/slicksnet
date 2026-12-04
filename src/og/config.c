@@ -303,8 +303,8 @@ void parse_command_line(int argc, char **argv)
                 g_05c4 = 1;
                 break;
             case 'd':
-                g_05c5 = 1;
-                g_0094 = (uchar)parse_int(argv[i] + 2);
+                g_show_xms_usage = 1;
+                g_video_mode = (uchar)parse_int(argv[i] + 2);
                 break;
             case 'b':
                 g_1df2 = 1;

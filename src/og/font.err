@@ -1,2 +1,3 @@
-font.c(88): Error! E1011: Symbol 'g_646a' has not been declared
-font.c(89): Error! E1011: Symbol 'g_646c' has not been declared
+font.c(88): Warning! W113: Pointer type mismatch
+font.c(88): Note! I2003: source conversion type is 'unsigned char *'
+font.c(88): Note! I2004: target conversion type is 'struct FontHeader *'

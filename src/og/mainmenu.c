@@ -65,8 +65,8 @@ void mainmenu_init(void)
 /* 1fcc:22e6 - draw the main menu with item `selected` highlighted, then flip pages */
 void mainmenu_draw(char selected)
 {
-    char i;
-    char n;
+    int i;
+    int n;
     byte normal_color;
     char pulse;
     Image16 *icon;
@@ -134,10 +134,10 @@ void mainmenu_draw(char selected)
 /* 1fcc:263c - count the car types (load_player_car until it fails) and load their pictures */
 void load_car_images(void)
 {
-    char car;
+    int car;
 
     for (car = 0; car < MAX_CARS; car++) {
-        if ((char)load_player_car(0, car) != 0)
+        if ((char)load_player_car(0, (char)car) != 0)
             break;
         g_car_count = car + 1;
     }
@@ -289,7 +289,7 @@ int mainmenu_loop(void)
         if (key != 0)
             idle_start = get_time_ms();
         if (result > 0) {
-            if (g_num_players <= 0) {
+            if ((char)g_num_players <= 0) {
                 result = 0;
             } else if (g_settings.playlist_count <= 0) {
                 g_playlist[0] = rnd(g_track_count);
@@ -317,8 +317,8 @@ void show_race_results(int *points)
     int tmp;
     char place;
     char old_shadow;
-    char row;
-    char c;
+    int row;
+    int c;
     char rgb[3];
     byte color;
 
@@ -354,25 +354,25 @@ void show_race_results(int *points)
         /* bar fading from the player's first to second colour (at 70 %) */
         for (row = 0; row < 8; row++) {
             for (j = 0; j < 3; j++)
-                rgb[j] = (char)((g_player_colors[order[i]][3 + j] * row +
-                                 g_player_colors[order[i]][j] * (7 - row)) / 10);
+                rgb[j] = (char)((g_player_colors[(int)order[i]][3 + j] * row +
+                                 g_player_colors[(int)order[i]][j] * (7 - row)) / 10);
             color = palette_find_nearest(rgb[0], rgb[1], rgb[2], g_palette_6291);
             x_rect_fill_clipped(85, i * 10 + row + 91, 235, i * 10 + row + 92, color,
                                 g_x_visible_page_offs);
         }
-        c = (char)(60 - i * 2);
-        font_set_color(palette_find_nearest(c, c, c, g_palette_6291), g_font_main, 0);
+        c = 60 - i * 2;
+        font_set_color(palette_find_nearest((char)c, (char)c, (char)c, g_palette_6291), g_font_main, 0);
         if (i == 0 || pts[i] != pts[i - 1]) {
             place = (char)(i + 1);
             font_print_int(86, i * 10 + 92, place, g_font_main, 4, g_x_visible_page_offs);
         }
-        font_print(98, i * 10 + 92, g_profile_names[g_slot_profile[order[i]]], g_font_main, 4,
+        font_print(98, i * 10 + 92, g_profile_names[g_slot_profile[(int)order[i]]], g_font_main, 4,
                    g_x_visible_page_offs);
         font_print_int(233, i * 10 + 92, pts[i], g_font_main, 6, g_x_visible_page_offs);
         if (pts[i] > 0) {
-            g_profile_stats[g_slot_profile[order[i]]].matches_played++;
+            g_profile_stats[g_slot_profile[(int)order[i]]].matches_played++;
             if (place == 1)
-                g_profile_stats[g_slot_profile[order[i]]].match_wins++;
+                g_profile_stats[g_slot_profile[(int)order[i]]].match_wins++;
         }
     }
     g_font_shadow_dy = 0;

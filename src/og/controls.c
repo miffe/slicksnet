@@ -102,6 +102,8 @@ void read_player_joystick(signed char player, signed char dt)
     }
 }
 
+/* Called from the INT 9 handler (possibly while DOS runs on its own stack): no stack checks. */
+#pragma off (check_stack)
 /* 1413:0ef8 - keyboard hook: map the last scancode (bit 7 = release) through the key bindings
    of the human players; a bound control becomes 0x80 while pressed, 0 when released */
 void keyboard_to_controls(void)
@@ -117,3 +119,4 @@ void keyboard_to_controls(void)
         }
     }
 }
+#pragma on (check_stack)
