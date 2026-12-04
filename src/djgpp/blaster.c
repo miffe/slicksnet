@@ -7,19 +7,20 @@
 #define BIOS_DATE_SEG   0xf000
 #define BIOS_DATE_OFF   0xfff5  /* "MM/DD/YY" */
 
-/* 2703:000d  hash the three digit pairs of the BIOS date: sum of (pair value << 4*i) */
-int bios_date_checksum(void)
+/* 2703:000d  hash the three digit pairs of the BIOS date: sum of (pair value << 4*i),
+ * computed in 16 bits like the original */
+i16 bios_date_checksum(void)
 {
-    const char __far *date = MK_FP(BIOS_DATE_SEG, BIOS_DATE_OFF);
-    int sum = 0;
+    const char *date = REAL_PTR(BIOS_DATE_SEG, BIOS_DATE_OFF);
+    i16 sum = 0;
     char i;
-    int idx;
-    int pair;
+    i16 idx;
+    i16 pair;
 
     for (i = 0; i < 3; i++) {
         idx = i * 3;
-        pair = (date[idx] - '0') * 10 + date[idx + 1] - '0';
-        sum += pair << (byte)(i << 2);
+        pair = (i16)((date[idx] - '0') * 10 + date[idx + 1] - '0');
+        sum = (i16)(sum + (i16)(pair << (byte)(i << 2)));
     }
     return sum;
 }

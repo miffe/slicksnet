@@ -4,7 +4,7 @@
  */
 #include "slicks.h"
 
-int g_music_sample;         /* DS:2084 sample handle of the looping music track (0 = none) */
+i16 g_music_sample;         /* DS:2084 sample handle of the looping music track (0 = none) */
 char g_music_channel;       /* DS:69ec channel it plays on */
 
 /* 2aee:0003  stop and free the current music sample */
@@ -24,7 +24,7 @@ char music_load_play(char *filename, uchar volume)
     if (g_music_sample <= 0) {
         show_busy_icon(1);
         music_stop();
-        g_snd_load_volume = (byte)((int)volume * 5 / 2);
+        g_snd_load_volume = (byte)((i16)volume * 5 / 2);
         g_music_sample = snd_load_wav(filename, 0);
         g_music_channel = snd_play_sample(g_music_sample, SND_PLAY_LOOP, 1);
         show_busy_icon(0);

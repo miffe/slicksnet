@@ -17,7 +17,7 @@
  *            80  2a80:00fa  timer restore           (timer.c registers it itself on change)
  *            65  2e9f:0003  restore_bios_state      (here)
  *
- * Watcom has no #pragma startup/exit, so main() calls game_startup() first.
+ * C has no #pragma startup/exit, so main() calls game_startup() first.
  */
 #include "slicks.h"
 
@@ -29,16 +29,15 @@ static byte default_mouse_cursor[8] = { 1, 1, 0xFF, 0, 0, 0, 0, 0 };
 void init_country_info(void)
 {
     uchar info[0x34];
-    union REGS r;
-    struct SREGS s;
+    __dpmi_regs r;
 
-    segread(&s);
+    memset(&r, 0, sizeof(r));
     r.x.ax = 0x3800;
-    s.ds = FP_SEG((void __far *)info);
-    r.x.dx = FP_OFF((void __far *)info);
-    intdosx(&r, &r, &s);
-    if (r.x.cflag)          /* the original tested ZF after INT 21h; failure leaves defaults */
+    r.x.ds = dosx_tb_seg();         /* country info buffer in the transfer buffer */
+    r.x.dx = dosx_tb_off();
+    if (dosx_int(0x21, &r))         /* the original tested ZF after INT 21h; failure leaves defaults */
         return;
+    dosx_tb_get(info, sizeof(info));
     g_22bd = info[0x00];    /* date format: 0 = USA (m-d-y), 1 = Europe (d-m-y), 2 = Japan */
     g_22bc = info[0x0B];    /* date separator */
     g_22be = r.x.bx;        /* country code (358 = Finland enables the Finnish order info) */
@@ -50,7 +49,7 @@ void init_country_info(void)
  * mode (g_x_text_video_mode, text mode 3) if the current mode differs. */
 void restore_bios_state(void)
 {
-    uchar __far *kbflags = (uchar __far *)MK_FP(0x40, 0x17);
+    uchar *kbflags = (uchar *)BIOS_PTR(0x17);
     union REGS r;
 
     *kbflags &= 0xF0;
@@ -69,10 +68,9 @@ static void xms_image_store_exit(void)
         xms_free(g_xms_store_handle);
 }
 
-/* atexit() calls its handlers with the Watcom register convention; wrap the cdecl routines. */
-static void __watcall exit_snd_shutdown(void) { snd_shutdown(); }
-static void __watcall exit_xms_image_store(void) { xms_image_store_exit(); }
-static void __watcall exit_restore_bios_state(void) { restore_bios_state(); }
+static void exit_snd_shutdown(void) { snd_shutdown(); }
+static void exit_xms_image_store(void) { xms_image_store_exit(); }
+static void exit_restore_bios_state(void) { restore_bios_state(); }
 
 void game_startup(void)
 {
