@@ -39,6 +39,7 @@
 #include "sound.h"
 #include "sprite.h"
 #include "spriteio.h"
+#include "startup.h"
 #include "syslib.h"
 #include "timer.h"
 #include "top10.h"

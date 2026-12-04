@@ -1,0 +1,3 @@
+tracklist.c(350): Warning! W131: No prototype found for function 'play_menu_click'
+tracklist.c(607): Warning! W400: Array subscript is of type plain char
+tracklist.c(611): Warning! W400: Array subscript is of type plain char

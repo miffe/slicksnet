@@ -12,11 +12,26 @@
 #include <conio.h>
 #include <malloc.h>
 
-/* ---- far heap (large model: malloc is already far) ---------------------- */
-#define farmalloc(n)        _fmalloc((size_t)(n))
-#define farfree(p)          _ffree(p)
-#define farrealloc(p, n)    _frealloc((p), (size_t)(n))
-unsigned long farcoreleft(void);            /* free conventional memory in bytes */
+/* ---- heap: Borland large-model semantics --------------------------------
+ * Borland's malloc/farmalloc returned normalized, paragraph-aligned far pointers
+ * (tiny offset) and farmalloc could allocate more than 64K. Game code relies on
+ * both (pointer arithmetic within a block, DMA address math, big buffers), while
+ * Watcom's _fmalloc takes a 16-bit size and returns arbitrary offsets.
+ * So all game allocations come straight from DOS memory (offset 0).
+ * The Watcom C library itself keeps using its own heap internally. */
+void *bc_farmalloc(unsigned long size);
+void  bc_farfree(void *block);
+void *bc_farrealloc(void *block, unsigned long size);
+unsigned long farcoreleft(void);            /* largest free DOS block in bytes */
+#define farmalloc(n)        bc_farmalloc((unsigned long)(n))
+#define farfree(p)          bc_farfree(p)
+#define farrealloc(p, n)    bc_farrealloc((p), (unsigned long)(n))
+#undef  malloc
+#undef  free
+#undef  realloc
+#define malloc(n)           bc_farmalloc((unsigned long)(unsigned)(n))
+#define free(p)             bc_farfree(p)
+#define realloc(p, n)       bc_farrealloc((p), (unsigned long)(unsigned)(n))
 #define setmem(p, n, c)     memset((p), (c), (n))
 
 /* ---- port I/O (Borland dos.h names) -------------------------------------- */

@@ -27,7 +27,7 @@ static uchar g_kbd_prev_scancode;                   /* DS:2249 previous raw byte
 static volatile uint g_kbd_event_count;             /* DS:2242 scancodes received (unused) */
 static uchar __far g_key_state[16];                 /* 3107:0000 key-down bits, 1 per scancode */
 
-static void kbd_remove_handler(void);
+static void __watcall kbd_remove_handler(void);
 
 #pragma off (check_stack)
 /* 2e14:0103 - INT 9 handler. */
@@ -55,8 +55,9 @@ static void __interrupt __far kbd_isr(void)
             g_key_state[index] &= ~bit;
         g_kbd_event_count++;
         g_kbd_prev_scancode = raw;
-        if (g_kbd_hook != NULL)
-            g_kbd_hook();
+        /* far hook pointer DS:223e (offset g_223e, segment g_2240), set by main */
+        if ((g_223e | g_2240) != 0)
+            ((void (__far *)(void))MK_FP(g_2240, g_223e))();
     }
     if (g_22a1 == 0) {
         uchar ctrl = inp(KBD_CTRL_PORT) | 0x80;    /* acknowledge the keyboard */
@@ -94,8 +95,8 @@ char kbd_get_key(uchar repeat_ticks)
 
 /* 2e14:0086 - wait for a key press and return its scancode (consumed: last scancode is set
  * back to none). First waits until no key is held. timeout in ms (0 = forever); returns 0
- * on timeout. Without the INT 9 handler: BIOS INT 16h, returns scancode*256... byte-swapped
- * BIOS key (ASCII in the high byte, scancode in the low byte). */
+ * on timeout. Without the INT 9 handler: BIOS INT 16h, returning the byte-swapped BIOS key
+ * (scancode in the low byte, ASCII in the high byte). */
 int kbd_wait_key(int timeout)
 {
     ulong start;
@@ -125,7 +126,7 @@ int kbd_wait_key(int timeout)
 
 /* 2e14:01e3 - exit routine (#pragma exit, priority 100, in the original): restore INT 9
  * and clear the BIOS shift/ctrl/alt/caps state. */
-static void kbd_remove_handler(void)
+static void __watcall kbd_remove_handler(void)
 {
     uchar __far *shift_flags = BIOS_SHIFT_FLAGS;
 

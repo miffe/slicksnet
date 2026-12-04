@@ -4,13 +4,13 @@
 
 /* globals owned by track.c (DS offset in original) */
 extern PlayerState g_player_state[4]; /* DS:2896 */
-extern uint g_2b18; /* DS:2b18 */
-extern uint g_2be0; /* DS:2be0 */
-extern uchar g_2d0c; /* DS:2d0c */
-extern uchar g_2ea3; /* DS:2ea3 */
-extern uchar g_2ea4; /* DS:2ea4 */
-extern uchar g_2ec2; /* DS:2ec2 */
-extern uint g_2ee0; /* DS:2ee0 */
+extern int g_2b18[100]; /* DS:2b18 per special block, cleared on load */
+extern int g_2be0[100]; /* DS:2be0 per special block, cleared on load */
+extern uchar g_2d0c[100]; /* DS:2d0c per special block: 1 = active */
+extern uchar g_2ea3; /* DS:2ea3 number of damage/fuel objects (max 10) */
+extern uchar g_2ea4[30]; /* DS:2ea4 line-of-sight pairs: waypoint index */
+extern uchar g_2ec2[30]; /* DS:2ec2 line-of-sight pairs: damage object index */
+extern int g_2ee0[10]; /* DS:2ee0 damage/fuel object x (y: g_2ef4 in ai.c) */
 extern byte *g_track_height_map; /* DS:4504 320x200 collision map (64000 bytes): height*8 + (surface&7); also used as image buffer in menus */
 extern byte *g_track_surface_hi_map; /* DS:4508 packed 2 bits/pixel (16000 bytes, 80 per row): surface bits 3-4 */
 extern char g_track_author[65]; /* DS:47a5 first header string of track file (uppercased), checksummed */
@@ -18,30 +18,30 @@ extern char g_track_registered[65]; /* DS:47e6 second header string of track fil
 extern byte g_player_layer[4]; /* DS:4d6b bridge level */
 extern int g_dat_object_xms_base; /* DS:4d8f XMS image slot of first SLICKS.DAT track object */
 extern int g_dat_object_count; /* DS:4d93 number of track object images (must be >= 0x32) */
-extern uint g_4e09; /* DS:4e09 */
-extern uint g_4e0b; /* DS:4e0b */
-extern uint g_5063; /* DS:5063 */
-extern uint g_52bb; /* DS:52bb */
-extern uint g_5513; /* DS:5513 */
-extern uint g_576b; /* DS:576b */
-extern uint g_59c3; /* DS:59c3 */
-extern uint g_5d49; /* DS:5d49 */
-extern uint g_5e11; /* DS:5e11 */
-extern uint g_5ed9; /* DS:5ed9 */
-extern uint g_5fa1; /* DS:5fa1 */
+extern int g_4e09; /* DS:4e09 number of AI waypoint rectangles */
+extern int g_4e0b[300]; /* DS:4e0b waypoint x1 */
+extern int g_5063[300]; /* DS:5063 waypoint y1 */
+extern int g_52bb[300]; /* DS:52bb waypoint x2 */
+extern int g_5513[300]; /* DS:5513 waypoint y2 */
+extern int g_576b[300]; /* DS:576b waypoint word 5 */
+extern int g_59c3[300]; /* DS:59c3 waypoint byte 6 */
+extern int g_5d49[100]; /* DS:5d49 checkpoint x1 (count g_5d47) */
+extern int g_5e11[100]; /* DS:5e11 checkpoint x2 */
+extern int g_5ed9[100]; /* DS:5ed9 checkpoint y1 */
+extern int g_5fa1[100]; /* DS:5fa1 checkpoint y2 */
 
 /* functions (original address) */
-void draw_track_object_preview(int x, int y, uint obj, char variant); /* 1413:077f */
+void draw_track_object_preview(int x, int y, uint obj, signed char variant); /* 1413:077f */
 void shuffle_start_positions(char reassign); /* 1413:07ed */
 bool draw_track_preview(char * name, int x, int y); /* 1413:08a2 */
 void draw_dither_rect(int x1, int y1, int x2, int y2, char color); /* 1413:0af0 */
 void smooth_track_edges(void); /* 1413:126e */
-byte track_map_get(int x, int y, char surface); /* 1413:1418 */
+byte track_map_get(int x, int y, char layer); /* 1413:1418 */
 void precompute_line_of_sight(void); /* 1413:1496 */
-void track_map_set(int x, int y, byte surface, char height); /* 1413:153a */
+void track_map_set(int x, int y, byte layer1, char layer0); /* 1413:153a */
 void track_stamp_object_mask(int x, int y, int obj, int variant, int flags); /* 1413:15b5 */
 int load_track(char * name); /* 1413:17d9 */
-uint is_track_solid(int x, int y, char player, char layer); /* 1413:27fe */
-char trace_line_collision(int x1, int y1, int x2, int y2, int * out_x, int * out_y, char scale, char check_player, char player, char layer); /* 1413:2d26 */
+bool is_track_solid(int x, int y, signed char player, char layer); /* 1413:27fe */
+signed char trace_line_collision(int x1, int y1, int x2, int y2, int * out_x, int * out_y, signed char scale, char check_player, signed char player, char layer); /* 1413:2d26 */
 
 #endif

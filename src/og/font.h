@@ -13,13 +13,13 @@ extern FontHeader *g_font_2; /* DS:0623 */
 extern FontHeader *g_font_3; /* DS:0627 */
 extern int g_font_tab_width; /* DS:1e40 tab stop width (10) */
 extern int g_font_shadow_color; /* DS:1e42 */
-extern signed char g_font_shadow_dx; /* DS:1e44 */
-extern signed char g_font_shadow_dy; /* DS:1e45 */
+extern char g_font_shadow_dx; /* DS:1e44 */
+extern char g_font_shadow_dy; /* DS:1e45 */
 extern int g_font_extra_spacing; /* DS:1e46 (low byte used, signed) */
 
 /* functions (original address) */
 FontHeader * font_load(const char * filename, byte flags); /* 2728:0009 */
-byte font_set_color(signed char color, FontHeader * font, signed char index); /* 2728:0210 (2728:0221 folded in) */
+byte font_set_color(char color, FontHeader * font, char index); /* 2728:0210 (2728:0221 folded in) */
 int font_find_glyph(byte ch, FontHeader * font); /* 2728:0254 */
 void font_draw_glyph(int x, int y, FontHeader * font, uint page_offs, int glyph); /* 2728:0293 */
 int font_draw_char(int x, int y, byte ch, FontHeader * font, char shadow, uint page_offs); /* 2728:039b */

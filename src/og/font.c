@@ -27,8 +27,8 @@ FontHeader *g_font_2;               /* DS:0623 */
 FontHeader *g_font_3;               /* DS:0627 */
 int  g_font_tab_width = 10;         /* DS:1e40 */
 int  g_font_shadow_color = 0;       /* DS:1e42 */
-signed char g_font_shadow_dx = 1;         /* DS:1e44 */
-signed char g_font_shadow_dy = 0;         /* DS:1e45 */
+char g_font_shadow_dx = 1;         /* DS:1e44 */
+char g_font_shadow_dy = 0;         /* DS:1e45 */
 int  g_font_extra_spacing = 1;      /* DS:1e46 (only the low byte is used, signed) */
 
 /* 2728:0009  Load a font file (via the resource archive) into a malloc'd block.
@@ -102,7 +102,7 @@ fail:
 /* 2728:0210  Set font palette entry 'index' to 'color'; index < 0 sets the shadow colour.
  * Returns the previous value (font palette byte / low byte of the shadow colour).
  * (2728:0221 font_set_color_body is just the middle of this function, not a real entry.) */
-byte font_set_color(signed char color, FontHeader *font, signed char index)
+byte font_set_color(char color, FontHeader *font, char index)
 {
     byte *entry = FONT_BYTES(font) + (int)index + FONT_PALETTE_OFS;
     byte old = *entry;      /* read before the range check, like the original */
@@ -110,7 +110,7 @@ byte font_set_color(signed char color, FontHeader *font, signed char index)
     if (index < 0) {
         old = (byte)g_font_shadow_color;
         g_font_shadow_color = (int)color;
-    } else if ((signed char)font->ncolors > index) {
+    } else if ((char)font->ncolors > index) {
         *entry = (byte)color;
     }
     return old;
@@ -173,7 +173,7 @@ int font_draw_char(int x, int y, byte ch, FontHeader *font, char shadow, uint pa
     if (shadow) {
         for (i = 0; i < FONT_SHADOW_COLORS; i++) {
             saved[i] = palette[i];
-            font_set_color((signed char)g_font_shadow_color, font, (signed char)i);
+            font_set_color((char)g_font_shadow_color, font, (char)i);
         }
         font_draw_glyph(x + g_font_shadow_dx, y + g_font_shadow_dy, font, page_offs, glyph);
         for (i = 0; i < FONT_SHADOW_COLORS; i++)
@@ -200,7 +200,7 @@ int font_text_width(const char *str, FontHeader *font, int x)
         glyph = font_find_glyph(c, font);
         if (glyph > 0) {
             width += (int)data[FONT_WIDTHS_OFS(font) + glyph] + (int)font->char_spacing
-                     + (signed char)g_font_extra_spacing - 1;
+                     + (char)g_font_extra_spacing - 1;
         } else if (c == FONT_CHAR_TAB1 || c == FONT_CHAR_TAB2) {
             width += g_font_tab_width - x % g_font_tab_width;
         } else {
@@ -228,7 +228,7 @@ int font_print(int x, int y, const char *str, FontHeader *font, byte flags, uint
 
     for (i = 0; str[i] != '\0' && i != FONT_MAX_CHARS; i++) {
         if (str[i] == '\r' || str[i] == '\n') {
-            y += (signed char)font->height + 1;
+            y += (char)font->height + 1;
             x = start_x;
         } else {
             font_draw_char(x, y, (byte)str[i], font, shadow, page_offs);

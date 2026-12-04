@@ -263,9 +263,9 @@ void put_image16(int x, int y, Image16 *img, uint page)
                 if (!(b0 & IMG16_TRANSPARENT)) {
                     b1 = pix[1];
                     color = palette_find_nearest(
-                        (signed char)((b0 & 0x1F) << 1),
-                        (signed char)(((b0 & 0x60) >> 1) + ((b1 & 0xE0) >> 4)),
-                        (signed char)((b1 & 0x1F) << 1),
+                        (char)((b0 & 0x1F) << 1),
+                        (char)(((b0 & 0x60) >> 1) + ((b1 & 0xE0) >> 4)),
+                        (char)((b1 & 0x1F) << 1),
                         g_cur_palette);
                     x_put_pix(x + sx, y + sy, color, page);
                 }
@@ -325,19 +325,19 @@ void draw_sprite_zmasked(int x, int y, byte *sprite, byte depth, byte *zbuf, cha
 
 /* 2cec:0003  Draw a shaded, rounded panel in colour (r,g,b) with horizontal lines:
  * lighter rim at the top, darker at the bottom. */
-void draw_bevel_panel(int x, int y, int w, int h, signed char r, signed char g,
-                      signed char b, uint page)
+void draw_bevel_panel(int x, int y, int w, int h, char r, char g,
+                      char b, uint page)
 {
     byte light, mid, dark, rim;
     int edge, inner, half_h;
     int i, ly;
-    signed char pass;
+    char pass;
 
-    light = palette_find_nearest((signed char)(r + 15), (signed char)(g + 15),
-                                 (signed char)(b + 15), g_cur_palette);
+    light = palette_find_nearest((char)(r + 15), (char)(g + 15),
+                                 (char)(b + 15), g_cur_palette);
     mid = palette_find_nearest(r, g, b, g_cur_palette);
-    dark = palette_find_nearest((signed char)(r - 20), (signed char)(g - 20),
-                                (signed char)(b - 20), g_cur_palette);
+    dark = palette_find_nearest((char)(r - 20), (char)(g - 20),
+                                (char)(b - 20), g_cur_palette);
 
     edge = w / 5;
     if (edge > 25)

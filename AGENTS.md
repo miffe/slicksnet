@@ -119,7 +119,7 @@ original and runs with the original data files. Not byte-identical.
 - `./run.sh` copies `og/` data + `build/SLICKS.EXE` into `build/run/` and starts DOSBox-X (`dosbox.conf`:
   486, XMS, SB16 A220 I7 D1). `--og` runs the original EXE instead; `--headless` runs without a window and prints
   the program's stdout (redirected to `OUT.TXT`).
-- Flags: `-ml` (large model), `-zp1` (byte packing), `-ecc` (cdecl default, like Borland, so asm interoperates;
+- Flags: `-ml` (large model), `-zp1` (byte packing), `-j` (signed char, like Borland), `-ecc` (cdecl default, like Borland, so asm interoperates;
   Watcom CRT headers pin their own convention, verified to link and run), `-2`, debug `-od -d2` by default.
 - Add every new module to `C_OBJS` / `ASM_OBJS` in `makefile`; asm is searched in `xlib/` then `.`.
 - Conventions agreed with the user:

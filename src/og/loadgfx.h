@@ -3,8 +3,8 @@
 #define LOADGFX_H
 
 /* globals owned by loadgfx.c (DS offset in original) */
-extern uchar g_013c; /* DS:013c */
-extern uchar g_013d; /* DS:013d */
+extern char g_special_block_ids[5]; /* DS:013c object ids of special (animated) blocks: O P Q R Y (was g_013c/g_013d) */
+extern char g_special_block_offset[5]; /* DS:0141 pixel offset of each special block sprite (also used by race) */
 extern Image16 *g_image16_tune_ind; /* DS:2826 /tune_ind 16-bit image */
 extern Image16 *g_image16_282a; /* DS:282a */
 extern Image16 *g_image16_282e; /* DS:282e */
@@ -17,8 +17,7 @@ extern Image16 *g_image16_4484; /* DS:4484 */
 extern Image16 *g_image16_4488; /* DS:4488 */
 extern Image16 *g_image16_448c; /* DS:448c drawn in top10 list for flag bit 2 */
 extern Image16 *g_image16_4490; /* DS:4490 best-time marker in intermission */
-extern uchar g_44e6; /* DS:44e6 */
-extern uint g_44e8; /* DS:44e8 */
+extern char g_44e6[30]; /* DS:44e6 sample handles of the 27 game sounds (g_44e8 = g_44e6[2]) */
 extern char g_car_marker_x[4][2][16]; /* DS:4548 sprite marker coords per player/marker/frame */
 extern char g_car_marker_y[4][2][16]; /* DS:45c8 */
 extern int g_car_sprite_offset[4]; /* DS:479d */
@@ -59,6 +58,23 @@ extern int g_dat_mask_xms_base; /* DS:4d91 XMS slot of first object mask */
 extern uint g_4d95; /* DS:4d95 */
 extern int g_dat_mask_count; /* DS:4d97 number of object masks */
 
+/* sprite/palette pointers loaded by load_game_graphics (no global in globals.tsv before) */
+extern byte *g_sprites_062b[3]; /* DS:062b */
+extern byte *g_sprite_0637; /* DS:0637 */
+extern byte *g_sprite_063b; /* DS:063b */
+extern byte *g_sprites_063f[3]; /* DS:063f */
+extern byte *g_sprite_2816; /* DS:2816 used by race_main_loop */
+extern byte *g_sprite_281a; /* DS:281a used by race_main_loop */
+extern byte *g_sprite_2822; /* DS:2822 used by race_main_loop */
+extern byte *g_sprite_2832; /* DS:2832 */
+extern byte *g_sprites_283a[8]; /* DS:283a used by race_main_loop */
+extern byte *g_sprites_285a[3]; /* DS:285a used by spawn_explosion_sprites */
+extern byte *g_sprites_2866[4]; /* DS:2866 used by spawn_explosion_sprites */
+extern byte *g_sprites_2876[3]; /* DS:2876 */
+extern byte *g_sprite_4494; /* DS:4494 */
+extern byte *g_sprites_63c0[13]; /* DS:63c0 per part icon (draw_player_hud_bars) */
+extern uchar *g_palette_6295; /* DS:6295 */
+
 /* functions (original address) */
 void build_player_color_gradients(void); /* 1413:02bf */
 void load_fonts(void); /* 1413:0384 */
@@ -66,10 +82,10 @@ void load_game_graphics(void); /* 1413:0427 */
 void load_samples(void); /* 1413:06e0 */
 void opl_silence_channels(void); /* 1413:0b3b */
 void load_slicks_dat(void); /* 1413:20f2 */
-void recolor_car_sprite(char player, byte * sprite); /* 1413:24ec */
-void find_car_sprite_markers(char player, char frame, char * sprite); /* 1413:2571 */
+void recolor_car_sprite(signed char player, byte * sprite); /* 1413:24ec */
+void find_car_sprite_markers(signed char player, signed char frame, byte * sprite); /* 1413:2571 */
 void build_car_shadow_sprite(int player); /* 1413:2679 */
 void sprite_transform_swapped(byte * dst, byte * src); /* 1413:27bb */
-int load_player_car(char player, char car_type); /* 1413:2f1e */
+int load_player_car(signed char player, char car_type); /* 1413:2f1e */
 
 #endif

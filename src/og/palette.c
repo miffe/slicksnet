@@ -171,9 +171,9 @@ void vga_get_palette_entry(uchar index, uchar *r, uchar *g, uchar *b)
 
 /* 2a1b:0040  Index (1..255, colour 0 is never chosen) of the palette entry with the
  * smallest sum of absolute RGB differences; 1 if none is closer than 300. */
-uchar palette_find_nearest(signed char r, signed char g, signed char b, uchar *palette)
+uchar palette_find_nearest(char r, char g, char b, uchar *palette)
 {
-    signed char target[3];
+    char target[3];
     uchar best = 1;
     int best_dist = 300;
     int dist, diff;
@@ -200,10 +200,10 @@ uchar palette_find_nearest(signed char r, signed char g, signed char b, uchar *p
 
 /* 2a27:0002  Build a 256-entry remap table that blends every palette colour with the tint
  * colour (r,g,b) by 'percent' and maps the result to the nearest palette colour. */
-void build_tint_remap(uchar *palette, uchar *remap, int r, int g, int b, signed char percent)
+void build_tint_remap(uchar *palette, uchar *remap, int r, int g, int b, char percent)
 {
     int tint[3];
-    signed char mixed[3];
+    char mixed[3];
     int weight, inv_weight;
     int ofs = 0;
     uchar color;
@@ -215,15 +215,15 @@ void build_tint_remap(uchar *palette, uchar *remap, int r, int g, int b, signed 
     memcpy(tint, s_tint_rgb, sizeof(tint));
 
     /* percent -> 0..128 weight, truncated to a signed byte like the original */
-    weight = (signed char)(((int)percent << 5) / 25);
+    weight = (char)(((int)percent << 5) / 25);
     inv_weight = 0x80 - weight;
 
     color = 0;
     do {
         for (c = 0; c < 3; c++) {
             /* palette bytes are read as signed chars (CBW) */
-            mixed[c] = (signed char)((tint[c] * weight
-                                      + (signed char)palette[ofs++] * inv_weight) >> 7);
+            mixed[c] = (char)((tint[c] * weight
+                                      + (char)palette[ofs++] * inv_weight) >> 7);
         }
         remap[color] = palette_find_nearest(mixed[0], mixed[1], mixed[2], palette);
         color++;
@@ -258,7 +258,7 @@ void remap_screen_rect(int x1, int y1, int x2, int y2, uchar *remap, uint page)
 /* 2a27:0172  Tint a screen rectangle towards (r,g,b) by 'percent'. b == TINT_GREY means
  * g = b = r. If palette is NULL the current DAC contents are used. */
 void tint_screen_rect(int x1, int y1, int x2, int y2, int r, int g, int b,
-                      signed char percent, uchar *palette, uint page)
+                      char percent, uchar *palette, uint page)
 {
     uchar dac[PAL_SIZE];
     uchar remap[PAL_COLORS];

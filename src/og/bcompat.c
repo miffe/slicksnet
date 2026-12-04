@@ -7,6 +7,56 @@
 unsigned char bc_textattr = 0x07;
 
 /* ---- memory --------------------------------------------------------------- */
+/* bcompat.h redirects malloc/free/realloc for game code; use the DOS calls here. */
+void *bc_farmalloc(unsigned long size)
+{
+    unsigned seg;
+
+    if (size == 0 || size > 0xFFFF0UL)
+        return NULL;
+    if (_dos_allocmem((unsigned)((size + 15) >> 4), &seg) != 0)
+        return NULL;
+    return MK_FP(seg, 0);
+}
+
+void bc_farfree(void *block)
+{
+    if (block != NULL)
+        _dos_freemem(FP_SEG(block));
+}
+
+void *bc_farrealloc(void *block, unsigned long size)
+{
+    unsigned paras, seg, maxsize;
+    unsigned oldparas;
+    void *nb;
+
+    if (block == NULL)
+        return bc_farmalloc(size);
+    if (size == 0) {
+        bc_farfree(block);
+        return NULL;
+    }
+    paras = (unsigned)((size + 15) >> 4);
+    if (_dos_setblock(paras, FP_SEG(block), &maxsize) == 0)
+        return block;                           /* resized in place */
+    nb = bc_farmalloc(size);
+    if (nb == NULL)
+        return NULL;
+    /* old size from the block's MCB (paragraph before the block) */
+    oldparas = *(unsigned __far *)MK_FP(FP_SEG(block) - 1, 3);
+    seg = oldparas < paras ? oldparas : paras;
+    {
+        unsigned char __huge *d = (unsigned char __huge *)nb;
+        unsigned char __huge *s = (unsigned char __huge *)block;
+        unsigned long n = (unsigned long)seg * 16UL;
+        while (n--)
+            *d++ = *s++;
+    }
+    bc_farfree(block);
+    return nb;
+}
+
 unsigned long farcoreleft(void)
 {
     union REGS r;

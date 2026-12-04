@@ -46,7 +46,7 @@ and should fix it up). Everything includes `"slicks.h"` (umbrella: Watcom CRT he
    char vs uchar, real struct pointers, `const char *`). If you change the signature of a function other
    modules call (see CALLERS), keep the parameter count/order meaning identical unless the old prototype was
    plainly wrong – and record every signature change in your notes file.
-3. **Types**: `int` is 16-bit, `long` 32-bit – preserve the original widths and signedness exactly (overflow,
+3. **Types**: `int` is 16-bit, `long` 32-bit, plain `char` is SIGNED (built with `-j`, like Borland) – preserve the original widths and signedness exactly (overflow,
    wraparound, fixed-point math and `/`,`%` on negatives must behave like the original). Default data pointers
    are far in the large model, so plain `T *` = far. Use `T __near *` only for real near pointers, `__huge`
    only where the original did huge-pointer arithmetic (`__PADD__`/`__PSBP__` helpers).
@@ -66,6 +66,9 @@ and should fix it up). Everything includes `"slicks.h"` (umbrella: Watcom CRT he
    Borland-only calls already mapped in `bcompat.h` (farmalloc, farcoreleft, getvect/setvect, getdate,
    findfirst/ffblk, gotoxy/wherex/clrscr/textattr, getw, inportb…). If you need another one, implement it as a
    `static` helper in your module and note it (so it can be moved into bcompat later).
+6b. **Heap**: `malloc/free/realloc/farmalloc/farfree/farrealloc` are redirected by `bcompat.h` to DOS memory
+    allocation (normalized `seg:0000` pointers, >64K allowed) – Borland large-model semantics. Just call them
+    normally; no private allocators needed.
 7. **Low-level code**: interrupt handlers are `void __interrupt __far name(void)`; inline assembly with Watcom
    `_asm { ... }` or `#pragma aux` is fine (keep 386 instructions as `db`/`.386` where the original used them).
    Port I/O sequences, DMA programming, timer reprogramming, XMS far calls (driver entry is a far pointer called

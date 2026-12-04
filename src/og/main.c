@@ -327,6 +327,7 @@ int main(int argc, char **argv)
     int step;
     int color;
 
+    xms_init();     /* Borland #pragma startup routine in the original */
     clrscr();
     puts("Slicks 'N' Slide / SPP edition  1.30D\nCopyright (C) 1993-1997  Timo Kauppinen\n");
     g_1df2 = 1;

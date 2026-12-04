@@ -26,7 +26,7 @@ long g_pit_divisor;                     /* DS:69e8 */
 static ulong g_elapsed_mark;            /* DS:2068 last mark of bios_ticks_elapsed() */
 static bool g_exit_registered;          /* port only: atexit() registration done */
 
-static void timer_restore(void);
+static void __watcall timer_restore(void);
 
 #pragma off (check_stack)
 /* 2a80:0057 - INT 8 handler: count game ticks; chain to the BIOS handler whenever a full
@@ -66,7 +66,7 @@ void delay_ms(uint ms)
 }
 
 /* 2a80:00fa - exit routine (#pragma exit, priority 80, in the original): back to BIOS rate. */
-static void timer_restore(void)
+static void __watcall timer_restore(void)
 {
     timer_set_rate(0);
 }

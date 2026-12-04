@@ -14,6 +14,9 @@
  */
 #include "slicks.h"
 
+/* channel/voice/handle indices are signed bytes (CBW-indexed) like in the original */
+#pragma disable_message(400)
+
 /* ---- hardware constants -------------------------------------------------- */
 
 /* GUS (offsets from the base port g_gus_port, e.g. 0x240) */
@@ -809,8 +812,8 @@ void sb_init(void)
             g_sb_dma_offset[0] = (FP_SEG(g_sb_dma_buf[0]) << 4) + FP_OFF(g_sb_dma_buf[0]);
             g_sb_dma_offset[1] = (FP_SEG(g_sb_dma_buf[1]) << 4) + FP_OFF(g_sb_dma_buf[1]);
             if (g_sb_old_isr == NULL) {
-                g_sb_old_isr = _dos_getvect((char)g_sb_irq_vector);
-                _dos_setvect((char)g_sb_irq_vector, sb_irq_handler);
+                g_sb_old_isr = _dos_getvect(g_sb_irq_vector);
+                _dos_setvect(g_sb_irq_vector, sb_irq_handler);
             }
             outp(g_sb_pic_port + 1, inp(g_sb_pic_port + 1) & (byte)~g_sb_pic_mask);
             sb_speaker_off();

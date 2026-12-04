@@ -145,8 +145,8 @@ int sprite_load(const char *filename, void **dest, uchar flags)
         for (i = 0; i < ncolors; i++) {
             r = (byte)fgetc(fp);
             g = (byte)fgetc(fp);
-            remap[i] = palette_find_nearest((signed char)r, (signed char)g,
-                                            (signed char)fgetc(fp), g_sprite_remap_palette);
+            remap[i] = palette_find_nearest((char)r, (char)g,
+                                            (char)fgetc(fp), g_sprite_remap_palette);
         }
         lin = PBM_DATA(buf);
         for (n = (uint)(pitch * height); n != 0; n--) {

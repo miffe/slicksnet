@@ -29,7 +29,7 @@ LD = wlink
 OBJDIR = build
 EXE    = $(OBJDIR)/SLICKS.EXE
 
-CFLAGS = -ml -zp1 -ecc -2 -bt=dos -zq -w4 -wcd=202 $(DBGFLAGS) -i=. -i=xlib
+CFLAGS = -ml -zp1 -ecc -j -2 -bt=dos -zq -w4 -wcd=202 $(DBGFLAGS) -i=. -i=xlib
 AFLAGS = -ml -zq -bt=dos -2 -i=xlib
 
 # ---- modules ---------------------------------------------------------------
@@ -45,10 +45,11 @@ C_OBJS = bcompat.obj &
 	sprite.obj xms.obj xmsimg.obj &
 	kbd.obj joymouse.obj timer.obj syslib.obj mathutil.obj resfile.obj &
 	help.obj ui.obj lang.obj &
-	cpu.obj
+	cpu.obj startup.obj
 
 # XLIB asm modules (xlib/*.asm) - maintained by the XLIB porter.
-ASM_OBJS =
+ASM_OBJS = xmain.obj xrect.obj xpbitmap.obj xpbmbhnd.obj xpbmregn.obj &
+	xpoint.obj xplanes.obj vgaretr.obj
 
 OBJS = $(C_OBJS) $(ASM_OBJS)
 
