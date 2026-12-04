@@ -7,14 +7,14 @@ a Ghidra project (`ghidra/sns.gpr` / `ghidra/sns.rep`) analysing it. Read this b
 
 | Path | What |
 |---|---|
-| `og/` | **Original game files, untouched** (the full game as distributed). Treat as read-only reference. |
-| `og/SLICKS.EXE` | Original game EXE, **PKLITE 1.12 packed**. Don't analyse this one. |
-| `og/SETSOUND.EXE` | Sound setup tool, Borland C++, not packed. Imported into Ghidra but not analysed. |
-| `og/SLICKS.000` | Resource archive (`MF\x1a` header, 19-byte dir entries; see `ResArchive*` structs). |
-| `og/SLICKS.DAT` | Track objects / masks (loaded into XMS by `load_slicks_dat`). |
-| `og/*.SS` | Track files (see `TrackFileHeader`). `SLICKS.CFG`, `SLICKS.PLR`, `BLASTER.CFG`: config / profiles / sound config. `*.DOC`: game docs (README, license, ordering). |
+| `data/` | **Original game files, untouched** (the full game as distributed). Treat as read-only reference. |
+| `data/SLICKS.EXE` | Original game EXE, **PKLITE 1.12 packed**. Don't analyse this one. |
+| `data/SETSOUND.EXE` | Sound setup tool, Borland C++, not packed. Imported into Ghidra but not analysed. |
+| `data/SLICKS.000` | Resource archive (`MF\x1a` header, 19-byte dir entries; see `ResArchive*` structs). |
+| `data/SLICKS.DAT` | Track objects / masks (loaded into XMS by `load_slicks_dat`). |
+| `data/*.SS` | Track files (see `TrackFileHeader`). `SLICKS.CFG`, `SLICKS.PLR`, `BLASTER.CFG`: config / profiles / sound config. `*.DOC`: game docs (README, license, ordering). |
 | `ghidra/sns.gpr`, `ghidra/sns.rep/` | Ghidra 12.2 project. Programs: `/SLICKS_UNPACKED.EXE` (fully worked), `/SLICKS.EXE` (packed, useless), `/SETSOUND.EXE`. |
-| `ghidra/SLICKS_UNPACKED.EXE` | `og/SLICKS.EXE` unpacked with `deark -m pklite` (77,739 → 145,542 bytes of code, 2,279 relocs). The import source for the Ghidra program. **This is the binary to analyse** (also for raw disassembly). |
+| `ghidra/SLICKS_UNPACKED.EXE` | `data/SLICKS.EXE` unpacked with `deark -m pklite` (77,739 → 145,542 bytes of code, 2,279 relocs). The import source for the Ghidra program. **This is the binary to analyse** (also for raw disassembly). |
 | `re/functions.md` | Table of all 519 functions: entry, confidence, prototype, description. **Grep this first.** |
 | `re/globals.md` | ~500 named/typed globals (address, name, type, comment). |
 | `re/structs.md` | 27 structures with field layouts. |
@@ -132,7 +132,7 @@ original and runs with the original data files. Not byte-identical.
   Default = optimised build → `build/SLICKS.EXE`. `./build.sh DEBUG=1` → unoptimised + debug info in
   `build/dbg/` (too big for the game's own 350 KB free-memory check). `check`, `clean` targets.
   `./cc.sh file.c ...` compiles single files with the project flags.
-- `./run.sh` copies `og/` data + `build/SLICKS.EXE` into `build/run/` and starts DOSBox-X (`dosbox.conf`:
+- `./run.sh` copies the game files from `data/` + `build/SLICKS.EXE` into `build/run/` and starts DOSBox-X (`dosbox.conf`:
   486, XMS, SB16 A220 I7 D1). `--og` runs the original EXE instead; `--headless` runs without a window and prints
   the program's stdout (redirected to `OUT.TXT`; only flushed if the program exits).
 - **Headless DOSBox-X: `WAYLAND_DISPLAY` must be unset** (`env -u WAYLAND_DISPLAY ...`), otherwise it still tries
@@ -184,12 +184,12 @@ and function names. Porting rules: `re/port/DJGPP_INSTRUCTIONS.md`; per-package 
 
 ## History
 
-1. Unpacked `og/SLICKS.EXE` (PKLITE) → `ghidra/SLICKS_UNPACKED.EXE`, imported + auto-analysed.
+1. Unpacked `data/SLICKS.EXE` (PKLITE) → `ghidra/SLICKS_UNPACKED.EXE`, imported + auto-analysed.
 2. Pass 1: all 484 functions named, conventions/params/returns set, plate comments with description + confidence
    (292 high / 170 medium / 22 low).
 3. Pass 2: 27 structs (204 fields), 333 globals typed/named, 36 params + 5 returns retyped, 39 DX:AX return fixes.
    Raw `DAT_3108_*` refs in decompiled code dropped from 2659 to 515.
-4. Reorganised: original game files → `og/`, Ghidra project + unpacked EXE → `ghidra/`, analysis data → `re/`.
+4. Reorganised: original game files → `og/` (later renamed to `data/`), Ghidra project + unpacked EXE → `ghidra/`, analysis data → `re/`.
 5. Open Watcom build skeleton in `src/og/` (makefile, build/run scripts, DOSBox-X config), verified end to end
    with a smoke-test `main.c` running headless in DOSBox-X.
 6. Full port by 9 parallel subagents (xlib, sound, gfx, engine, system, ui, front, gameA, gameB) plus

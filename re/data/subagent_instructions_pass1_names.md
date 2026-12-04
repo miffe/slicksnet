@@ -3,7 +3,7 @@
 ## Background
 - Program: "Slicks 'N' Slide" v1.30D (1993-1997, Timo Kauppinen), a top-down DOS racing game
   (cars, tracks, weapons, tuning, top10 lists, XMS memory, PCX images, WAV samples, Sound Blaster).
-  Game docs (README.DOC etc.) are in `/home/miffe/ai/Slicks n Slide/og/` if you want context.
+  Game docs (README.DOC etc.) are in `/home/miffe/ai/Slicks n Slide/data/` if you want context.
 - 16-bit real-mode MS-DOS EXE compiled with **Borland C++ (1991 RTL)**, probably the **large memory model**
   (far code, far data pointers). Inline asm / 386 instructions likely in graphics code.
 - Segment layout (guesses, verify yourself):

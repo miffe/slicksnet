@@ -1,13 +1,13 @@
 #!/bin/sh
 # Run the game in DOSBox-X with the original data files.
 #   ./run.sh                 run build/release/SLICKS.exe
-#   ./run.sh --og            run the original og/SLICKS.EXE instead (for comparison)
+#   ./run.sh --og            run the original data/SLICKS.EXE instead (for comparison)
 #   ./run.sh --headless      run without a window, capture stdout to build/run/OUT.TXT, then exit
 #   extra arguments after the options are passed to SLICKS.EXE
 set -e
 cd "$(dirname "$0")"
 HERE=$(pwd)
-OG="$HERE/../../og"
+OG="$HERE/../../data"
 RUN="$HERE/build/run"
 
 USE_OG=0

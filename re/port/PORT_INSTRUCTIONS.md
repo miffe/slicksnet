@@ -27,7 +27,7 @@ no dropped features (keep shareware/registered logic, version checks, error mess
   - `dsinfo.py --init g_part_names` – ready-made C initializer from the original data (strings, ints,
     relocated far pointers shown as the string/global/function they point to)
   - `dsinfo.py --dump OFF LEN`, `dsinfo.py --code SEG:OFF LEN` – raw bytes (e.g. CS-resident tables).
-- The game data in `og/` (e.g. `og/*.SS`, `og/SLICKS.000`) may be inspected read-only to confirm formats.
+- The game data in `data/` (e.g. `data/*.SS`, `data/SLICKS.000`) may be inspected read-only to confirm formats.
 
 Do NOT open or modify the Ghidra project. Do not edit files outside your own modules except where stated.
 
