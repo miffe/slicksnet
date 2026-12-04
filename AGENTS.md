@@ -15,11 +15,14 @@ a Ghidra project (`ghidra/sns.gpr` / `ghidra/sns.rep`) analysing it. Read this b
 | `og/*.SS` | Track files (see `TrackFileHeader`). `SLICKS.CFG`, `SLICKS.PLR`, `BLASTER.CFG`: config / profiles / sound config. `*.DOC`: game docs (README, license, ordering). |
 | `ghidra/sns.gpr`, `ghidra/sns.rep/` | Ghidra 12.2 project. Programs: `/SLICKS_UNPACKED.EXE` (fully worked), `/SLICKS.EXE` (packed, useless), `/SETSOUND.EXE`. |
 | `ghidra/SLICKS_UNPACKED.EXE` | `og/SLICKS.EXE` unpacked with `deark -m pklite` (77,739 → 145,542 bytes of code, 2,279 relocs). The import source for the Ghidra program. **This is the binary to analyse** (also for raw disassembly). |
-| `re/functions.md` | Table of all 484 functions: entry, size, confidence, final signature, description. **Grep this first.** |
-| `re/globals.md` | 333 named/typed globals (address, name, type, comment). |
+| `re/functions.md` | Table of all 519 functions: entry, confidence, prototype, description. **Grep this first.** |
+| `re/globals.md` | ~500 named/typed globals (address, name, type, comment). |
 | `re/structs.md` | 27 structures with field layouts. |
-| `re/data/names/*.json` | Pass-1 source data (function names, signatures, comments, confidence) – per batch. |
-| `re/data/structs/*.json` | Pass-2 source data (structs, globals, param/return retypes) – per domain. |
+| `re/data/names/*.json` | Function names, signatures, comments, confidence – A–H = pass 1, P = port feedback (create/delete/changes). |
+| `re/data/structs/*.json` | Structs, globals, struct params/returns – A–E = pass 2, P = port feedback. |
+| `re/data/switches.txt` | Computed jumps (switch tables) resolved by FixSwitch.java. |
+| `re/export/` | Generated (gitignored): per-function decompiled C + asm, protos.tsv, dsrefs.tsv (ExportPort.java). |
+| `re/port/` | Port bookkeeping: modules.tsv (function→source module), globals.tsv (owner module), PORT_INSTRUCTIONS.md. |
 | `re/data/ds_strings.txt` | All strings in the data segment, by DS offset. |
 | `re/data/subagent_instructions_*.md` | The instructions given to subagents in each pass (reusable templates). |
 | `re/scripts/` | Ghidra headless scripts used (see "Tooling"). |
@@ -77,7 +80,11 @@ a Ghidra project (`ghidra/sns.gpr` / `ghidra/sns.rep`) analysing it. Read this b
    AX/DX/CX/BX – see their comments.
 5. Only one process can open the project. If the Ghidra GUI has it open (`sns.lock` exists), headless runs fail –
    close the GUI first. Headless calls always take `-noanalysis` (analysis was already done).
-6. 6 functions don't decompile (e.g. `race_main_loop`, `sb_init`, some code using the BIOS tick far ptr DS:22a4).
+6. Computed jumps: Ghidra often misses Borland switch tables (`JMP word ptr CS:[BX+tbl]`) or resolves them with the
+   wrong segment, leaving bogus references into other segments and junk `undefined2` auto-data in the middle of
+   code. Symptoms: missing case bodies, functions swallowing foreign code, undisassembled gaps. Fix with
+   `FixSwitch.java` (drops old refs, adds the real targets + decompiler override) and `RepairFlow.java`.
+7. 9 functions don't decompile (e.g. `race_main_loop`, `sb_init`, some code using the BIOS tick far ptr DS:22a4).
    Disassemble them instead (capstone works on `ghidra/SLICKS_UNPACKED.EXE`; file offset = header size
    (`e_cparhdr*16`) + (seg-0x1000)*16 + off).
 
@@ -97,6 +104,11 @@ $H "$P" sns -process SLICKS_UNPACKED.EXE -noanalysis -scriptPath "$R" -postScrip
 $H "$P" sns -process SLICKS_UNPACKED.EXE -noanalysis -scriptPath "$R" -postScript ApplyStructs.java a.json ... -postScript FixReturns.java
 # dump /Slicks structs and data types at given addresses:
 $H "$P" sns -process SLICKS_UNPACKED.EXE -noanalysis -readOnly -scriptPath "$R" -postScript DumpTypes.java 3108:2896
+# full re-apply of all analysis data (names, switches, flow repair, structs, DX:AX returns) – test on a copy first:
+re/scripts/apply_port_feedback.sh [PROJECT_DIR]
+# regenerate re/export/ then the md tables:
+$H "$P" sns -process SLICKS_UNPACKED.EXE -noanalysis -readOnly -scriptPath "$R" -postScript ExportPort.java "$ROOT/re/export"
+python3 -I re/scripts/gen_tables.py
 # update a program's stored import path (if files are moved again):
 $H "$P" sns -process SLICKS_UNPACKED.EXE -noanalysis -scriptPath "$R" -postScript SetExePath.java "$P/SLICKS_UNPACKED.EXE"
 ```
@@ -158,6 +170,10 @@ original and runs with the original data files. Not byte-identical.
    coordinator integration (bcompat heap, startup.c for Borland #pragma startup/exit, signed char).
    Links cleanly; runs through intro, title, main menu, tuning shop and into a race in DOSBox-X, visually
    matching the original.
+7. Port feedback into Ghidra (re/data/names/P.json, structs/P.json, switches.txt): 38 functions created
+   (interrupt handlers, #pragma startup/exit routines, menus hidden in unanalysed 1fcc code, …), 3 bogus ones
+   deleted, ~100 signatures/comments corrected, ~170 globals renamed/retyped, 20 more switch tables resolved,
+   flow repaired. 519 functions; FUN_/DAT_3108 references in decompiled code 593 → 312.
 
 ## Open items / ideas
 

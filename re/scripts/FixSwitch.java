@@ -25,6 +25,14 @@ public class FixSwitch extends GhidraScript {
                 Address a = af.getAddress(seg + ":" + t);
                 if (!targets.contains(a)) targets.add(a);
             }
+            // Ghidra sometimes computes CS-relative tables with the wrong segment and leaves a bogus
+            // reference on the jump (e.g. into another segment); following it would swallow foreign
+            // code into the function body. Drop all existing flow references from the jump first.
+            for (Reference old : currentProgram.getReferenceManager().getReferencesFrom(jmp)) {
+                if (old.getReferenceType().isFlow() || old.getReferenceType().isData()) {
+                    currentProgram.getReferenceManager().delete(old);
+                }
+            }
             for (Address a : targets) {
                 if (getInstructionAt(a) == null) new DisassembleCommand(a, null, true).applyTo(currentProgram, monitor);
                 currentProgram.getReferenceManager().addMemoryReference(jmp, a, RefType.COMPUTED_JUMP, SourceType.USER_DEFINED, 0);

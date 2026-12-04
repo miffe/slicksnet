@@ -1,0 +1,2725 @@
+[
+ {
+  "entry": "1fcc:0340",
+  "delete": true
+ },
+ {
+  "entry": "2728:0221",
+  "delete": true
+ },
+ {
+  "entry": "2f8e:0417",
+  "delete": true
+ },
+ {
+  "entry": "1413:0372",
+  "create": true,
+  "name": "play_menu_click",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Plays the menu click sample (sample handle g_44e6[0x1a], DS:4500) via snd_play_sample(h, 0, 1). Called with PUSH CS/CALL near only from segment 1fcc menus, so Ghidra never created it.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:0885",
+  "create": true,
+  "name": "joystick_recenter",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Recalibrates both game-port joysticks: clears the x centre values DS:2253[0..1] and calls joystick_read(0) and (1), which re-measure the centres. Only called from the options/controller menus.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:0a4e",
+  "create": true,
+  "name": "read_track_author",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Opens track file 'name' (in the track dir DS:0588), reads the author string at file offset 0x17a into DS:4520 (uppercased). Only called from track_info_screen 1fcc:00d4.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:0b66",
+  "name": "top10_load",
+  "convention": "__cdecl16far",
+  "return": "bool",
+  "params": [
+   {
+    "name": "path",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Reads the TOP10 table (11 records of 0x1d bytes at DS:4656, time at +0x14) and checksums from the track file; fatal 'TOP10 error' on checksum mismatch, clears table if not version 2. Quirk: the check byte is only read when the checksum word matched.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:0e35",
+  "create": true,
+  "name": "clear_all_top10s",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "OPTIONS menu item CLEAR TOP10s: clears the in-memory TOP10 table DS:4656 and race count DS:4795, then after a Y/N confirmation writes the empty table into every track file of the list (top10_save).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:0ef8",
+  "name": "keyboard_to_controls",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Keyboard hook called from inside the INT 9 handler 2e14:0103 through the far function pointer DS:223e (set by main): matches the last scancode DS:22a2 (bit7 = release) against the player key bindings DS:4d3b[4][5] and sets/clears the control flags DS:4d27. Runs on the interrupted stack.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:1418",
+  "name": "track_map_get",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "layer",
+    "type": "char"
+   }
+  ],
+  "comment": "Reads the track collision map at (x,y): layer == 0 returns the ground-layer surface code (DS:4504 byte >> 3); layer != 0 returns the upper/bridge-layer surface code (low 3 bits of DS:4504 plus 2 bits from the packed map DS:4508).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:153a",
+  "name": "track_map_set",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "layer1",
+    "type": "byte"
+   },
+   {
+    "name": "layer0",
+    "type": "char"
+   }
+  ],
+  "comment": "Writes the collision map at (x,y): DS:4504[y*320+x] = layer0*8 + (layer1 & 7) and the 2 high bits of layer1 into the packed map DS:4508. layer0 = ground-layer surface code, layer1 = upper/bridge-layer surface code.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:17d9",
+  "name": "load_track",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Loads a track file: version/checksum checks, name/author strings DS:47a5/47e6, objects drawn to DS:1d6f, route points, start positions, collision map; loads TOP10. Returns 0 ok (AL=0 after x_page_flip), 1 old/bad, 2 too new. Original bug: leaks the file handle when returning 1 for tracks older than version 0x7d.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:20f2",
+  "name": "load_slicks_dat",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Loads SLICKS.DAT track objects and /masks into XMS (handles DS:4d8f/4d91, counts DS:4d93/4d97), caches special objects in DS:2dd4, and locates the data offset DS:1da2; fatal errors on XMS/memory problems. Original bug: asks xms_image_get_size for slot DS:4d93 (count) instead of base+count for the special images.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:2571",
+  "name": "find_car_sprite_markers",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "player",
+    "type": "char"
+   },
+   {
+    "name": "frame",
+    "type": "char"
+   },
+   {
+    "name": "sprite",
+    "type": "byte far *"
+   }
+  ],
+  "comment": "Scans a car sprite frame for marker pixels 0xff/0xfe, stores up to 2 marker coordinates in DS:4548/45c8[player*0x20+i*0x10+frame], and replaces them with normal colors. Original bug: the marker index for 0xff pixels is not range-checked.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:2679",
+  "name": "build_car_shadow_sprite",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "player",
+    "type": "int"
+   }
+  ],
+  "comment": "Builds a square sprite in the player's 17th sprite buffer (DS:4927+player*0x44) sized from DS:4867/486b[player], filled with a dithered colour 0x25 pattern. Original bug: writes three pixels at coordinate 'size', one past the end.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1413:27d6",
+  "name": "apply_sign",
+  "convention": "__cdecl16far",
+  "return": "long",
+  "params": [
+   {
+    "name": "value",
+    "type": "long"
+   }
+  ],
+  "comment": "Absolute value of a long: labs(value) (the long is pushed as two words; returns DX:AX). Was misread as apply_sign(value, sign).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:27fe",
+  "name": "is_track_solid",
+  "convention": "__cdecl16far",
+  "return": "bool",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "player",
+    "type": "char"
+   },
+   {
+    "name": "layer",
+    "type": "char"
+   }
+  ],
+  "comment": "Is (x,y) a wall for the player (player < 0: use 'layer', else the player's layer DS:4d6b)? Gets the surface code with track_map_get and dispatches through the 6-entry value/target table at CS:2881. Airborne players and players with DS:464e[p] == 0 never collide; gates 0x16.. are solid below DS:4510. Returns 0/1.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:2c8c",
+  "name": "find_player_near_point",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "exclude_player",
+    "type": "char"
+   },
+   {
+    "name": "layer",
+    "type": "char"
+   }
+  ],
+  "comment": "Scans the 4 players (active flag DS:4427, layer DS:4d6b) for one other than exclude_player whose position (DS:4d6f/4d7f /100) is within 5 pixels of (x,y) on 'layer'. Returns player index+1, or 0 if none. Original bug: with exclude_player 4 (missiles after 100 ticks, expired mines) it reads PlayerState[4].jump_timer = DS:2992, past the array.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:373d",
+  "name": "save_game_file",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Writes a .SSS saved game (header 'S',8, track list, current track index, per-player name/car/active/color/money/points/equipment) - mirror of load_saved_game. Returns 1 if file cannot be opened, else 0. Quirk: writes DS:2f0b[DS:03b1[p]] names even for empty slots.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:38f4",
+  "name": "savegame_file_dialog",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "out_filename",
+    "type": "char far *"
+   },
+   {
+    "name": "pattern",
+    "type": "char far *"
+   },
+   {
+    "name": "save_mode",
+    "type": "char"
+   }
+  ],
+  "comment": "Lists files matching pattern (*.SSS) and shows a pick menu with LOAD,DELETE (or SAVE,SAVE AS..,DELETE when save_mode). Handles 'NO FILES TO LOAD..', name entry ('SAVING FILE:', text_input_dialog flags 0x1b) and deletion confirmation. Copies chosen name into out_filename; returns 1 if cancelled/empty. Original bugs: after a delete it returns 0 with 'NAME.SSS' in the buffer (caller appends .SSS again); 'NO FILES TO LOAD..' also returns 0 without setting a name.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:4095",
+  "name": "dialog_adjust_value_0580",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "In-race 'game speed' dialog: displays and adjusts DS:0580 (timer rate in %, 5% steps, clamped 50..200; applied with timer_set_rate) via the key value table CS:4211. Reached from the in-race popup menu.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1413:4239",
+  "create": true,
+  "name": "key_name_index",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "scancode",
+    "type": "int"
+   }
+  ],
+  "comment": "Returns the index of scancode in the key-name scancode table DS:03bf (69 entries, names at DS:0404, 5 bytes each), 0 if the key has no name. Used by keys_config_dialog.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1413:4491",
+  "name": "popup_list_select",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "selected",
+    "type": "char"
+   },
+   {
+    "name": "count",
+    "type": "char"
+   }
+  ],
+  "comment": "In-race pause popup with count entries (language strings DS:449a[9..]), highlight on selected; keys via value table CS:473f, item actions via the index table CS:4733 (item 2 = keys_config_dialog 1fcc:52eb, game speed dialog 1413:4095, ...). Returns AL: 1 = continue, -1/-2 = quit.",
+  "confidence": "low"
+ },
+ {
+  "entry": "1413:476b",
+  "create": true,
+  "name": "spawn_dirt_particles",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "char"
+   },
+   {
+    "name": "player",
+    "type": "char"
+   },
+   {
+    "name": "long_life",
+    "type": "char"
+   }
+  ],
+  "comment": "Spawns dust/dirt particle sprites thrown up by a car at (x,y) in the given colour (short or long lifetime). Called from race_main_loop (wheel surface effects); was not in Ghidra's function list (sits after popup_list_select's CS tables).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1413:4d9d",
+  "name": "explosion_blast",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "force",
+    "type": "long"
+   },
+   {
+    "name": "damage",
+    "type": "int"
+   }
+  ],
+  "comment": "Applies an explosion at (x,y) to every active car within distance 0x33: pushes velocity (DS:6211/6221) scaled by distance and calls damage_player with damage/distance. Called by race_main_loop (time bombs / mines).",
+  "confidence": "low"
+ },
+ {
+  "entry": "1413:9c0c",
+  "create": true,
+  "name": "change_cars_dialog",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "force",
+    "type": "char"
+   }
+  ],
+  "comment": "Between-races CHANGE CARS dialog at (x,y): each human picks a car; with force, random cars are assigned first. Called by intermission_menu (CHANGE CARS / F2). Key table CS:9f5e. Not in Ghidra's function list (follows intermission_menu's key table).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:00d4",
+  "create": true,
+  "name": "track_info_screen",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "track",
+    "type": "int"
+   },
+   {
+    "name": "animate",
+    "type": "char"
+   }
+  ],
+  "comment": "Track info screen for playlist entry 'track': TOP10 list, name, author (read_track_author 1413:0a4e) and 1:5 preview; with animate the preview pixels 'shimmer' until a key is pressed. Returns 1 if the track cannot be read. Only reachable via PUSH CS/CALL near from switch cases Ghidra never decoded.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:0510",
+  "create": true,
+  "name": "track_select_menu",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [],
+  "comment": "TRACKS main-menu item: track list with LISTS/SHUFFLE/ALL/NONE/RANDOM n/EXIT column (cursor/top DS:16eb/16ed, key table CS:0d77). Toggles tracks in the playlist, opens tracklist_menu and track_info_screen.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:0db7",
+  "create": true,
+  "name": "slot_assign_profile",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "slot",
+    "type": "char"
+   },
+   {
+    "name": "profile",
+    "type": "int"
+   }
+  ],
+  "comment": "Puts profile into player slot (DS:03b1[slot]); a non-shared profile already used by another slot is swapped with this slot's old profile.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:0e12",
+  "create": true,
+  "name": "profile_edit_dialog",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "profile",
+    "type": "int"
+   },
+   {
+    "name": "is_new",
+    "type": "char"
+   }
+  ],
+  "comment": "Profile editor dialog (NAME, TYPE, CAR, COLOR1, COLOR2, DONE; key table CS:136d, inner switch CS:1361). is_new initialises the profile first. Colours via color_dialog 3018:0005. Returns 0 if stored (DONE with a name), 1 if cancelled.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:1399",
+  "create": true,
+  "name": "select_profile_dialog",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "sel",
+    "type": "int"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "Profile list popup at (x,y) built on list_select_dialog (names DS:2f0b, stride 21); returns the list_select_dialog result.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:14ed",
+  "create": true,
+  "name": "players_menu",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [],
+  "comment": "PLAYERS main-menu item: the 4 player slots (profile, computer icon, car) plus ADD PLAYER / MODIFY / DELETE / EXIT (key table CS:1c82). Original bug: the A/C car-cycle keys also act when the cursor is on ADD/MODIFY/DELETE/EXIT and then read DS:03b1[4..7], past the slot array.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:1cb6",
+  "create": true,
+  "name": "options_menu",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [],
+  "comment": "OPTIONS main-menu item: the 13 game options (names DS:14b6, mode names DS:15ab) with value bars, CONTROLLERS (keys_config_dialog), CLEAR TOP10s (1413:0e35) and EXIT; key table CS:2259. Original bug: ENTER/LEFT/RIGHT on items 13..15 also run the generic value-adjust code past g_settings (LEFT/RIGHT on CONTROLLERS overwrite the start of the 'SOUNDS' label). Ghidra had decoded it mid-instruction.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:26e0",
+  "name": "mainmenu_loop",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "Main menu loop: restores saved settings if DS:1799, redraws menu, reads keys and dispatches via the CS value table 1fcc:29b7 (12 keys) and the item index table CS:29ab; the 2 s idle timeout produces pseudo key 0x58 (attract demo). Returns 0 to race (after setup_race_players(0,1)), 1 after loading a game, -1 to quit.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:2dc7",
+  "name": "tuning_part_price",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "player",
+    "type": "char"
+   },
+   {
+    "name": "part",
+    "type": "char"
+   }
+  ],
+  "comment": "Returns the price of the next upgrade of a part for a player: -1 if unavailable (player absent, weapon disabled, unregistered, or no weapon capacity left via car_free_weapon_capacity 1fcc:0037 - Ghidra showed this PUSH CS/CALL near as a call of the bogus 2f8e:0417 because it did not wrap the 16-bit displacement), 0 if maxed (DS:16de max level), else cost from DS:16c4 (scaled per level) or DS:0105.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:2f65",
+  "name": "draw_time_value",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "value",
+    "type": "uint"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "both_pages",
+    "type": "char"
+   },
+   {
+    "name": "align",
+    "type": "char"
+   }
+  ],
+  "comment": "Prints a lap/race time (1/50 s units, clamped unsigned to 17999) as 'SS.HH' at (x,y) with font. both_pages also prints it on the hidden page; align = font_print alignment flags shifted left by 2.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:37a9",
+  "create": true,
+  "name": "calc_profile_top10_scores",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [],
+  "comment": "For every track reads its TOP10 and adds (11-rank) to profile stats word 4 of each listed profile name. Returns the number of tracks read. No callers found (dead code).",
+  "confidence": "low"
+ },
+ {
+  "entry": "1fcc:3e7f",
+  "name": "scan_tracks",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "pattern",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Builds the track file list (DS:4648 far ptr, count DS:464c) from the file pattern and (re)allocates the playlist array DS:05ca; returns the track count.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "1fcc:3f0b",
+  "name": "parse_command_line",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "argc",
+    "type": "int"
+   },
+   {
+    "name": "argv",
+    "type": "char far * far *"
+   }
+  ],
+  "comment": "Parses argv: '-'/'/' switches via the CS value table 1fcc:40b7 (-?, -a<n>, -d<n> (sets DS:05c5 show-XMS-usage and video mode DS:0094), -D demo, -l language menu (DS:0583=0), -s<rate>, -b, -ejvb/-wpns flags DS:012f/0130); any other argument is the track directory copied to DS:0588 with a trailing backslash.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:4f80",
+  "name": "tracklist_file_write",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "del_index",
+    "type": "int"
+   },
+   {
+    "name": "new_name",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Rewrites SLICKS.TRK via DEL_THIS.$$$ temp, omitting list del_index, and appends the current playlist under new_name if non-null. Returns 0 on success, 1 if SLICKS.TRK cannot be created. Original bug: fclose(NULL) when files are missing (harmless in Borland's RTL).",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:51ba",
+  "name": "tracklist_menu",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "LOAD/SAVE/DELETE/EXIT menu for saved track lists (SLICKS.TRK); prompts for NEW TRACK LIST name or delete confirmation. Handles exactly one action per call (the loop sets done at the start of each pass). Returns AL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "1fcc:52eb",
+  "create": true,
+  "name": "keys_config_dialog",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "Controller setup dialog at (x,y): input device per player (keyboard / joystick n, DS:0584), the five key bindings (DS:4d3b, names via key_name_index 1413:4239), DEFAULTS (DS:064b) and >> (exit); key table CS:58b4. Called from options_menu and far from the in-race popup menu (1413:46aa).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "256c:0000",
+  "name": "x_put_pbm_region",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "rx",
+    "type": "uint"
+   },
+   {
+    "name": "ry",
+    "type": "int"
+   },
+   {
+    "name": "rw",
+    "type": "int"
+   },
+   {
+    "name": "rh",
+    "type": "byte"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Mode X: draws only the sub-rectangle (rx,ry,rw,rh) of a planar bitmap at (x+rx, y+ry) on the page at page_offs (uses ScrnLogicalByteWidth DS:1d61). Computes ry*LogicalByteWidth and discards the result.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2579:0004",
+  "name": "x_rect_fill_clipped",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_fill_clipped(x0,y0,x1,y1,color,page): fills a rectangle clipped to the clip rectangle DS:1d73-1d79 (RightClip+1). AX = 1 if fully clipped, otherwise left over - typed void since no caller uses it.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:0061",
+  "name": "x_rect_fill",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_fill: Mode X rectangle fill using the plane masks at DS:1b3c/1b40 (left/right edges). Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:00e4",
+  "name": "x_rect_pattern_clipped",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "pattern",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_pattern_clipped(x0,y0,x1,y1,pattern,page): fills a clipped rectangle with a 4x4 pattern using latches (pattern copied into VRAM at 0xfffc), RightClip+1. AX = 1 if fully clipped, otherwise left over - typed void since no caller uses it.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:0148",
+  "name": "x_rect_pattern",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x0",
+    "type": "int"
+   },
+   {
+    "name": "y0",
+    "type": "int"
+   },
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "pattern",
+    "type": "byte far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_rect_pattern: fills a rectangle with a 4x4 pattern using VGA latches. Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2579:0218",
+  "name": "x_cp_vid_rect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "src_x0",
+    "type": "int"
+   },
+   {
+    "name": "src_y0",
+    "type": "int"
+   },
+   {
+    "name": "src_x1",
+    "type": "int"
+   },
+   {
+    "name": "src_y1",
+    "type": "int"
+   },
+   {
+    "name": "dest_x",
+    "type": "int"
+   },
+   {
+    "name": "dest_y",
+    "type": "int"
+   },
+   {
+    "name": "src_width",
+    "type": "int"
+   },
+   {
+    "name": "dest_width",
+    "type": "int"
+   },
+   {
+    "name": "src_page_offs",
+    "type": "uint"
+   },
+   {
+    "name": "dest_page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_cp_vid_rect: VRAM-to-VRAM rectangle copy via latches between two pages/bitmaps of given widths. Returns nothing (AX was left over from unrelated code). dest_width is signed (SAR).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2579:02dc",
+  "name": "x_shift_rect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "src_left",
+    "type": "int"
+   },
+   {
+    "name": "src_top",
+    "type": "int"
+   },
+   {
+    "name": "src_right",
+    "type": "int"
+   },
+   {
+    "name": "src_bottom",
+    "type": "int"
+   },
+   {
+    "name": "dest_left",
+    "type": "int"
+   },
+   {
+    "name": "dest_top",
+    "type": "int"
+   },
+   {
+    "name": "screen_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_shift_rect: latch copy of a rectangle to another position on the same page (decompilation is mangled; parameter list follows XLIB). Returns nothing (AX was left over from unrelated code). Original bug: reads dest_left/dest_top/screen_offs from the source argument slots ([bp+6]/[bp+8]/[bp+10]), probably from an untyped TASM ARG list. Never called.",
+  "confidence": "low"
+ },
+ {
+  "entry": "25b0:0006",
+  "name": "x_put_masked_pbm_behind",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "max_bg_color",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Mode X masked planar-bitmap blit (game addition to XLIB) that only writes a pixel where the existing screen pixel is <= max_bg_color. Original bug: writes the map-mask value (0x11<<n) to the GC Read Map register, which only uses bits 0-1, so it tests planes 1,2,0,0 instead of the write plane.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "25b9:0008",
+  "create": true,
+  "name": "x_flip_masked_pbm",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "bitmap",
+    "type": "byte far *"
+   },
+   {
+    "name": "mirror",
+    "type": "int"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Dead code between x_put_masked_pbm_behind and x_put_masked_pbm, most likely XLIB 06 x_flip_masked_pbm(x, y, bitmap, mirror, page) (no callers).",
+  "confidence": "low"
+ },
+ {
+  "entry": "25e1:000a",
+  "name": "x_set_write_plane",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "byte"
+   }
+  ],
+  "comment": "Selects the write-plane mask for pixel column x (Sequencer map mask, port 3c4 index 2). Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25e1:003f",
+  "name": "x_set_read_plane",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "byte"
+   }
+  ],
+  "comment": "Selects the read plane for pixel column x (GC read map select, port 3ce index 4). Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:0087",
+  "name": "x_set_mode",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "mode",
+    "type": "int"
+   },
+   {
+    "name": "width",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_set_mode: sets one of the Mode X modes (0..13) from the CRTC table at DS:1d28, clears VRAM and initialises the globals at DS:1d44... Game additions: resets the mouse (INT 33h/0 -> DS:22c4), sets the mouse x scale DS:22c5 (2 if the mouse x after reset > 240) and the mouse range, waits for vsync after the dot clock. AX = -1 for an invalid mode, otherwise left over from INT 33h - typed void.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:0185",
+  "name": "x_select_default_plane",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "plane",
+    "type": "byte"
+   }
+  ],
+  "comment": "XLIB x_select_default_plane: sets both the write map mask and the read map to the given plane. Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:01a1",
+  "name": "x_set_splitscreen",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "line",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_set_splitscreen: enables a split screen at a scanline (CRTC line compare). Moves Page0 offset DS:1d59 below the split area. Returns nothing (AX was left over from unrelated code). Keeps XLIB bugs: PhysicalStart* get the AC register value; a negative line is never clamped.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:026c",
+  "name": "x_page_flip",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "uint"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   }
+  ],
+  "comment": "XLIB x_page_flip: swaps the visible/hidden pages (double or triple buffer, DS:1d6d/1d6f/1d71) and sets the CRTC start address with pel panning at (x,y). Only sets the start address when no buffering is active. Returns nothing (AX was left over from unrelated code). The unreachable prologue of XLIB x_set_start_addr remains at 25ee:02bc..02da.",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:035d",
+  "name": "x_hide_splitscreen",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "XLIB x_hide_splitscreen: moves the line compare to the bottom so the split screen is hidden. Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:03d3",
+  "name": "x_show_splitscreen",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "XLIB x_show_splitscreen: restores the line compare to SplitScrnScanLine DS:1d53. Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:04ca",
+  "name": "x_set_doublebuffer",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "page_height",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_set_doublebuffer: splits VRAM into two pages of page_height lines and sets VisiblePageOffs/HiddenPageOffs (DS:1d6f/1d6d). Flag at DS:1d4f. Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "25ee:0532",
+  "name": "x_set_triplebuffer",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "page_height",
+    "type": "uint"
+   }
+  ],
+  "comment": "XLIB x_set_tripplebuffer: sets up three pages for triple buffering (DS:1d51 flag, WaitingPageOffs 1d71). Returns nothing (AX was left over from unrelated code).",
+  "confidence": "high"
+ },
+ {
+  "entry": "264d:0037",
+  "name": "vesa_init_mode",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "vesa_mode",
+    "type": "int"
+   },
+   {
+    "name": "info_buf",
+    "type": "byte far *"
+   }
+  ],
+  "comment": "VESA: INT 10h AX=4F00 into info_buf (checks the 'V' of 'VESA'), AX=4F01 mode info into the same 256-byte buffer, AX=4F02 sets the mode (0x101/0x103/0x107); stores window granularity/step and the CS-resident window function pointer (2 words at 264d:0008) and selects bank 0. Returns 0 on success, 1 if no VESA signature, else VBE status-0x4F.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0009",
+  "name": "font_load",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   }
+  ],
+  "comment": "Loads a bitmap font file (magic 0xC3) through res_fopen into a malloc'd block (header: count, spacing, height, ..., palette, char map, widths, glyph bitmaps). Returns a far pointer, or NULL on failure.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0210",
+  "name": "font_set_color",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "color",
+    "type": "char"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "index",
+    "type": "char"
+   }
+  ],
+  "comment": "Sets font palette entry 'index' to color (index < 0 sets the shadow colour at DS:1e42 instead). Returns the old value. 2728:0221 (font_set_color_body) is the middle of this function, not a separate entry. Reads the old palette byte before the range check.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2728:0254",
+  "name": "font_find_glyph",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "ch",
+    "type": "byte"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Looks up character ch in the font's character map. Returns the glyph index, or -1 if not found.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0293",
+  "name": "font_draw_glyph",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   },
+   {
+    "name": "glyph",
+    "type": "int"
+   }
+  ],
+  "comment": "Draws glyph number 'glyph' of a font column by column using x_set_write_plane/x_put_pix_noplane, mapping pixel values through the font palette.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:039b",
+  "name": "font_draw_char",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "ch",
+    "type": "byte"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "shadow",
+    "type": "char"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws one character, first as a shadow offset by DS:1e44/1e45 in the shadow colour DS:1e42 if requested. Returns the glyph index. Restores all 10 font palette bytes regardless of ncolors.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:046d",
+  "name": "font_text_width",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "str",
+    "type": "char far *"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   }
+  ],
+  "comment": "Returns the pixel width of a string (up to CR/LF/NUL) in the given font, with tab stops DS:1e40 and extra spacing DS:1e46. Original quirks: glyph index 0 counts as missing; x advances by the running total, which affects tab stops.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0523",
+  "name": "font_print",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "str",
+    "type": "char far *"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Prints a string with a bitmap font. flags&3: 1 = centred, 2 = right-aligned; flags&4 = shadow. Handles newlines and returns the width drawn.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2728:0613",
+  "name": "font_print_int",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "value",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   },
+   {
+    "name": "page_offs",
+    "type": "uint"
+   }
+  ],
+  "comment": "Converts a signed integer to decimal text and prints it with font_print.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:000d",
+  "name": "gus_poke",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "addr",
+    "type": "ulong"
+   },
+   {
+    "name": "value",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: writes a byte to on-board DRAM at a 20-bit address (regs 43h/44h, data port base+107h; base at DS:1e85). Returns nothing.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0145",
+  "name": "gus_select_voice",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "voice",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: selects the active voice (port base+102h, written 3 times as a delay). Returns nothing.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:015c",
+  "name": "gus_set_volume",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   },
+   {
+    "name": "volume",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: sets the voice volume (0-255 scaled by the master volume DS:1e5c) through a log table, register 9. Original bug: interpolation reads entry 32 of the 32-byte volume curve DS:1e99 (on the original stack the local index, always 31) and the interpolation weights are reversed.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:023f",
+  "name": "gus_start_voice",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "sample",
+    "type": "int"
+   },
+   {
+    "name": "voice",
+    "type": "char"
+   },
+   {
+    "name": "priority",
+    "type": "char"
+   },
+   {
+    "name": "mode",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: programs start, loop and end addresses for sample (address table at DS:6514) on a voice and starts it. Records the priority in DS:1e63[voice] and the sample in DS:64d2. Original bug: masks the low address with & 0x127 (should be 0x7f).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:03c2",
+  "name": "gus_stop_voice",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "voice",
+    "type": "char"
+   }
+  ],
+  "comment": "GUS: stops a voice and sets its current position to the end address. Returns AL.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:050f",
+  "name": "gus_poll_voices",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "GUS: marks voices whose playback has stopped as free (clears DS:1e63[voice]). Original bug: skips priority 0xff instead of the looping marker 0xfe.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:056e",
+  "name": "gus_detect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Detects a Gravis UltraSound from the ULTRASND env var (port DS:1e85), probes DRAM banks (count DS:1e87), resets the card and sets the flag DS:1e84. Prints \"GUS detected.\" Original bug: probes the DRAM banks at a stride of 0x41eb0 (270000) instead of 0x40000.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0729",
+  "name": "gus_upload_sample",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "fp",
+    "type": "void far *"
+   },
+   {
+    "name": "length",
+    "type": "ulong"
+   },
+   {
+    "name": "rate",
+    "type": "int"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   }
+  ],
+  "comment": "GUS: picks the DRAM bank with the most free space (DS:1e89/1e8b), uploads 8-bit sample data from the file (converted to signed), sets loop points (flags 2/4) and records rate DS:646e. Returns 0 on success. flags: 1 = stereo (skip every other byte), 2 = loop (DS:65dc/65e0), 4 = bidirectional. Returns 0 on success, 1 if there is no GUS.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:09d7",
+  "name": "sb_dsp_wait_write",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Sound Blaster: waits (with timeout) until the DSP write port (DS:1edf) is ready. Returns nothing.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0a1a",
+  "name": "sb_set_sample_rate",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "rate",
+    "type": "uint"
+   }
+  ],
+  "comment": "Sound Blaster: sets the time constant (DSP 40h) for the rate and selects the DMA command (DS:1ee4) for normal or high speed. Returns nothing.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:0a71",
+  "create": true,
+  "name": "sb_dma_reset",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "SB shutdown helper: resets the SB DMA channel (DS:1ee3). 8-bit: mask, clear flip-flop, then writes the bare channel number to the mask register (which unmasks it again); 16-bit: same with channel&3. Original bug: the final write re-enables the channel instead of leaving it masked.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2793:1054",
+  "create": true,
+  "name": "sb_irq_handler",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Interrupt handler: Sound Blaster IRQ (installed by sb_init with setvect). Restarts DMA on the freshly mixed half (length 0x207), toggles the half DS:1ef4, zeroes the 16-bit mix buffer DS:65ec, mixes every busy channel with 8.8 fixed-point resampling (per-channel tables DS:65f8..66d7), clips, maps through the volume table DS:1ef5, acks the DSP (base+0Eh) and sends EOI. Original bugs: +0x80 clips to 0x00; EOI goes only to the slave PIC for IRQ>=8.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2793:127f",
+  "name": "sb_reset_dsp",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Sound Blaster: resets the DSP (base+6, 1 then 0 with a delay loop; no wait for the 0AAh ready byte). Returns nothing.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1293",
+  "create": true,
+  "name": "snd_shutdown",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma exit routine (priority 100, exit table DS:27e8): if an SB ISR is installed (DS:1efe), turns the speaker off, resets DMA (2793:0a71), waits for the DSP, masks the IRQ in the PIC, restores the old vector and clears DS:1efe; always calls gus_reset.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:14c2",
+  "name": "sb_init",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Initialises the Sound Blaster: parses BLASTER, resets the DSP, allocates the DMA/mix buffers, installs the IRQ handler 2793:1054, sets the rate and volume table and runs a 2-byte test DMA (marker 0x2b must change within 8 BIOS ticks). Also a #pragma startup routine (priority 100, startup table DS:27a0) and called again by snd_init; the second call skips allocation and vector install. Original bugs: the 64K-boundary check can never be true; DMA page/offset ignore the carry; 16-bit DMA uses byte addresses and the unmask masks. (Decompilation failed.)",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2793:18e2",
+  "name": "snd_stop_channel",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "channel",
+    "type": "char"
+   }
+  ],
+  "comment": "Stops a playing channel. Returns 1 (AL) if it was active.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:191c",
+  "name": "snd_stop_all",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [],
+  "comment": "Stops all channels, resumes the volume and returns the number of channels stopped. Original bug: loops channel 0..num_channels-1, so channel 0 is a no-op and the last channel is never stopped.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1952",
+  "name": "snd_free_sample",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "handle",
+    "type": "char"
+   }
+  ],
+  "comment": "Frees an SB sample buffer (table DS:1ef9) and shrinks the sample count DS:1e61. Returns 1 (AL) for an invalid handle.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:19cd",
+  "name": "snd_free_all_samples",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [],
+  "comment": "Frees all loaded samples (SB) or resets the GUS DRAM allocation. Returns AL (1 = nothing to do).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1a10",
+  "name": "snd_play_sample",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "sample",
+    "type": "int"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   },
+   {
+    "name": "priority",
+    "type": "char"
+   }
+  ],
+  "comment": "Plays a sample on a free (or lower/equal priority) channel. flags&1 = loop, flags&2 = do not start if a voice with the same priority is playing. Returns the 1-based channel in AL, or 0.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1bf4",
+  "name": "snd_load_blaster_cfg",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma startup routine (priority 90, startup table DS:27a6; no direct callers): reads blaster.cfg (validated against bios_date_checksum): enable flag, port DS:1edf, IRQ DS:1ee1 and DMA DS:1ee3. Sets DS:1f04 and clears the BLASTER/ULTRASND env vars (sb_enabled=0 only has an effect by clearing ULTRASND, since sb_init sets DS:1e59=1 again).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2793:1d07",
+  "create": true,
+  "name": "snd_startup_nop",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Empty #pragma startup routine (priority 150, startup table DS:27ac): a bare RETF.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2963:0008",
+  "create": true,
+  "name": "critical_error_handler",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "errval",
+    "type": "int"
+   },
+   {
+    "name": "ax",
+    "type": "int"
+   },
+   {
+    "name": "bp",
+    "type": "int"
+   },
+   {
+    "name": "si",
+    "type": "int"
+   }
+  ],
+  "comment": "Critical-error (INT 24h) handler installed by install_critical_error_handler via harderr: never prompts; the failing DOS call returns an error (hardretn) - 'path not found' for disk errors (ax>=0), 'file not found' otherwise. Called by the Borland RTL harderr stub.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2971:04cc",
+  "name": "sprite_load_alloc",
+  "convention": "__cdecl16far",
+  "return": "void far *",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "flags",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Wrapper: loads a sprite via sprite_load into a newly allocated buffer and returns its far pointer (NULL on error). flags are ORed with SPR_ALLOC and passed to sprite_load (bit 0 = sequential archive read).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "29ee:01a2",
+  "name": "palette_load_into",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "buffer",
+    "type": "uchar far *"
+   },
+   {
+    "name": "flags",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Loads a palette file into the given buffer via palette_load; returns 2 if buffer is NULL. flags & 5 (sequential read / set DAC) are passed to palette_load.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a0b:0008",
+  "create": true,
+  "name": "sprite_remap_to_palette",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "sprite",
+    "type": "byte far *"
+   },
+   {
+    "name": "src_palette",
+    "type": "uchar far *"
+   },
+   {
+    "name": "dst_palette",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Remaps the pixels of a planar sprite from src_palette to the nearest colours of dst_palette (remap table built with palette_find_nearest, pixels rewritten with sprite_get_pixel/sprite_set_pixel). Only called by 3053:0008 when a palette is given (never in practice). Not ported.",
+  "confidence": "low"
+ },
+ {
+  "entry": "2a27:00c8",
+  "name": "remap_screen_rect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "x2",
+    "type": "int"
+   },
+   {
+    "name": "y2",
+    "type": "int"
+   },
+   {
+    "name": "remap",
+    "type": "uchar far *"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Replaces every pixel of the screen rectangle (x1,y1)-(x2,y2) on the page at VRAM offset 'page' by remap[pixel], plane by plane (stride DS:1d61).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a27:0172",
+  "name": "tint_screen_rect",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "x2",
+    "type": "int"
+   },
+   {
+    "name": "y2",
+    "type": "int"
+   },
+   {
+    "name": "r",
+    "type": "int"
+   },
+   {
+    "name": "g",
+    "type": "int"
+   },
+   {
+    "name": "b",
+    "type": "int"
+   },
+   {
+    "name": "percent",
+    "type": "char"
+   },
+   {
+    "name": "palette",
+    "type": "uchar far *"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Tints a screen rectangle towards (r,g,b) by percent (b == TINT_GREY: g = b = r): builds a remap table (reading the DAC if palette is NULL) and applies it with remap_screen_rect. Used for dialog shading.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a27:0218",
+  "name": "remap_sprite_shadow",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "sprite",
+    "type": "uchar far *"
+   },
+   {
+    "name": "remap",
+    "type": "uchar far *"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Remaps the screen pixels under the non-zero pixels of a planar sprite (shadow effect) on the page at VRAM offset 'page'.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a62:0005",
+  "name": "text_input_dialog",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "prompt",
+    "type": "char far *"
+   },
+   {
+    "name": "buffer",
+    "type": "char far *"
+   },
+   {
+    "name": "maxlen",
+    "type": "char"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "flags",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws a shaded box with prompt text (saving background unless flag 0x100), runs line editor 30bc:000a into buffer, restores background. Returns 1 if input empty/cancelled. Never frees its background buffer (leak).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a80:000f",
+  "create": true,
+  "name": "bios_ticks_elapsed",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "min_ticks",
+    "type": "int"
+   }
+  ],
+  "comment": "Returns the BIOS ticks elapsed since the stored mark DS:2068 if at least min_ticks have passed (then resets the mark), else 0. No callers.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2a80:0057",
+  "create": true,
+  "name": "timer_isr",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Interrupt handler: INT 8 (PIT) installed by timer_set_rate for rates >= 100%. Counts game ticks (DS:69e0/69e4) and chains to the BIOS handler (DS:69dc) whenever a full 65536 PIT counts have elapsed, otherwise sends EOI itself.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a80:00fa",
+  "create": true,
+  "name": "timer_restore",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma exit routine (priority 80, exit table DS:27ee): timer_set_rate(0), i.e. back to the BIOS timer rate and handler.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a80:0103",
+  "name": "timer_set_rate",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "rate",
+    "type": "int"
+   }
+  ],
+  "comment": "Sets the PIT rate as a percentage of 18.2 Hz (divisor = 65536*100/rate; 100 = BIOS rate). >= 100 installs the game's INT 8 handler 2a80:0057 (old vector DS:69dc) and resets the tick counters DS:69e0/69e4; < 100 restores the BIOS handler and rate. Rate saved in DS:2066.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2a9c:0001",
+  "name": "copy_screen_page",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "src_page",
+    "type": "uint"
+   },
+   {
+    "name": "dst_page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Copies a whole screen page line by line via a temp buffer (get_image 25b9:01ed / put_image 25b9:00fa), width DS:1d63, height DS:1d65. Original bug: calls x_set_doublebuffer without pushing an argument (stale stack word); harmless because double buffering is always already on.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2acb:000c",
+  "name": "draw_sprite_rotated_scaled",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "sprite",
+    "type": "uchar far *"
+   },
+   {
+    "name": "rotation",
+    "type": "uchar"
+   },
+   {
+    "name": "step",
+    "type": "uchar"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws a sprite pixel by pixel with putpixel (25e8:0002), rotated by 90° steps and downscaled by sampling every step-th pixel; skips color 0. The unrotated case draws at (x+1, y+1).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:06a8",
+  "name": "help_load_page",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   },
+   {
+    "name": "offset",
+    "type": "long"
+   }
+  ],
+  "comment": "Opens help file, seeks to offset and reads a topic until '<e'/'<E'/'<!'/EOF into buffer DS:69ee, then decodes markup. Fatal errors 'Help: load #2', 'Help #8', 'Help: #6'. Returns nothing useful (fclose result).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0a52",
+  "name": "help_build_index",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Scans the help file: reads up to 20 '!' header lines (DS:6d6c), then indexes topics '<e', anchors '<#', and page breaks for later lookup. Fatal 'Help: load #1'. Returns nothing useful (fclose result).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2afd:0da5",
+  "name": "help_show",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "topic",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Main help viewer: builds index, allocates buffers, saves screen to XMS, displays the given topic and handles keys (Esc/F10 exit, F1 index, PgUp/PgDn, arrows/Tab links, plain 'K' = previous link, Enter follow, Backspace back with 100-entry history). Restores screen afterwards. Original bugs: frees the saved screen with xms_free(slot) (a slot number, not an XMS handle); copies only 5 of the 6 default colours (6th from uninitialised stack).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2c4a:000b",
+  "create": true,
+  "name": "show_pcx",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "filename",
+    "type": "char far *"
+   }
+  ],
+  "comment": "Loads a PCX (pcx_load_sprite; fatal 'ShowPcx: load error'), fades the palette, shows it centred on the visible page (black border when smaller than the screen) and frees it. Returns 0. Only used by the players/profile menus.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2ca2:01ae",
+  "name": "put_image16",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "img",
+    "type": "void far *"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws a 16-bit image: maps each pixel to the nearest palette colour (2a1b:0040) and plots it; at the same time converts the image in place to a cached 8-bit planar sprite (format byte B2). Images already in B2 format are drawn as normal sprites (25b9:0084). Errors 'put16: format'. Only the low bytes of width and height are used.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2cdf:0006",
+  "name": "draw_sprite_zmasked",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "sprite",
+    "type": "byte far *"
+   },
+   {
+    "name": "depth",
+    "type": "byte"
+   },
+   {
+    "name": "zbuf",
+    "type": "byte far *"
+   },
+   {
+    "name": "direct",
+    "type": "char"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws a planar sprite pixel by pixel, plotting only where the depth map value is <= depth. zbuf is a planar sprite (direct == 0, read via 2af5:000b) or a linear 320-wide byte map (direct != 0). Used by sprite_draw for sprites behind scenery.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2cec:0003",
+  "name": "draw_bevel_panel",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "w",
+    "type": "int"
+   },
+   {
+    "name": "h",
+    "type": "int"
+   },
+   {
+    "name": "r",
+    "type": "char"
+   },
+   {
+    "name": "g",
+    "type": "char"
+   },
+   {
+    "name": "b",
+    "type": "char"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Draws a rounded, shaded panel in colour (r,g,b) with horizontal lines (x_rect_fill_clipped): lighter rim at the top, darker at the bottom, on the page at VRAM offset 'page'.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2e14:000c",
+  "name": "kbd_get_key",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "repeat_ticks",
+    "type": "uchar"
+   }
+  ],
+  "comment": "Auto-repeating key poll for menus: returns the scancode of the key held down (DS:22a2; 0 if none, or a release code). After the first report the same key is reported again only every repeat_ticks BIOS ticks (DS:2244/2248). Reads the BIOS tick counter through far ptr DS:22a4.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2e14:0086",
+  "name": "kbd_wait_key",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "timeout",
+    "type": "int"
+   }
+  ],
+  "comment": "Waits for a key press. Without the custom INT 9 handler it uses BIOS INT 16h; otherwise it polls the last scancode DS:22a2 (0x80 = none) and gives up after the timeout (BIOS ticks via far ptr DS:22a4 -> 0040:006C). Returns the key, or 0 on timeout. timeout 0 = wait forever. Original bug: the ms timeout is converted with /5 instead of /55.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2e14:0103",
+  "create": true,
+  "name": "kbd_isr",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Interrupt handler: INT 9 keyboard ISR (installed by kbd_install_handler). Reads port 60h, stores the scancode in DS:22a2, updates the key-down table 3107:0000 and the event counter DS:2242, calls the keyboard hook far ptr DS:223e (keyboard_to_controls). DS:22a1 selects the mode (<0: BIOS only, 0: game only, >0: game then chain to BIOS DS:223a).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2e14:01e3",
+  "create": true,
+  "name": "kbd_remove_handler",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma exit routine (priority 100, exit table DS:27f4): if installed, restores the old INT 9 vector DS:223a and clears the BIOS shift/ctrl/alt/caps state (0040:0017 &= 0xB0).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2e14:0215",
+  "name": "kbd_install_handler",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "Saves the old INT 9 vector in DS:223a (getvect), installs the game keyboard ISR 2e14:0103 (setvect), clears the key-state table 3107:0000 (16 bytes, own far segment, write-only) and sets the last key DS:22a2=0x80. Removed at exit by 2e14:01e3.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2e39:0004",
+  "name": "joystick_read",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "stick",
+    "type": "char"
+   }
+  ],
+  "comment": "Reads joystick input. stick 0/1 = game port 0x201 stick A/B (timed axis read, scaled using the centre calibration at DS:2253/6f5e and the dead zone DS:2257). stick >=2 = parallel-port joystick on LPT port DS:2252. Stores X in DS:6f62[stick], Y in DS:6f68[stick] (-100..100) and the buttons in DS:6f6e. Original bugs: the LPT select byte is written to I/O port n (the LPT number, a DMA register) instead of the LPT data port; game-port buttons always go to DS:6f6e[0]/[1].",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2e5d:000e",
+  "create": true,
+  "name": "mouse_get_state",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "x",
+    "type": "int far *"
+   },
+   {
+    "name": "y",
+    "type": "int far *"
+   },
+   {
+    "name": "left",
+    "type": "int far *"
+   },
+   {
+    "name": "right",
+    "type": "int far *"
+   },
+   {
+    "name": "middle",
+    "type": "int far *"
+   }
+  ],
+  "comment": "Reads mouse position and buttons (INT 33h fn 3) into *x, *y, *left, *right, *middle. Only caller is the dead routine 2e5d:013a.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2e5d:0049",
+  "name": "mouse_int33",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "func",
+    "type": "int"
+   }
+  ],
+  "comment": "Raw INT 33h call with AX = func, other registers as left by the caller. No callers.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2e5d:0053",
+  "name": "mouse_set_cursor",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "img",
+    "type": "byte far *"
+   }
+  ],
+  "comment": "Sets the mouse cursor sprite: hides the old cursor (restores the background at DS:6f76), stores img in DS:6f7e, computes its size (DS:2289/228b), reallocates the background buffer DS:6f7a and detects the mouse if not done yet (DS:22c4==-2). Fatal 'OoM [mouse]'. Only caller: the startup routine 2e5d:012e (whole mouse code is otherwise dead).",
+  "confidence": "medium"
+ },
+ {
+  "entry": "2e5d:012e",
+  "create": true,
+  "name": "mouse_init_default_cursor",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma startup routine (priority 100, startup table DS:27b2): mouse_set_cursor(default cursor bitmap DS:227c).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2e5d:013a",
+  "create": true,
+  "name": "mouse_update_cursor",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "param_1",
+    "type": "int"
+   },
+   {
+    "name": "param_2",
+    "type": "int"
+   }
+  ],
+  "comment": "Mouse/cursor update routine (dead code, no callers): polls the mouse (mouse_get_state 2e5d:000e, results DS:226a..227a with button edge flags), applies the x scale DS:22c5, moves/clamps the cursor position DS:2262/2264 (0..319, 0..198) and redraws the cursor with background save (DS:6f7a/6f7e). Key value table CS:0403.",
+  "confidence": "low"
+ },
+ {
+  "entry": "2e9f:0003",
+  "create": true,
+  "name": "restore_bios_state",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma exit routine (priority 65, exit table DS:27fa): clears the BIOS keyboard toggle flags (0040:0017 &= 0xF0) and switches back to the startup video mode DS:22a0 (text mode 3) if the current mode differs.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2ec3:0009",
+  "name": "draw_menu_items",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "items",
+    "type": "char far *"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "selected",
+    "type": "char"
+   },
+   {
+    "name": "sel_color",
+    "type": "byte"
+   }
+  ],
+  "comment": "Draws a comma-separated item list right-aligned at x, one item per line, highlighting item 'selected' with sel_color; a leading '-' of an item is not drawn. selected < 0 only measures. Returns max_width + item_count*256.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2ec3:0142",
+  "name": "list_select_dialog",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x1",
+    "type": "int"
+   },
+   {
+    "name": "y1",
+    "type": "int"
+   },
+   {
+    "name": "x2",
+    "type": "int"
+   },
+   {
+    "name": "y2",
+    "type": "int"
+   },
+   {
+    "name": "menu",
+    "type": "char far *"
+   },
+   {
+    "name": "list",
+    "type": "char far *"
+   },
+   {
+    "name": "stride",
+    "type": "char"
+   },
+   {
+    "name": "count",
+    "type": "int"
+   },
+   {
+    "name": "sel",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "flags",
+    "type": "int"
+   }
+  ],
+  "comment": "Modal scrollable list box (x1,y1)-(x2,y2) of 'count' strings spaced 'stride' bytes apart in list, with an optional comma-separated side menu (temporarily modified, must be writable). sel < 0 preselects menu item -1-sel. Key table CS:0b09. Returns the selected index + menu_item<<12, or -1 on cancel / out of memory. Original quirk: an item starting with '-' sets the menu selection to the item count.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2f77:0001",
+  "create": true,
+  "name": "init_country_info",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma startup routine (priority 65, startup table DS:27b8): DOS country info (INT 21h AX=3800h): date format -> DS:22bd (clamped 0/1), date separator -> DS:22bc, country code -> DS:22be (358 = Finland enables the Finnish order info at exit).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2f7c:0006",
+  "create": true,
+  "name": "xms_init",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma startup routine (priority 0x59, startup table DS:27be): XMS detection. INT 2Fh AX=4300h; if AL==80h sets DS:22c6=1, gets the driver entry (AX=4310h) into DS:6f84 and calls XMS function 00h, storing AL/BL/DL in DS:6f82/6f83/22c7 (never read). Bytes 2f7c:0000-0005 belong to the previous segment.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2f7c:008a",
+  "name": "xms_free",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "handle",
+    "type": "uint"
+   }
+  ],
+  "comment": "XMS function 0Ah (free extended memory block) through the driver entry DS:6f84; stores AL (not BL) in the error DS:22c8; returns 2 if no XMS driver. Callers: the exit routine 2f8e:0004 (store handle) and help_show 2afd:0da5, which passes an XMS image slot number instead of a handle (original bug).",
+  "confidence": "low"
+ },
+ {
+  "entry": "2f8e:0004",
+  "create": true,
+  "name": "xms_image_store_exit",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [],
+  "comment": "#pragma exit routine (priority 100, exit table DS:2800): frees the XMS image store block (handle DS:6f8a) if any slot is used (DS:22cc != 0).",
+  "confidence": "high"
+ },
+ {
+  "entry": "2f8e:00c4",
+  "name": "xms_image_get_size",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "slot",
+    "type": "int"
+   },
+   {
+    "name": "w",
+    "type": "int far *"
+   },
+   {
+    "name": "h",
+    "type": "int far *"
+   }
+  ],
+  "comment": "Reads the directory entry of an XMS image slot and returns its width (pixels, planes*4) and height through far pointers; 0,0 for slot <= 0.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2f8e:0267",
+  "name": "xms_put_image",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "slot",
+    "type": "int"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "src_x",
+    "type": "int"
+   },
+   {
+    "name": "src_y",
+    "type": "int"
+   },
+   {
+    "name": "src_x2",
+    "type": "int"
+   },
+   {
+    "name": "src_y2",
+    "type": "int"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Blits (part of) an XMS image slot straight into planar VGA memory at (x,y) on the page at VRAM offset 'page'. src_x/src_x2 are pixels (rounded to 4), src_y/src_y2 rows; src_x2 or src_y2 of 0 mean full width/height. Returns 1 for an invalid slot, else 0.",
+  "confidence": "high"
+ },
+ {
+  "entry": "2ff2:000a",
+  "name": "xms_draw_image",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "slot",
+    "type": "int"
+   },
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "page",
+    "type": "uint"
+   }
+  ],
+  "comment": "Loads an XMS image slot into a temporary buffer and draws it with x_put_masked_pbm at (x,y) on page, then frees the buffer. Returns 1 (AL) for an invalid slot, else 0 (also when out of memory). The apparent call of 1fcc:0340 was a Ghidra near-jump wrap bug: it is JMP 2ff2:00e0 (the epilogue).",
+  "confidence": "high"
+ },
+ {
+  "entry": "3000:0002",
+  "name": "message_popup",
+  "convention": "__cdecl16far",
+  "return": "byte",
+  "params": [
+   {
+    "name": "text",
+    "type": "char far *"
+   },
+   {
+    "name": "cx",
+    "type": "int"
+   },
+   {
+    "name": "cy",
+    "type": "int"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "flags",
+    "type": "byte"
+   }
+  ],
+  "comment": "Draws a framed message box centred on (cx,cy) with text in font (flags & 4 = shadow). Unless flags & 1 (no wait) it saves the background, waits for a key (kbd_wait_key) and restores. Returns the key (0 with no-wait).",
+  "confidence": "high"
+ },
+ {
+  "entry": "3018:0005",
+  "create": true,
+  "name": "color_dialog",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "title",
+    "type": "char far *"
+   },
+   {
+    "name": "r",
+    "type": "char far *"
+   },
+   {
+    "name": "g",
+    "type": "char far *"
+   },
+   {
+    "name": "b",
+    "type": "char far *"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   }
+  ],
+  "comment": "Small RGB colour picker at (x,y) with a title and three bars with blinking cursors; edits *r,*g,*b (6-bit). Returns 0 = accepted, 1 = cancelled, 2 = out of memory. Original bug: compares the BIOS tick against an uninitialised local at start. Used by the profile editor.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "3053:0008",
+  "create": true,
+  "name": "show_image",
+  "convention": "__cdecl16far",
+  "return": "char",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "name",
+    "type": "char far *"
+   },
+   {
+    "name": "flags",
+    "type": "uchar"
+   },
+   {
+    "name": "pal_src",
+    "type": "uchar far *"
+   },
+   {
+    "name": "pal_dst",
+    "type": "uchar far *"
+   }
+  ],
+  "comment": "Loads the next image of the archive read sequentially (flags -> res open mode) and draws it opaque at (x,y). If pal_dst is non-NULL the image is first remapped from pal_src to pal_dst (2a0b:0008). The only caller (track screens) passes NULL palettes.",
+  "confidence": "medium"
+ },
+ {
+  "entry": "3094:000c",
+  "name": "gfx_reset_mode",
+  "convention": "__cdecl16far",
+  "return": "void",
+  "params": [
+   {
+    "name": "mode",
+    "type": "int"
+   },
+   {
+    "name": "width",
+    "type": "int"
+   }
+  ],
+  "comment": "Blacks out the palette, clears VGA (A000) and text (B800) memory, waits, then sets the Mode X mode via x_set_mode(mode, width) and x_set_doublebuffer(DS:1d65). Original bug: writes only the sequencer index (map mask) without a value.",
+  "confidence": "high"
+ },
+ {
+  "entry": "30bc:000a",
+  "name": "text_input_line",
+  "convention": "__cdecl16far",
+  "return": "int",
+  "params": [
+   {
+    "name": "x",
+    "type": "int"
+   },
+   {
+    "name": "y",
+    "type": "int"
+   },
+   {
+    "name": "buf",
+    "type": "char far *"
+   },
+   {
+    "name": "maxlen",
+    "type": "char"
+   },
+   {
+    "name": "font",
+    "type": "void far *"
+   },
+   {
+    "name": "flags",
+    "type": "uint"
+   }
+  ],
+  "comment": "Interactive single-line text editor at (x,y) with a blinking underline cursor (INT 16h AH=1 / INT 21h AH=7); edits buf up to maxlen chars. flags: TI_* bits. Enter accepts, Esc clears the buffer. Sets DS:22a1=1 so the INT 9 handler chains to the BIOS. Returns 1 if out of memory, else 0.",
+  "confidence": "high"
+ }
+]

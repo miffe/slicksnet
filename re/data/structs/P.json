@@ -1,0 +1,1120 @@
+{
+ "structs": [],
+ "globals": [
+  {
+   "address": "3108:0094",
+   "name": "g_video_mode",
+   "type": "uchar",
+   "comment": "Video mode selected with -d<n> (parse_command_line)"
+  },
+  {
+   "address": "3108:0097",
+   "name": "g_weapon_reload",
+   "type": "int[8]",
+   "comment": "frames between shots"
+  },
+  {
+   "address": "3108:00a7",
+   "name": "g_weapon_sprite_off",
+   "type": "char[8]",
+   "comment": "sprite centre offset of the projectile"
+  },
+  {
+   "address": "3108:00af",
+   "name": "g_weapon_damage",
+   "type": "int[8]",
+   "comment": "damage_player amount on a hit"
+  },
+  {
+   "address": "3108:00bf",
+   "name": "g_weapon_push",
+   "type": "char[8]",
+   "comment": "push factor on a hit (velocity * push / mass)"
+  },
+  {
+   "address": "3108:00c7",
+   "name": "g_weapon_size",
+   "type": "char[8]",
+   "comment": "(was g_00c7) capacity units per weapon"
+  },
+  {
+   "address": "3108:00cf",
+   "name": "g_weapon_shots",
+   "type": "char[8]",
+   "comment": "projectiles per shot"
+  },
+  {
+   "address": "3108:00d7",
+   "name": "g_weapon_spread",
+   "type": "char[8]",
+   "comment": "random velocity spread"
+  },
+  {
+   "address": "3108:00df",
+   "name": "g_weapon_lifetime",
+   "type": "int[8]",
+   "comment": "projectile lifetime (frames)"
+  },
+  {
+   "address": "3108:00ef",
+   "name": "g_weapon_ai_range",
+   "type": "char[8]",
+   "comment": "AI line-of-fire range (<0 = fires backwards)"
+  },
+  {
+   "address": "3108:00f7",
+   "name": "g_weapon_speed",
+   "type": "char[8]",
+   "comment": "projectile speed (<0 = backwards)"
+  },
+  {
+   "address": "3108:00ff",
+   "name": "g_weapon_hit_mode",
+   "type": "char[8]",
+   "comment": "impact effect: 0 dust spark, 1 explosion, 2 bright spark"
+  },
+  {
+   "address": "3108:0107",
+   "name": "g_weapon_muzzle",
+   "type": "char[8]",
+   "comment": "muzzle flash speed (0 = none)"
+  },
+  {
+   "address": "3108:011f",
+   "name": "g_weapon_sample",
+   "type": "char[8]",
+   "comment": "index into the sample table (DS:44e6)"
+  },
+  {
+   "address": "3108:0127",
+   "name": "g_weapon_hit_sample",
+   "type": "char[8]",
+   "comment": "sample index played when a car is hit"
+  },
+  {
+   "address": "3108:013c",
+   "name": "g_special_block_ids",
+   "type": "char[5]"
+  },
+  {
+   "address": "3108:0141",
+   "name": "g_special_block_offset",
+   "type": "char[5]"
+  },
+  {
+   "address": "3108:0146",
+   "name": "g_block_layer",
+   "type": "char[5]",
+   "comment": "Special block (O,P,Q,R,Y) layer table (race.c s_block_layer)"
+  },
+  {
+   "address": "3108:014b",
+   "name": "g_block_dir",
+   "type": "char[5]",
+   "comment": "Special block direction: >0 pushable, <0 reset at final lap"
+  },
+  {
+   "address": "3108:0150",
+   "name": "g_block_frame_of",
+   "type": "char[9]",
+   "comment": "Special block sprite frame table"
+  },
+  {
+   "address": "3108:03bf",
+   "name": "g_key_scancodes",
+   "type": "byte[69]",
+   "comment": "Scancodes that have a printable name (index 0 = none); names at DS:0404"
+  },
+  {
+   "address": "3108:0404",
+   "name": "g_key_names",
+   "type": "char[69][5]",
+   "comment": "Printable key names for g_key_scancodes"
+  },
+  {
+   "address": "3108:0562",
+   "name": "g_car_engine_sample",
+   "type": "char[10]",
+   "comment": "Engine sample index per car type"
+  },
+  {
+   "address": "3108:056c",
+   "name": "g_car_sound_base",
+   "type": "char[10]",
+   "comment": "Engine pitch base per car type"
+  },
+  {
+   "address": "3108:0576",
+   "name": "g_car_sound_mul",
+   "type": "char[10]",
+   "comment": "Engine pitch factor per car type"
+  },
+  {
+   "address": "3108:05c5",
+   "name": "g_show_xms_usage",
+   "type": "uchar",
+   "comment": "Set by -d<n>: show XMS usage"
+  },
+  {
+   "address": "3108:062b",
+   "name": "g_sprites_062b",
+   "type": "byte far *[3]"
+  },
+  {
+   "address": "3108:0637",
+   "name": "g_sprite_0637",
+   "type": "byte far *"
+  },
+  {
+   "address": "3108:063b",
+   "name": "g_sprite_063b",
+   "type": "byte far *"
+  },
+  {
+   "address": "3108:063f",
+   "name": "g_sprites_063f",
+   "type": "byte far *[3]"
+  },
+  {
+   "address": "3108:064b",
+   "name": "g_default_key_bindings",
+   "type": "PlayerControls[4]",
+   "comment": "Default key bindings (accel, brake, left, right, fire) for players 1-4"
+  },
+  {
+   "address": "3108:0662",
+   "name": "g_dir_dx",
+   "type": "char[16]",
+   "comment": "direction vector x*100 per heading/0x4b0"
+  },
+  {
+   "address": "3108:0672",
+   "name": "g_dir_dy",
+   "type": "char[16]",
+   "comment": "direction vector y*100"
+  },
+  {
+   "address": "3108:0682",
+   "name": "g_joy_poll_timer",
+   "type": "int[4]",
+   "comment": "countdown to the next game-port read"
+  },
+  {
+   "address": "3108:068b",
+   "name": "g_edge_colors",
+   "type": "byte[5][6]",
+   "comment": "smooth_track_edges rules: {colour, colour if only right neighbours match, colour if only left neighbours match, other colours of the group...}"
+  },
+  {
+   "address": "3108:06a9",
+   "name": "g_mask_rule",
+   "type": "char[38]",
+   "comment": "track_stamp_object_mask: object mask colour -> stamping rule"
+  },
+  {
+   "address": "3108:06cf",
+   "name": "g_mask_value",
+   "type": "byte[38]",
+   "comment": "track_stamp_object_mask: object mask colour -> surface value"
+  },
+  {
+   "address": "3108:0737",
+   "name": "g_0737",
+   "type": "char",
+   "comment": "cached HUD ammo bar colour (0 = colours not looked up yet)"
+  },
+  {
+   "address": "3108:14b6",
+   "name": "g_option_names",
+   "type": "char[16][15]",
+   "comment": "OPTIONS menu labels (13 GameOptions + CONTROLLERS, CLEAR TOP10s, EXIT)"
+  },
+  {
+   "address": "3108:15ab",
+   "name": "g_game_mode_names",
+   "type": "char[5][12]",
+   "comment": "Game mode names CLASSIC/WEAPONS/TUNING/TUNE+WPNS/CUSTOM"
+  },
+  {
+   "address": "3108:16eb",
+   "name": "g_menu_cursor",
+   "type": "int",
+   "comment": "track select menu cursor (kept between calls)"
+  },
+  {
+   "address": "3108:16ed",
+   "name": "g_menu_top",
+   "type": "int",
+   "comment": "first visible track"
+  },
+  {
+   "address": "3108:1795",
+   "name": "g_menu_glow",
+   "type": "int",
+   "comment": "(was g_1795) REGISTERED text glow counter 0..2000"
+  },
+  {
+   "address": "3108:179a",
+   "name": "g_load_progress",
+   "type": "int",
+   "comment": "(was g_179a) last drawn loading bar width"
+  },
+  {
+   "address": "3108:17cf",
+   "name": "g_perf_stat_part",
+   "type": "char[7]",
+   "comment": "calc_player_car_stats: upgrade part driving each of the 7 performance values"
+  },
+  {
+   "address": "3108:17d6",
+   "name": "g_perf_stat_table",
+   "type": "int[42]",
+   "comment": "calc_player_car_stats: value at levels 0,4,8,12,16,20 for each of the 7 stats (level 20 reads one past a row)"
+  },
+  {
+   "address": "3108:1e99",
+   "name": "g_gus_volume_curve",
+   "type": "byte[32]",
+   "comment": "GUS volume curve (gus_set_volume copies it to the stack; reads a 33rd entry = the stack index)"
+  },
+  {
+   "address": "3108:1eb9",
+   "name": "g_gus_voice_rates",
+   "type": "uint[19]",
+   "comment": "GUS output rate for 14..32 active voices"
+  },
+  {
+   "address": "3108:1ee7",
+   "name": "g_sb_dma_cmd_hs",
+   "type": "byte"
+  },
+  {
+   "address": "3108:1ee8",
+   "name": "g_sb_dma_mode",
+   "type": "byte"
+  },
+  {
+   "address": "3108:1ef4",
+   "name": "g_sb_dma_half",
+   "type": "byte",
+   "comment": "DMA buffer half being played (0/1)"
+  },
+  {
+   "address": "3108:1ef5",
+   "name": "g_sb_volume_table",
+   "type": "byte far *",
+   "comment": "256-entry 8-bit volume lookup"
+  },
+  {
+   "address": "3108:1efe",
+   "name": "g_sb_old_isr",
+   "type": "void far *"
+  },
+  {
+   "address": "3108:2050",
+   "name": "g_2050",
+   "type": "char",
+   "comment": "tint percentage used for dialog shading"
+  },
+  {
+   "address": "3108:2068",
+   "name": "g_elapsed_mark",
+   "type": "ulong",
+   "comment": "last mark of bios_ticks_elapsed()"
+  },
+  {
+   "address": "3108:208e",
+   "name": "g_help_win_x1",
+   "type": "int",
+   "comment": "help window, set by <window>"
+  },
+  {
+   "address": "3108:2090",
+   "name": "g_help_win_y1",
+   "type": "int"
+  },
+  {
+   "address": "3108:2092",
+   "name": "g_help_win_x2",
+   "type": "int"
+  },
+  {
+   "address": "3108:2094",
+   "name": "g_help_win_y2",
+   "type": "int"
+  },
+  {
+   "address": "3108:2096",
+   "name": "g_help_font",
+   "type": "FontHeader far *"
+  },
+  {
+   "address": "3108:209a",
+   "name": "g_help_topic_prefix",
+   "type": "char[6]",
+   "comment": "set by <option country>, tried before plain names"
+  },
+  {
+   "address": "3108:20a0",
+   "name": "g_help_default_r",
+   "type": "char[5]",
+   "comment": "help_show default colour component for the 5 help colours (help_show copies 5 bytes; the 6th colour came from uninitialised stack)"
+  },
+  {
+   "address": "3108:20a5",
+   "name": "g_help_default_g",
+   "type": "char[5]",
+   "comment": "help_show default colour component for the 5 help colours (help_show copies 5 bytes; the 6th colour came from uninitialised stack)"
+  },
+  {
+   "address": "3108:20aa",
+   "name": "g_help_default_b",
+   "type": "char[5]",
+   "comment": "help_show default colour component for the 5 help colours (help_show copies 5 bytes; the 6th colour came from uninitialised stack)"
+  },
+  {
+   "address": "3108:223e",
+   "name": "g_controls_callback",
+   "type": "void far *",
+   "comment": "Far function pointer: keyboard hook called by the INT 9 handler 2e14:0103 after each scancode (main sets it to keyboard_to_controls 1413:0ef8). Runs inside the ISR."
+  },
+  {
+   "address": "3108:2242",
+   "name": "g_kbd_event_count",
+   "type": "uint",
+   "comment": "scancodes received (unused)"
+  },
+  {
+   "address": "3108:2244",
+   "name": "g_kbd_repeat_ticks",
+   "type": "ulong",
+   "comment": "BIOS tick of the last repeat"
+  },
+  {
+   "address": "3108:2248",
+   "name": "g_kbd_repeating",
+   "type": "uchar",
+   "comment": "key already reported once"
+  },
+  {
+   "address": "3108:2249",
+   "name": "g_kbd_prev_scancode",
+   "type": "uchar",
+   "comment": "previous raw byte (E0 prefix)"
+  },
+  {
+   "address": "3108:227c",
+   "name": "g_default_mouse_cursor",
+   "type": "byte[8]",
+   "comment": "Default mouse cursor PBM (1 column x 1 line), set by startup routine 2e5d:012e"
+  },
+  {
+   "address": "3108:22a0",
+   "name": "g_x_text_video_mode",
+   "type": "byte",
+   "comment": "(was g_22a0) video mode restored by x_text_mode, 3"
+  },
+  {
+   "address": "3108:22a1",
+   "name": "g_22a1",
+   "type": "char",
+   "comment": "INT 9 handler mode (signed): <0 keys go to the BIOS only (help_show sets 0xff), 0 game only, >0 game then chain to the BIOS (text_input_line sets 1)"
+  },
+  {
+   "address": "3108:22a8",
+   "name": "g_text_screen",
+   "type": "uint far *",
+   "comment": "Far pointer B800:0000 (text screen)"
+  },
+  {
+   "address": "3108:22be",
+   "name": "g_country_code",
+   "type": "uint",
+   "comment": "DOS country code from INT 21h AX=3800h (startup routine 2f77:0001). 358 (Finland) selects the Finnish order info printed at exit and the help topic prefix."
+  },
+  {
+   "address": "3108:22c5",
+   "name": "g_x_mouse_x_scale",
+   "type": "byte",
+   "comment": "(was g_22c5) set by x_set_mode: 2 if the mouse x after reset is > 240, else 1"
+  },
+  {
+   "address": "3108:22c7",
+   "name": "g_xms_hma_exists",
+   "type": "byte",
+   "comment": "(DL)"
+  },
+  {
+   "address": "3108:2334",
+   "name": "g_busy_shown",
+   "type": "char",
+   "comment": "busy icon is on screen"
+  },
+  {
+   "address": "3108:2335",
+   "name": "g_busy_counter",
+   "type": "uchar",
+   "comment": "cycles the busy icon colour"
+  },
+  {
+   "address": "3108:2806",
+   "name": "g_2806",
+   "type": "uint[4]",
+   "comment": "AI: g_ai_timer threshold (350 normal, 50 while heading for the pit)"
+  },
+  {
+   "address": "3108:280e",
+   "name": "g_player_weapon",
+   "type": "char[4]",
+   "comment": "current weapon slot (-1 none)"
+  },
+  {
+   "address": "3108:2812",
+   "name": "g_player_fire",
+   "type": "char[4]",
+   "comment": "fire request: 0 none, 1 fire, 2 next weapon"
+  },
+  {
+   "address": "3108:2816",
+   "name": "g_sprite_2816",
+   "type": "byte far *",
+   "comment": "used by race_main_loop"
+  },
+  {
+   "address": "3108:281a",
+   "name": "g_sprite_281a",
+   "type": "byte far *",
+   "comment": "used by race_main_loop"
+  },
+  {
+   "address": "3108:281e",
+   "name": "g_281e",
+   "type": "byte far *",
+   "comment": "muzzle flash image (was g_281e+g_2820), loaded by load_game_graphics"
+  },
+  {
+   "address": "3108:2822",
+   "name": "g_sprite_2822",
+   "type": "byte far *",
+   "comment": "used by race_main_loop"
+  },
+  {
+   "address": "3108:2832",
+   "name": "g_sprite_2832",
+   "type": "byte far *"
+  },
+  {
+   "address": "3108:2836",
+   "name": "g_2836",
+   "type": "byte far *",
+   "comment": "'weapons' start banner image (was g_2836+g_2838)"
+  },
+  {
+   "address": "3108:283a",
+   "name": "g_sprites_283a",
+   "type": "byte far *[8]",
+   "comment": "used by race_main_loop"
+  },
+  {
+   "address": "3108:285a",
+   "name": "g_sprites_285a",
+   "type": "byte far *[3]",
+   "comment": "used by spawn_explosion_sprites"
+  },
+  {
+   "address": "3108:2866",
+   "name": "g_sprites_2866",
+   "type": "byte far *[4]",
+   "comment": "used by spawn_explosion_sprites"
+  },
+  {
+   "address": "3108:2876",
+   "name": "g_sprites_2876",
+   "type": "byte far *[3]"
+  },
+  {
+   "address": "3108:2986",
+   "name": "g_2986",
+   "type": "int",
+   "comment": "number of special (pushable/animated) blocks"
+  },
+  {
+   "address": "3108:2988",
+   "name": "g_2988",
+   "type": "int[100]",
+   "comment": "special block x*16"
+  },
+  {
+   "address": "3108:2a50",
+   "name": "g_2a50",
+   "type": "int[100]",
+   "comment": "special block y*16"
+  },
+  {
+   "address": "3108:2b18",
+   "name": "g_2b18",
+   "type": "int[100]",
+   "comment": "per special block, cleared on load"
+  },
+  {
+   "address": "3108:2be0",
+   "name": "g_2be0",
+   "type": "int[100]",
+   "comment": "per special block, cleared on load"
+  },
+  {
+   "address": "3108:2ca8",
+   "name": "g_2ca8",
+   "type": "char[100]",
+   "comment": "special block type 0..4"
+  },
+  {
+   "address": "3108:2d0c",
+   "name": "g_2d0c",
+   "type": "uchar[100]",
+   "comment": "per special block: 1 = active"
+  },
+  {
+   "address": "3108:2d70",
+   "name": "g_block_sprite",
+   "type": "char[100]",
+   "comment": "sprite id of each special block"
+  },
+  {
+   "address": "3108:2ea2",
+   "name": "g_2ea2",
+   "type": "char",
+   "comment": "number of line-of-sight (waypoint -> pit object) pairs in g_2ea4/g_2ec2 (precompute_line_of_sight)"
+  },
+  {
+   "address": "3108:2ea4",
+   "name": "g_2ea4",
+   "type": "uchar[30]",
+   "comment": "line-of-sight pairs: waypoint index"
+  },
+  {
+   "address": "3108:2ec2",
+   "name": "g_2ec2",
+   "type": "uchar[30]",
+   "comment": "line-of-sight pairs: damage object index"
+  },
+  {
+   "address": "3108:2ee0",
+   "name": "g_2ee0",
+   "type": "int[10]",
+   "comment": "damage/fuel object x (y in g_2ef4, ai.c)"
+  },
+  {
+   "address": "3108:2ef4",
+   "name": "g_2ef4",
+   "type": "int[10]",
+   "comment": "pit/repair object y (x is track's g_2ee0), filled by load_track"
+  },
+  {
+   "address": "3108:4477",
+   "name": "g_num_players",
+   "type": "char"
+  },
+  {
+   "address": "3108:447a",
+   "name": "g_447a",
+   "type": "char",
+   "comment": "HUD colour for finishing position"
+  },
+  {
+   "address": "3108:447b",
+   "name": "g_447b",
+   "type": "char",
+   "comment": "HUD colour for lap counter"
+  },
+  {
+   "address": "3108:4494",
+   "name": "g_sprite_4494",
+   "type": "byte far *"
+  },
+  {
+   "address": "3108:449a",
+   "name": "g_lang_strings",
+   "type": "char far *[15]",
+   "comment": "language text table (load_language)"
+  },
+  {
+   "address": "3108:44e6",
+   "name": "g_44e6",
+   "type": "char[30]",
+   "comment": "sample handles of the 27 game sounds (was g_44e6/g_44e8)"
+  },
+  {
+   "address": "3108:450c",
+   "name": "g_player_sound_channel",
+   "type": "char[4]",
+   "comment": "engine sound channel"
+  },
+  {
+   "address": "3108:4510",
+   "name": "g_4510",
+   "type": "int",
+   "comment": "start light state 0..5 (gates below it are solid)"
+  },
+  {
+   "address": "3108:4512",
+   "name": "g_car_count",
+   "type": "int",
+   "comment": "number of car types (was g_4512, an int)"
+  },
+  {
+   "address": "3108:451c",
+   "name": "g_player_451c",
+   "type": "char[4]",
+   "comment": "spin direction on surface 18"
+  },
+  {
+   "address": "3108:4520",
+   "name": "g_track_info_author",
+   "type": "char[40]",
+   "comment": "Uppercased author of the track shown by track_info_screen (read_track_author 1413:0a4e reads it from file offset 0x17a)"
+  },
+  {
+   "address": "3108:4648",
+   "name": "g_track_names",
+   "type": "char far *",
+   "comment": "file list of the *.SS tracks (9 bytes per name)"
+  },
+  {
+   "address": "3108:464c",
+   "name": "g_track_count",
+   "type": "int"
+  },
+  {
+   "address": "3108:4db1",
+   "name": "g_last_free_px",
+   "type": "int[4]",
+   "comment": "last position outside walls"
+  },
+  {
+   "address": "3108:4e09",
+   "name": "g_4e09",
+   "type": "int",
+   "comment": "number of AI waypoint rectangles"
+  },
+  {
+   "address": "3108:4e0b",
+   "name": "g_4e0b",
+   "type": "int[300]",
+   "comment": "waypoint x1"
+  },
+  {
+   "address": "3108:5063",
+   "name": "g_5063",
+   "type": "int[300]",
+   "comment": "waypoint y1"
+  },
+  {
+   "address": "3108:52bb",
+   "name": "g_52bb",
+   "type": "int[300]",
+   "comment": "waypoint x2"
+  },
+  {
+   "address": "3108:5513",
+   "name": "g_5513",
+   "type": "int[300]",
+   "comment": "waypoint y2"
+  },
+  {
+   "address": "3108:576b",
+   "name": "g_576b",
+   "type": "int[300]",
+   "comment": "waypoint word 5"
+  },
+  {
+   "address": "3108:59c3",
+   "name": "g_59c3",
+   "type": "int[300]",
+   "comment": "waypoint byte 6"
+  },
+  {
+   "address": "3108:5d47",
+   "name": "g_5d47",
+   "type": "int",
+   "comment": "number of lap checkpoints"
+  },
+  {
+   "address": "3108:5d49",
+   "name": "g_5d49",
+   "type": "int[100]",
+   "comment": "checkpoint x1 (count g_5d47, race.c)"
+  },
+  {
+   "address": "3108:5e11",
+   "name": "g_5e11",
+   "type": "int[100]",
+   "comment": "checkpoint x2"
+  },
+  {
+   "address": "3108:5ed9",
+   "name": "g_5ed9",
+   "type": "int[100]",
+   "comment": "checkpoint y1"
+  },
+  {
+   "address": "3108:5fa1",
+   "name": "g_5fa1",
+   "type": "int[100]",
+   "comment": "checkpoint y2"
+  },
+  {
+   "address": "3108:6069",
+   "name": "g_6069",
+   "type": "int",
+   "comment": "number of AI recovery spots + 1 (entry 0 unused), filled by load_track"
+  },
+  {
+   "address": "3108:606b",
+   "name": "g_ai_spot_x",
+   "type": "int[100]",
+   "comment": "recovery spot x (index 1..g_6069-1); replaces g_606d/g_606f"
+  },
+  {
+   "address": "3108:6133",
+   "name": "g_ai_spot_y",
+   "type": "int[100]",
+   "comment": "recovery spot y; replaces g_6135"
+  },
+  {
+   "address": "3108:61fb",
+   "name": "g_last_free_py",
+   "type": "byte[4]"
+  },
+  {
+   "address": "3108:6295",
+   "name": "g_palette_6295",
+   "type": "uchar far *"
+  },
+  {
+   "address": "3108:629d",
+   "name": "g_joy_prev_fire",
+   "type": "char[4]",
+   "comment": "previous fire input (stick y or button 2)"
+  },
+  {
+   "address": "3108:62a1",
+   "name": "g_control_pressed",
+   "type": "byte[4][4]",
+   "comment": "accel/brake/left/right newly pressed this frame"
+  },
+  {
+   "address": "3108:62b1",
+   "name": "g_control_prev",
+   "type": "byte[4][4]",
+   "comment": "previous accel/brake/left/right"
+  },
+  {
+   "address": "3108:62c1",
+   "name": "g_62c1",
+   "type": "char",
+   "comment": "HUD bar background colour"
+  },
+  {
+   "address": "3108:62c2",
+   "name": "g_62c2",
+   "type": "char",
+   "comment": "HUD damage bar colour"
+  },
+  {
+   "address": "3108:62c3",
+   "name": "g_62c3",
+   "type": "char",
+   "comment": "HUD fuel bar colour"
+  },
+  {
+   "address": "3108:62c4",
+   "name": "g_ai_fire_counter",
+   "type": "byte[4]",
+   "comment": "frames since last fire check"
+  },
+  {
+   "address": "3108:6314",
+   "name": "g_ai_pit",
+   "type": "char[4]",
+   "comment": "0 none, -1 wants pit, 1 driving to pit, 2 in pit"
+  },
+  {
+   "address": "3108:63c0",
+   "name": "g_sprites_63c0",
+   "type": "byte far *[13]",
+   "comment": "per part icon, used by draw_player_hud_bars"
+  },
+  {
+   "address": "3108:63f5",
+   "name": "g_demo_saved_track",
+   "type": "int",
+   "comment": "(was g_63f5) playlist[0] saved by the demo"
+  },
+  {
+   "address": "3108:6461",
+   "name": "g_demo_saved_slots",
+   "type": "int[4]",
+   "comment": "(was g_6461/g_6463) slot profiles saved by the demo"
+  },
+  {
+   "address": "3108:646a",
+   "name": "g_last_font",
+   "type": "FontHeader far *",
+   "comment": "Far pointer to the last font loaded by font_load (used by savegame for message_popup)"
+  },
+  {
+   "address": "3108:65e4",
+   "name": "g_sb_dma_buf",
+   "type": "char far *[2]",
+   "comment": "the two DMA halves (8-bit unsigned)"
+  },
+  {
+   "address": "3108:65ec",
+   "name": "g_sb_mix_buf",
+   "type": "int far *",
+   "comment": "16-bit mix accumulators"
+  },
+  {
+   "address": "3108:65f0",
+   "name": "g_sb_dma_page",
+   "type": "uint[2]",
+   "comment": "DMA page of each half"
+  },
+  {
+   "address": "3108:65f4",
+   "name": "g_sb_dma_offset",
+   "type": "uint[2]",
+   "comment": "DMA offset (low 16 bits of the linear address) of each DMA half (was g_sb_chan_pos: the mixer tables are 1-based, element 0 of each table overlaps the previous variable)"
+  },
+  {
+   "address": "3108:65f8",
+   "name": "g_sb_chan_pos",
+   "type": "char far *[16]",
+   "comment": "SB mixer: sample data start per channel 1..16 (code: DS:65f4 + ch*4)"
+  },
+  {
+   "address": "3108:6638",
+   "name": "g_sb_chan_length",
+   "type": "uint[16]",
+   "comment": "SB mixer: sample length in bytes per channel 1..16 (code: DS:6636 + ch*2; was g_sb_chan_remaining at 6636)"
+  },
+  {
+   "address": "3108:6658",
+   "name": "g_sb_chan_out_total",
+   "type": "uint[16]",
+   "comment": "SB mixer: output samples for the whole sample, channel 1..16 (code: DS:6656 + ch*2; was g_sb_chan_step at 6656)"
+  },
+  {
+   "address": "3108:6678",
+   "name": "g_sb_chan_src_pos",
+   "type": "uint[16]",
+   "comment": "SB mixer: current source byte offset, channel 1..16 (code: DS:6676 + ch*2; was g_sb_chan_frac at 6676)"
+  },
+  {
+   "address": "3108:6698",
+   "name": "g_sb_chan_out_left",
+   "type": "uint[16]",
+   "comment": "SB mixer: output samples still to mix, channel 1..16 (code: DS:6696 + ch*2; was g_sb_chan_step_acc at 6696)"
+  },
+  {
+   "address": "3108:66b8",
+   "name": "g_sb_chan_ratio",
+   "type": "uint[16]",
+   "comment": "SB mixer: source step per output sample (8.8), channel 1..16 (code: DS:66b6 + ch*2; was g_sb_chan_rate_ratio at 66b6)"
+  },
+  {
+   "address": "3108:69f2",
+   "name": "g_help_palette",
+   "type": "uchar[768]",
+   "comment": "copy of the VGA palette"
+  },
+  {
+   "address": "3108:6cf2",
+   "name": "g_help_colors",
+   "type": "uchar[6]",
+   "comment": "palette indices"
+  },
+  {
+   "address": "3108:6cf8",
+   "name": "g_help_line_spacing",
+   "type": "char",
+   "comment": "<dist n>"
+  },
+  {
+   "address": "3108:6cf9",
+   "name": "g_help_next_topic",
+   "type": "char[30]",
+   "comment": "<next name>"
+  },
+  {
+   "address": "3108:6d17",
+   "name": "g_help_prev_topic",
+   "type": "char[30]",
+   "comment": "<prev name>"
+  },
+  {
+   "address": "3108:6d35",
+   "name": "g_help_link_target",
+   "type": "char[40]",
+   "comment": "name of the selected link"
+  },
+  {
+   "address": "3108:6d5d",
+   "name": "g_help_link_followable",
+   "type": "char",
+   "comment": "0 for <ai> links (last link drawn)"
+  },
+  {
+   "address": "3108:6d5e",
+   "name": "g_help_sel_link",
+   "type": "int",
+   "comment": "selected link on the page"
+  },
+  {
+   "address": "3108:6d60",
+   "name": "g_help_center",
+   "type": "char",
+   "comment": "<center> active"
+  },
+  {
+   "address": "3108:6d61",
+   "name": "g_help_default_link",
+   "type": "char",
+   "comment": "<option link n>: link selected on a new page (1-based)"
+  },
+  {
+   "address": "3108:6dbc",
+   "name": "g_help_header_count",
+   "type": "char"
+  },
+  {
+   "address": "3108:6dc7",
+   "name": "g_help_line_link",
+   "type": "int",
+   "comment": "link counter while drawing"
+  },
+  {
+   "address": "3108:6f82",
+   "name": "g_xms_version_lo",
+   "type": "byte",
+   "comment": "(AL, minor XMS version)"
+  },
+  {
+   "address": "3108:6f83",
+   "name": "g_xms_revision_lo",
+   "type": "byte",
+   "comment": "(BL, minor driver revision)"
+  },
+  {
+   "address": "3108:6f8c",
+   "name": "g_busy_bg",
+   "type": "byte[64]",
+   "comment": "Background under the busy icon (show_busy_icon). x_get_pbm(7x8) actually stores > 64 bytes; harmless at the end of DS in the original"
+  }
+ ],
+ "params": [
+  {
+   "entry": "3018:0005",
+   "index": 6,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "1fcc:2f65",
+   "index": 3,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2728:0210",
+   "index": 1,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2728:0254",
+   "index": 1,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2728:0293",
+   "index": 2,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2728:039b",
+   "index": 3,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2728:046d",
+   "index": 1,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2728:0523",
+   "index": 3,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2728:0613",
+   "index": 3,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2793:0729",
+   "index": 0,
+   "name": "fp",
+   "type": "FILE far *"
+  },
+  {
+   "entry": "2a62:0005",
+   "index": 5,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2ca2:01ae",
+   "index": 2,
+   "name": "img",
+   "type": "Image16 far *"
+  },
+  {
+   "entry": "2ec3:0009",
+   "index": 3,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "2ec3:0142",
+   "index": 9,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "3000:0002",
+   "index": 3,
+   "name": "font",
+   "type": "FontHeader far *"
+  },
+  {
+   "entry": "30bc:000a",
+   "index": 4,
+   "name": "font",
+   "type": "FontHeader far *"
+  }
+ ],
+ "returns": [
+  {
+   "entry": "2728:0009",
+   "type": "FontHeader far *"
+  }
+ ]
+}

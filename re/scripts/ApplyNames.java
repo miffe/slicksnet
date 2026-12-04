@@ -80,6 +80,27 @@ public class ApplyNames extends GhidraScript {
                 String entry = o.get("entry").getAsString();
                 Address a = currentProgram.getAddressFactory().getAddress(entry);
                 Function f = a == null ? null : fm.getFunctionAt(a);
+                if (o.has("delete") && o.get("delete").getAsBoolean()) {
+                    if (f != null) { fm.removeFunction(a); println("DELETED " + entry); ok++; }
+                    continue;
+                }
+                if (f == null && o.has("create") && o.get("create").getAsBoolean()) {
+                    if (getInstructionAt(a) == null) {
+                        new ghidra.app.cmd.disassemble.DisassembleCommand(a, null, true).applyTo(currentProgram, monitor);
+                    }
+                    // an address inside an existing (wrong) function body: create anyway as its own function
+                    f = createFunction(a, null);
+                    if (f == null) {
+                        Function parent = fm.getFunctionContaining(a);
+                        if (parent != null) {
+                            println("NOTE " + entry + " was inside " + parent.getName() + "; splitting");
+                            new ghidra.app.cmd.function.CreateFunctionCmd(null, a, null, SourceType.USER_DEFINED, false, true)
+                                .applyTo(currentProgram, monitor);
+                            f = fm.getFunctionAt(a);
+                        }
+                    }
+                    if (f != null) println("CREATED " + entry);
+                }
                 if (f == null) { println("WARN no function at " + entry); warn++; continue; }
                 String name = o.has("name") ? o.get("name").getAsString().trim() : null;
                 try {
