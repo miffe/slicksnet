@@ -84,7 +84,8 @@ a Ghidra project (`ghidra/sns.gpr` / `ghidra/sns.rep`) analysing it. Read this b
    wrong segment, leaving bogus references into other segments and junk `undefined2` auto-data in the middle of
    code. Symptoms: missing case bodies, functions swallowing foreign code, undisassembled gaps. Fix with
    `FixSwitch.java` (drops old refs, adds the real targets + decompiler override) and `RepairFlow.java`.
-7. 9 functions don't decompile (e.g. `race_main_loop`, `sb_init`, some code using the BIOS tick far ptr DS:22a4).
+7. 7 functions don't decompile (e.g. `sb_init`, `kbd_get_key`, `list_select_dialog`, `text_input_line` – mostly code
+   building far pointers into the BIOS data area 0040:xxxx, which the 16-bit decompiler maps out of range).
    Disassemble them instead (capstone works on `ghidra/SLICKS_UNPACKED.EXE`; file offset = header size
    (`e_cparhdr*16`) + (seg-0x1000)*16 + off).
 
