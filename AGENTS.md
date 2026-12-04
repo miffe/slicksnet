@@ -109,6 +109,29 @@ What worked well: export decompiled C to files once, let parallel subagents anal
 for naming, by domain for structs), have them write JSON, validate/merge, then apply in one headless run.
 Always test apply scripts on a copy of `ghidra/sns.gpr`+`ghidra/sns.rep` first and keep a backup.
 
+## Source reconstruction (`src/og/`)
+
+Goal: C/asm source that builds with **Open Watcom v2** (`/opt/watcom`) into a DOS EXE that behaves like the
+original and runs with the original data files. Not byte-identical.
+
+- `./build.sh` (wraps `wmake`; sets `WATCOM`, `PATH`, `INCLUDE=$WATCOM/h` – the DOS headers, not `lh/`).
+  `./build.sh check` compiles all modules without linking, `./build.sh clean`, `./build.sh RELEASE=1`.
+- `./run.sh` copies `og/` data + `build/SLICKS.EXE` into `build/run/` and starts DOSBox-X (`dosbox.conf`:
+  486, XMS, SB16 A220 I7 D1). `--og` runs the original EXE instead; `--headless` runs without a window and prints
+  the program's stdout (redirected to `OUT.TXT`).
+- Flags: `-ml` (large model), `-zp1` (byte packing), `-ecc` (cdecl default, like Borland, so asm interoperates;
+  Watcom CRT headers pin their own convention, verified to link and run), `-2`, debug `-od -d2` by default.
+- Add every new module to `C_OBJS` / `ASM_OBJS` in `makefile`; asm is searched in `xlib/` then `.`.
+- Conventions agreed with the user:
+  - **No Borland CRT port** (segment 1000 is dropped). Use the Watcom C library; Borland-only calls go through a
+    small `bcompat.h`/`.c` (gotoxy, clrscr, findfirst/ffblk, getvect/setvect, harderr, farcoreleft, random…).
+  - **XLIB** (segments 256c–25ee) may use the original XLIB source, adapted to the game's parameter order.
+  - **No central data file**: string literals are inlined at the use site (only strings mutated at runtime or
+    referenced mid-string become named arrays); other globals/tables live in the module that owns them, with
+    `extern`s in that module's header. Shared structs/enums go in `slicks.h`.
+  - Keep shareware/registered behaviour faithful to the original unless told otherwise.
+- `main.c` is currently only a toolchain smoke test.
+
 ## History
 
 1. Unpacked `og/SLICKS.EXE` (PKLITE) → `ghidra/SLICKS_UNPACKED.EXE`, imported + auto-analysed.
@@ -117,6 +140,8 @@ Always test apply scripts on a copy of `ghidra/sns.gpr`+`ghidra/sns.rep` first a
 3. Pass 2: 27 structs (204 fields), 333 globals typed/named, 36 params + 5 returns retyped, 39 DX:AX return fixes.
    Raw `DAT_3108_*` refs in decompiled code dropped from 2659 to 515.
 4. Reorganised: original game files → `og/`, Ghidra project + unpacked EXE → `ghidra/`, analysis data → `re/`.
+5. Open Watcom build skeleton in `src/og/` (makefile, build/run scripts, DOSBox-X config), verified end to end
+   with a smoke-test `main.c` running headless in DOSBox-X.
 
 ## Open items / ideas
 

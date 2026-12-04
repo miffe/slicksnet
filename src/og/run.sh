@@ -1,0 +1,49 @@
+#!/bin/sh
+# Run the game in DOSBox-X with the original data files.
+#   ./run.sh                 run build/SLICKS.EXE
+#   ./run.sh --og            run the original og/SLICKS.EXE instead (for comparison)
+#   ./run.sh --headless      run without a window, capture stdout to build/run/OUT.TXT, then exit
+#   extra arguments after the options are passed to SLICKS.EXE
+set -e
+cd "$(dirname "$0")"
+HERE=$(pwd)
+OG="$HERE/../../og"
+RUN="$HERE/build/run"
+
+USE_OG=0
+HEADLESS=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --og) USE_OG=1; shift ;;
+        --headless) HEADLESS=1; shift ;;
+        *) break ;;
+    esac
+done
+ARGS="$*"
+
+rm -rf "$RUN"
+mkdir -p "$RUN"
+# game data (everything but the original executables)
+for f in "$OG"/*; do
+    case "$(basename "$f")" in
+        SLICKS.EXE|SETSOUND.EXE) ;;
+        *) cp "$f" "$RUN/" ;;
+    esac
+done
+
+if [ "$USE_OG" = 1 ]; then
+    cp "$OG/SLICKS.EXE" "$OG/SETSOUND.EXE" "$RUN/"
+else
+    [ -f build/SLICKS.EXE ] || { echo "build/SLICKS.EXE missing - run ./build.sh first" >&2; exit 1; }
+    cp build/SLICKS.EXE "$RUN/"
+fi
+
+if [ "$HEADLESS" = 1 ]; then
+    SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
+    dosbox-x -conf "$HERE/dosbox.conf" -nomenu -fastlaunch \
+        -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $ARGS > OUT.TXT" -c "exit" >/dev/null 2>&1 || true
+    tr -d '\r' < "$RUN/OUT.TXT"
+else
+    dosbox-x -conf "$HERE/dosbox.conf" -fastlaunch \
+        -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $ARGS"
+fi
