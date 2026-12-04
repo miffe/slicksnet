@@ -1,174 +1,234 @@
 /*
- * xms.c - XMS (eXtended Memory Specification) driver wrappers (original segment 2f7c).
+ * xms.c - XMS (eXtended Memory Specification) wrappers (original segment 2f7c).
  *
- * The driver entry point is obtained with INT 2Fh AX=4310h by xms_init (a Borland
- * "#pragma startup" routine in the original, see notes/engine.md) and called as a far
- * procedure with the function number in AH and the arguments in registers.
+ * DJGPP port: a protected-mode program has no use for the real-mode XMS driver (all memory is
+ * directly addressable), so the extended-memory blocks (EMBs) are emulated with ordinary heap
+ * memory. The API, the handle/error-code conventions and the semantics of the XMS functions
+ * the game uses (00h, 08h, 09h, 0Ah, 0Bh, 0Fh) are kept:
+ *   - handles are nonzero 16-bit values that look like HIMEM.SYS handles (never small numbers,
+ *     so help_show's xms_free(<image slot>) keeps failing harmlessly with A2h, as it did);
+ *   - handle 0 in a move means "conventional memory": the offset is a flat 32-bit pointer
+ *     (XMS_PTR_ADDR(p)) instead of a real-mode seg:off;
+ *   - g_xms_error gets the XMS error code (BL) like the original.
+ * The emulated pool is EMU_POOL_KB in total (also limited by the free DPMI memory).
  */
 #include "slicks.h"
 
-/* XMS driver function numbers (AH) */
-#define XMS_GET_VERSION     0x00
-#define XMS_QUERY_FREE      0x08
-#define XMS_ALLOC_EMB       0x09
-#define XMS_FREE_EMB        0x0A
-#define XMS_MOVE_EMB        0x0B
-#define XMS_REALLOC_EMB     0x0F
+/* XMS error codes (BL) */
+#define XMS_ERR_OUT_OF_MEMORY   0xA0    /* all extended memory is allocated */
+#define XMS_ERR_NO_HANDLES      0xA1    /* all available handles are allocated */
+#define XMS_ERR_BAD_HANDLE      0xA2    /* invalid handle */
+#define XMS_ERR_BAD_SRC_HANDLE  0xA3
+#define XMS_ERR_BAD_SRC_OFFSET  0xA4
+#define XMS_ERR_BAD_DST_HANDLE  0xA5
+#define XMS_ERR_BAD_DST_OFFSET  0xA6
+#define XMS_ERR_BAD_LENGTH      0xA7
+
+/* emulation parameters */
+#define EMU_MAX_HANDLES     32          /* HIMEM.SYS default (/NUMHANDLES=32) */
+#define EMU_HANDLE_BASE     0x4C10u     /* handle of slot i = base + i * step (HIMEM-like values) */
+#define EMU_HANDLE_STEP     10u
+#define EMU_POOL_KB         16384u      /* total emulated extended memory (a 16 MB machine) */
+
+typedef struct {
+    byte *mem;          /* NULL = handle not allocated */
+    ulong size;         /* block size in bytes (size_kb * 1024) */
+    uint size_kb;
+} EmuBlock;
+
+static EmuBlock s_blocks[EMU_MAX_HANDLES];
+static ulong s_used_kb;                 /* sum of the allocated block sizes */
 
 /* ---- globals owned by this module --------------------------------------- */
 byte g_xms_present = 0;                 /* DS:22c6 */
 byte g_xms_error = 0;                   /* DS:22c8 last XMS error code (BL) */
-int g_xms_max_slots = 1000;             /* DS:22ca */
-int g_xms_slot_count = 0;               /* DS:22cc */
+i16 g_xms_max_slots = 1000;             /* DS:22ca */
+i16 g_xms_slot_count = 0;               /* DS:22cc */
 long g_xms_store_capacity = 0;          /* DS:22ce */
 ulong g_xms_store_write_ofs = 0;        /* DS:22d2 */
-XmsDriver g_xms_driver;                 /* DS:6f84 */
 uint g_xms_store_size_kb;               /* DS:6f88 */
 uint g_xms_store_handle;                /* DS:6f8a */
 
-/* results of XMS function 00h, stored by xms_init but never read by the game */
-static byte s_xms_hma_exists;           /* DS:22c7 (DL) */
-static byte s_xms_version_lo;           /* DS:6f82 (AL, minor XMS version) */
-static byte s_xms_revision_lo;          /* DS:6f83 (BL, minor driver revision) */
+/* block of an XMS handle, NULL if the handle is invalid */
+static EmuBlock *emu_block(uint handle)
+{
+    uint i;
 
-/* 2f7c:0006  Detect the XMS driver (INT 2Fh AX=4300h/4310h) and get its version. */
+    if (handle < EMU_HANDLE_BASE || (handle - EMU_HANDLE_BASE) % EMU_HANDLE_STEP != 0)
+        return NULL;
+    i = (handle - EMU_HANDLE_BASE) / EMU_HANDLE_STEP;
+    if (i >= EMU_MAX_HANDLES || s_blocks[i].mem == NULL)
+        return NULL;
+    return &s_blocks[i];
+}
+
+/* largest block that could be allocated now, in KB */
+static uint emu_largest_free_kb(void)
+{
+    __dpmi_free_mem_info info;
+    ulong kb = EMU_POOL_KB - s_used_kb;
+    ulong dpmi_kb;
+
+    if (__dpmi_get_free_memory_information(&info) == 0
+        && info.largest_available_free_block_in_bytes != 0xFFFFFFFFUL) {
+        dpmi_kb = info.largest_available_free_block_in_bytes >> 10;
+        if (dpmi_kb < kb)
+            kb = dpmi_kb;
+    }
+    return (uint)kb;
+}
+
+/* resolve a move address: handle 0 = flat pointer, else EMB offset (bounds-checked) */
+static byte *emu_move_addr(uint handle, ulong offset, ulong length, byte err_handle,
+                           byte err_offset)
+{
+    EmuBlock *blk;
+
+    if (handle == 0)
+        return (byte *)(uintptr_t)offset;
+    blk = emu_block(handle);
+    if (blk == NULL) {
+        g_xms_error = err_handle;
+        return NULL;
+    }
+    if (offset > blk->size) {
+        g_xms_error = err_offset;
+        return NULL;
+    }
+    if (length > blk->size - offset) {
+        g_xms_error = XMS_ERR_BAD_LENGTH;
+        return NULL;
+    }
+    return blk->mem + offset;
+}
+
+/* 2f7c:0006  Detect the XMS driver. The original did INT 2Fh AX=4300h/4310h and XMS 00h (the
+ * version info it stored was never read); the emulation is always present. */
 void xms_init(void)
 {
-    XmsDriver drv = 0;
-    byte installed = 0, ver = 0, rev = 0, hma = 0;
-
-    _asm {
-        mov     ax, 4300h
-        int     2Fh
-        mov     installed, al
-    }
-    if (installed != 0x80)
-        return;
     g_xms_present = 1;
-    _asm {
-        mov     ax, 4310h
-        int     2Fh
-        mov     word ptr drv, bx
-        mov     word ptr drv+2, es
-    }
-    g_xms_driver = drv;
-    _asm {
-        mov     ah, XMS_GET_VERSION
-        call    dword ptr drv
-        mov     ver, al
-        mov     rev, bl
-        mov     hma, dl
-    }
-    s_xms_version_lo = ver;
-    s_xms_revision_lo = rev;
-    s_xms_hma_exists = hma;
 }
 
 /* 2f7c:0033  XMS 08h: size of the largest free extended-memory block in KB (0 without XMS). */
 uint xms_query_free(void)
 {
-    XmsDriver drv = g_xms_driver;
-    uint largest_kb = 0;
-    byte err = 0;
+    uint largest_kb;
 
     if (!g_xms_present)
         return 0;
-    _asm {
-        mov     ah, XMS_QUERY_FREE
-        call    dword ptr drv
-        mov     largest_kb, ax
-        mov     err, bl
-    }
-    g_xms_error = err;
+    largest_kb = emu_largest_free_kb();
+    g_xms_error = largest_kb == 0 ? XMS_ERR_OUT_OF_MEMORY : 0;
     return largest_kb;
 }
 
 /* 2f7c:0048  XMS 09h: allocate an extended-memory block; returns its handle or 0. */
 uint xms_alloc(uint size_kb)
 {
-    XmsDriver drv = g_xms_driver;
-    uint handle = 0;
-    byte err = 0;
+    uint i;
+    byte *mem;
 
     if (!g_xms_present)
         return 0;
-    _asm {
-        mov     ah, XMS_ALLOC_EMB
-        mov     dx, size_kb
-        call    dword ptr drv
-        mov     handle, dx
-        mov     err, bl
+    for (i = 0; i < EMU_MAX_HANDLES; i++) {
+        if (s_blocks[i].mem == NULL)
+            break;
     }
-    g_xms_error = err;
-    return handle;
+    if (i == EMU_MAX_HANDLES) {
+        g_xms_error = XMS_ERR_NO_HANDLES;
+        return 0;
+    }
+    if (size_kb > emu_largest_free_kb()
+        || (mem = calloc(size_kb != 0 ? (size_t)size_kb << 10 : 1, 1)) == NULL) {
+        g_xms_error = XMS_ERR_OUT_OF_MEMORY;
+        return 0;
+    }
+    s_blocks[i].mem = mem;
+    s_blocks[i].size = (ulong)size_kb << 10;
+    s_blocks[i].size_kb = size_kb;
+    s_used_kb += size_kb;
+    g_xms_error = 0;
+    return (uint)(EMU_HANDLE_BASE + i * EMU_HANDLE_STEP);
 }
 
-/* 2f7c:0066  XMS 0Fh: resize an extended-memory block; nonzero on success. */
-int xms_realloc(uint handle, uint size_kb)
+/* 2f7c:0066  XMS 0Fh: resize an extended-memory block (contents kept); nonzero on success. */
+i16 xms_realloc(uint handle, uint size_kb)
 {
-    XmsDriver drv = g_xms_driver;
-    int ok = 0;
-    byte err = 0;
+    EmuBlock *blk;
+    byte *mem;
 
     if (!g_xms_present)
         return 0;
-    _asm {
-        mov     ah, XMS_REALLOC_EMB
-        mov     bx, size_kb
-        mov     dx, handle
-        call    dword ptr drv
-        mov     ok, ax
-        mov     err, bl
+    blk = emu_block(handle);
+    if (blk == NULL) {
+        g_xms_error = XMS_ERR_BAD_HANDLE;
+        return 0;
     }
-    g_xms_error = err;
-    return ok;
+    if ((size_kb > blk->size_kb && size_kb - blk->size_kb > emu_largest_free_kb())
+        || (mem = realloc(blk->mem, size_kb != 0 ? (size_t)size_kb << 10 : 1)) == NULL) {
+        g_xms_error = XMS_ERR_OUT_OF_MEMORY;
+        return 0;
+    }
+    if (size_kb > blk->size_kb)
+        memset(mem + blk->size, 0, ((ulong)size_kb << 10) - blk->size);
+    s_used_kb = s_used_kb - blk->size_kb + size_kb;
+    blk->mem = mem;
+    blk->size = (ulong)size_kb << 10;
+    blk->size_kb = size_kb;
+    g_xms_error = 0;
+    return 1;
 }
 
-/* 2f7c:008a  XMS 0Ah: free an extended-memory block; returns AL (2 without XMS). */
+/* 2f7c:008a  XMS 0Ah: free an extended-memory block; returns AL (1 = ok, 0 = error,
+ * 2 without XMS). */
 byte xms_free(uint handle)
 {
-    XmsDriver drv = g_xms_driver;
-    byte result = 0;
+    EmuBlock *blk;
+    byte result;
 
     if (!g_xms_present)
         return 2;
-    _asm {
-        mov     ah, XMS_FREE_EMB
-        mov     dx, handle
-        call    dword ptr drv
-        mov     result, al
+    blk = emu_block(handle);
+    if (blk == NULL) {
+        result = 0;     /* AX = 0, BL = A2h (invalid handle) */
+    } else {
+        s_used_kb -= blk->size_kb;
+        free(blk->mem);
+        blk->mem = NULL;
+        blk->size = 0;
+        blk->size_kb = 0;
+        result = 1;
     }
     /* the original stores AL (not BL) as the error code here */
     g_xms_error = result;
     return result;
 }
 
-/* 2f7c:00a4  XMS 0Bh: move a block described by an XMS move structure; AL = 1 on success. */
+/* 2f7c:00a4  XMS 0Bh: move a block described by an XMS move structure; 1 on success.
+ * Like the real function the length must be even; overlapping moves are allowed. */
 bool xms_move_raw(XmsMove *move)
 {
-    XmsDriver drv = g_xms_driver;
-    byte ok = 0;
+    byte *src, *dst;
 
     if (!g_xms_present)
         return 0;   /* original returns whatever AL held; only reached via xms_move */
-    _asm {
-        push    si
-        push    ds
-        mov     ax, ds
-        mov     es, ax
-        mov     ah, XMS_MOVE_EMB
-        mov     al, 0
-        lds     si, move
-        call    dword ptr drv
-        pop     ds
-        pop     si
-        mov     ok, al
+    if (move->length & 1) {
+        g_xms_error = XMS_ERR_BAD_LENGTH;
+        return 0;
     }
-    return ok;
+    src = emu_move_addr(move->src_handle, move->src_offset, move->length,
+                        XMS_ERR_BAD_SRC_HANDLE, XMS_ERR_BAD_SRC_OFFSET);
+    if (src == NULL)
+        return 0;
+    dst = emu_move_addr(move->dst_handle, move->dst_offset, move->length,
+                        XMS_ERR_BAD_DST_HANDLE, XMS_ERR_BAD_DST_OFFSET);
+    if (dst == NULL)
+        return 0;
+    memmove(dst, src, move->length);
+    return 1;
 }
 
-/* 2f7c:00c4  Copy 'length' bytes (rounded up to even) between XMS handles / real-mode
- * memory (handle 0 = offset is a seg:off far pointer). Returns 0 without XMS. */
+/* 2f7c:00c4  Copy 'length' bytes (rounded up to even) between XMS handles / conventional
+ * memory (handle 0 = offset is a flat pointer, XMS_PTR_ADDR). Returns 0 without XMS. */
 bool xms_move(ulong length, uint src_handle, ulong src_offset, uint dst_handle, ulong dst_offset)
 {
     XmsMove mv;

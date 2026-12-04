@@ -25,10 +25,10 @@
 #define RES_HEADER_SIZE     ((long)sizeof(ResArchiveHeader))    /* 5 */
 #define RES_OFFSET_FIELD    (RES_HEADER_SIZE + RES_NAME_LEN + 1) /* offset of entry 0's offset */
 
-int  g_res_dir_count = -1;          /* DS:1d9c archive entry count; <= 0 = archive not read */
+i16  g_res_dir_count = -1;          /* DS:1d9c archive entry count; <= 0 = archive not read */
 long g_res_archive_base;            /* DS:1d9e file offset of the archive header */
 long g_res_saved_pos = -1;          /* DS:1da2 */
-int  g_res_seq_index;               /* DS:1da6 */
+i16  g_res_seq_index;               /* DS:1da6 */
 byte g_res_sequential;              /* DS:1da8 */
 char g_res_archive_name[70];        /* DS:1da9 */
 
@@ -60,7 +60,7 @@ FILE *res_fopen(const char *name)
     FILE *fp;
     long offset;
     char ent_name[RES_NAME_LEN + 1];
-    int i, j;
+    i16 i, j;
     bool match;
 
     if (*name == '\0') {
@@ -122,8 +122,8 @@ FILE *res_fopen(const char *name)
                 fclose(fp);
                 return NULL;
             }
-            i = fgetc(fp) << 8;
-            g_res_dir_count = i + (uchar)fgetc(fp);
+            i = (i16)(fgetc(fp) << 8);
+            g_res_dir_count = (i16)(i + (uchar)fgetc(fp));
             fclose(fp);
         }
         /* (original also called fclose(NULL) when the open failed) */
@@ -139,7 +139,7 @@ FILE *res_fopen(const char *name)
             offset = g_res_saved_pos;
             g_res_saved_pos = -1;
         } else {
-            fseek(fp, g_res_archive_base + (long)(g_res_seq_index * RES_ENTRY_SIZE)
+            fseek(fp, g_res_archive_base + (long)(i16)(g_res_seq_index * RES_ENTRY_SIZE)
                       + RES_OFFSET_FIELD, SEEK_SET);
             offset = read_offset24(fp);
         }

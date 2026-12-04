@@ -16,8 +16,9 @@ extern uchar g_03be; /* DS:03be demo mode: 0 normal, 1 (init_default_settings) a
 extern i16 g_playlist_pos; /* DS:05c8 */
 extern uchar g_0660; /* DS:0660 jump sound pending */
 extern uchar g_0661; /* DS:0661 wall hit at speed (cleared when the crash sound is played) */
-extern const signed char g_dir_dx[16]; /* DS:0662 direction vector x*100 per heading/0x4b0 */
-extern const signed char g_dir_dy[16]; /* DS:0672 direction vector y*100 */
+extern const signed char g_dir_table[34]; /* DS:0662 g_dir_dx[16] + DS:0672 g_dir_dy[16] (+2 following bytes) */
+#define g_dir_dx (g_dir_table)      /* DS:0662 direction vector x*100 per heading/0x4b0 */
+#define g_dir_dy (g_dir_table + 16) /* DS:0672 direction vector y*100 */
 extern uint g_2806[4]; /* DS:2806 AI: g_ai_timer threshold (350 normal, 50 while heading for the pit) */
 extern char g_player_weapon[4]; /* DS:280e current weapon slot (-1 none) */
 extern char g_player_fire[4]; /* DS:2812 fire request: 0 none, 1 fire, 2 next weapon */

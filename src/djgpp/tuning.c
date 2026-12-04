@@ -36,30 +36,30 @@ char g_part_names[NUM_PARTS][15] = {        /* DS:15e7 */
 };
 byte g_part_flags[NUM_PARTS] = {1, 1, 1, 5, 9, 2, 2, 2, 2, 2, 2, 0x12, 0x12};   /* DS:16aa */
 byte g_part_capacity[NUM_PARTS] = {1, 1, 1, 1, 1, 5, 5, 5, 1, 5, 1, 5, 1};      /* DS:16b7 */
-int g_part_price[NUM_PARTS] = {300, 300, 200, 200, 200, 1000, 800, 300, 250, 500, 1500, 400, 300}; /* DS:16c4 */
+i16 g_part_price[NUM_PARTS] = {300, 300, 200, 200, 200, 1000, 800, 300, 250, 500, 1500, 400, 300}; /* DS:16c4 */
 char g_part_max_level[NUM_PARTS] = {20, 20, 20, 20, 20, 100, 50, 50, 10, 80, 10, 100, 10};  /* DS:16de */
-int g_car_phys_4db9[4];                     /* DS:4db9 */
-int g_car_phys_4dc1[4];                     /* DS:4dc1 */
-int g_car_phys_4dc9[4];                     /* DS:4dc9 */
-int g_car_phys_4dd1[4];                     /* DS:4dd1 */
-int g_car_phys_4dd9[4];                     /* DS:4dd9 */
-int g_car_phys_4de1[4];                     /* DS:4de1 */
-int g_car_phys_4de9[4];                     /* DS:4de9 */
-int g_car_phys_4df1[4];                     /* DS:4df1 */
-int g_car_phys_4df9[4];                     /* DS:4df9 */
-int g_car_phys_4e01[4];                     /* DS:4e01 */
-int g_player_upgrades[NUM_PLAYERS][NUM_PARTS];  /* DS:6320 */
+i16 g_car_phys_4db9[4];                     /* DS:4db9 */
+i16 g_car_phys_4dc1[4];                     /* DS:4dc1 */
+i16 g_car_phys_4dc9[4];                     /* DS:4dc9 */
+i16 g_car_phys_4dd1[4];                     /* DS:4dd1 */
+i16 g_car_phys_4dd9[4];                     /* DS:4dd9 */
+i16 g_car_phys_4de1[4];                     /* DS:4de1 */
+i16 g_car_phys_4de9[4];                     /* DS:4de9 */
+i16 g_car_phys_4df1[4];                     /* DS:4df1 */
+i16 g_car_phys_4df9[4];                     /* DS:4df9 */
+i16 g_car_phys_4e01[4];                     /* DS:4e01 */
+i16 g_player_upgrades[NUM_PLAYERS][NUM_PARTS];  /* DS:6320 */
 
 /* DS:0132 weapon capacity of each car type */
 static char s_car_weapon_capacity[10] = {5, 6, 4, 3, 9, 5, 20, 10, 4, 3};
 /* DS:010f ammo refill price of the weapons (parts 5..12) once owned */
-static int s_refill_price[NUM_PARTS - FIRST_WEAPON] = {20, 30, 15, 250, 20, 500, 10, 200};
+static i16 s_refill_price[NUM_PARTS - FIRST_WEAPON] = {20, 30, 15, 250, 20, 500, 10, 200};
 
 /* 1fcc:0037 - weapon capacity left on the player's car if `part` were bought too (>= 0) */
-int car_free_weapon_capacity(char player, char part)
+i16 car_free_weapon_capacity(char player, char part)
 {
-    int free_units;
-    int i;
+    i16 free_units;
+    i16 i;
     char weapon;
 
     free_units = s_car_weapon_capacity[(int)(char)g_player_car[(int)player]];
@@ -79,7 +79,7 @@ int car_free_weapon_capacity(char player, char part)
 /* 1fcc:2d99 - engine or tires upgraded above level 4 */
 bool player_has_upgrade_over4(char player)
 {
-    int i;
+    i16 i;
 
     for (i = 0; i < 2; i++)
         if (g_player_upgrades[(int)player][i] > 4)
@@ -91,11 +91,11 @@ bool player_has_upgrade_over4(char player)
  * 1fcc:2dc7 - price of the next unit of part for player: -1 = not for sale (no player, or
  * disabled by the rules), 0 = maxed out / registered only / no room for another weapon.
  */
-int tuning_part_price(char player, char part)
+i16 tuning_part_price(char player, char part)
 {
     byte flags;
     long price;
-    int level;
+    i16 level;
 
     if (g_player_type[(int)player] == 0)
         return -1;
@@ -119,7 +119,7 @@ int tuning_part_price(char player, char part)
             if (price > MAX_PRICE)
                 price = MAX_PRICE;
         }
-        return (int)price;
+        return (i16)price;
     }
     if (!(flags & PART_WEAPON))
         return -1;
@@ -133,13 +133,13 @@ int tuning_part_price(char player, char part)
 /* 1fcc:30d8 - per-player physics coefficients (base constants minus the car sprite offset) */
 void init_player_offsets(char player)
 {
-    int ofs;
+    i16 ofs;
 
     ofs = g_car_sprite_offset[(int)player];
     g_car_phys_4dc9[(int)player] = 0x7dd4 - ofs;
     g_car_phys_4de9[(int)player] = 0x7ee9 - ofs;
     g_car_phys_4db9[(int)player] = 0x7c31 - ofs;
-    g_car_phys_4dc1[(int)player] = (int)0x8000 - ofs;
+    g_car_phys_4dc1[(int)player] = (i16)0x8000 - ofs;
     g_car_phys_4df1[(int)player] = 0x7ffc - ofs;
     g_car_phys_4e01[(int)player] = -0x7ee8 - ofs;
     g_car_phys_4dd1[(int)player] = 0x7dc2 - ofs;
@@ -151,8 +151,8 @@ void init_player_offsets(char player)
 /* 1fcc:41b3 - the n-th part that is for sale (judged for player 0), or -1 */
 char tuning_nth_available_part(char n)
 {
-    int found;
-    int part;
+    i16 found;
+    i16 part;
 
     found = 0;
     for (part = 0; part < NUM_PARTS; part++) {
@@ -207,11 +207,11 @@ char tuning_draw_columns(char sel_col, char sel_row, char only_player, char only
 {
     char col;
     char sel_player;
-    int player;
-    int row;
-    int y;
-    int x;
-    int price;
+    i16 player;
+    i16 row;
+    i16 y;
+    i16 x;
+    i16 price;
     char part;
     char bar;
 
@@ -305,9 +305,9 @@ char tuning_shop(void)
     char shop_player;
     char n;
     char col;
-    int i;
-    int p;
-    int y;
+    i16 i;
+    i16 p;
+    i16 y;
     long price;
     Image16 *img;
 
@@ -440,7 +440,7 @@ char tuning_shop(void)
             for (n = 0; n < (char)g_part_capacity[(int)part]; n++) {
                 price = tuning_part_price(shop_player, part) / 10;
                 if (price > 0 && (long)g_player_money[(int)shop_player] >= price) {
-                    g_player_money[(int)shop_player] -= (int)price;
+                    g_player_money[(int)shop_player] -= (i16)price;
                     g_player_upgrades[(int)shop_player][(int)part]++;
                     only_row = -1;
                     only_player = cur + 1;
@@ -478,7 +478,7 @@ void calc_player_car_stats(char player)
     static char stat_part[NUM_PERF_STATS] = {1, 1, 0, 0, 0, 3, 1};
     /* DS:17d6: value at levels 0,4,8,12,16,20 (+1 pad: level 20 reads one past a row with
      * weight 0, the original read the next local/row) */
-    static int stat_table[NUM_PERF_STATS * 6 + 1] = {
+    static i16 stat_table[NUM_PERF_STATS * 6 + 1] = {
          99, 103, 107, 111, 115, 118,
          72,  18,   4, -10, -26, -40,
         110, 100,  93,  86,  80,  75,
@@ -488,10 +488,10 @@ void calc_player_car_stats(char player)
         100, 104, 108, 112, 116, 120,
         0
     };
-    int stat;
-    int level;
-    int frac;
-    int idx;
+    i16 stat;
+    i16 level;
+    i16 frac;
+    i16 idx;
 
     for (stat = 0; stat < NUM_PERF_STATS; stat++) {
         level = g_player_upgrades[(int)player][(int)stat_part[stat]];

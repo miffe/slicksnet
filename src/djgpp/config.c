@@ -19,7 +19,7 @@
 /* ---- globals owned by this module ---- */
 uchar g_012f;                               /* DS:012f set by "-ejvb" */
 uint g_0130;                                /* DS:0130 set by "-wpns" */
-int g_slot_profile[4] = {1, 1, 0, 0};       /* DS:03b1 */
+i16 g_slot_profile[4] = {1, 1, 0, 0};       /* DS:03b1 */
 uint g_0580 = 0x64;                         /* DS:0580 */
 uchar g_0583 = 1;                           /* DS:0583 0 = language menu requested ("-l") */
 char g_track_dir[60] = "";                  /* DS:0588 */
@@ -28,20 +28,20 @@ uchar g_05ce;                               /* DS:05ce */
 uchar g_065f = 1;                           /* DS:065f config dirty: save_config writes files only when set */
 byte g_game_mode_rules[5] = {0, MODE_WEAPONS | MODE_DAMAGE, MODE_TUNING,
                              MODE_TUNING | MODE_WEAPONS | MODE_DAMAGE, 0};   /* DS:17a7 */
-int g_rule_weapons;                         /* DS:2882 */
-int g_rule_tuning;                          /* DS:2884 */
-int g_rule_fuel;                            /* DS:2886 */
-int g_rule_damage;                          /* DS:2888 */
-int g_rule_car_collisions;                  /* DS:288a */
-int g_rule_start_money;                     /* DS:288c */
-int g_rule_race_money;                      /* DS:288e */
-int g_rule_2892;                            /* DS:2892 */
-int g_config_date;                          /* DS:2894 */
+i16 g_rule_weapons;                         /* DS:2882 */
+i16 g_rule_tuning;                          /* DS:2884 */
+i16 g_rule_fuel;                            /* DS:2886 */
+i16 g_rule_damage;                          /* DS:2888 */
+i16 g_rule_car_collisions;                  /* DS:288a */
+i16 g_rule_start_money;                     /* DS:288c */
+i16 g_rule_race_money;                      /* DS:288e */
+i16 g_rule_2892;                            /* DS:2892 */
+i16 g_config_date;                          /* DS:2894 */
 char g_profile_code[100][9];                /* DS:403b */
 char *g_lang_strings[15];                   /* DS:449a language text table (load_language) */
-int g_date_day;                             /* DS:4797 */
-int g_date_month;                           /* DS:4799 */
-int g_date_year;                            /* DS:479b */
+i16 g_date_day;                             /* DS:4797 */
+i16 g_date_month;                           /* DS:4799 */
+i16 g_date_year;                            /* DS:479b */
 PlayerControls g_key_bindings[4];           /* DS:4d3b */
 
 /* 1fcc:26c5 - copy the whole main-menu settings block */
@@ -54,8 +54,8 @@ void copy_settings_block(GameSettings *dst, GameSettings *src)
 void save_config(void)
 {
     FILE *fp;
-    int i;
-    int j;
+    i16 i;
+    i16 j;
 
     if (!g_065f)
         return;
@@ -97,7 +97,7 @@ void save_config(void)
             for (j = 0; j < 21; j++)
                 fputc(g_profile_names[i][j], fp);
             for (j = 0; j < 9; j++)
-                fwrite_word_be(((int *)&g_profile_stats[i])[j], fp);
+                fwrite_word_be(((i16 *)&g_profile_stats[i])[j], fp);
             fputc(0, fp);
             fputc(g_profile_level[i], fp);
             for (j = 0; j < 9; j++)
@@ -115,11 +115,11 @@ void save_config(void)
 void load_config(void)
 {
     FILE *fp;
-    int i;
+    i16 i;
     char checksum;
 
     g_joy_dead_zone[0] = 30;
-    g_config_date = g_date_day + g_date_month * 31 + g_date_year * 372;
+    g_config_date = (i16)(g_date_day + g_date_month * 31 + g_date_year * 372);  /* 16-bit wrap */
     fp = fopen("SLICKS.CFG", "rb");
     if (fp != NULL) {
         if (fgetc(fp) == CFG_MAGIC) {
@@ -199,7 +199,7 @@ void apply_game_mode_rules(void)
 /* 1fcc:3cc3 - defaults before SLICKS.CFG is read */
 void init_default_settings(void)
 {
-    int i;
+    i16 i;
 
     g_settings.sound_volume.value = 0;
     snd_set_master_volume(0);
@@ -231,6 +231,7 @@ char select_language_menu(void)
 
     textattr(7);
     puts("\nChoose language: (\x18\x19,ENTER)");
+    fflush(stdout);     /* DJGPP stdio may buffer; conio below writes directly */
     top = (char)wherey();
     count = 0;
     done = 0;
@@ -285,10 +286,10 @@ void read_current_date(void)
 }
 
 /* 1fcc:3f0b - command line: options -?,-a<n>,-d<n>,-D,-l,-s<rate>,-b,-ejvb,-wpns; anything else = track path */
-void parse_command_line(int argc, char **argv)
+void parse_command_line(i16 argc, char **argv)
 {
-    int i;
-    int port;
+    i16 i;
+    i16 port;
 
     for (i = 1; i < argc; i++) {
         if (argv[i][0] == '-' || argv[i][0] == '/') {
@@ -336,10 +337,10 @@ void parse_command_line(int argc, char **argv)
     }
 }
 
-/* 1fcc:599b - atoi via atol (truncated to int) */
-int parse_int(char *s)
+/* 1fcc:599b - atoi via atol (truncated to i16) */
+i16 parse_int(char *s)
 {
-    return (int)atol(s);
+    return (i16)atol(s);
 }
 
 /* ------------------------------------------------------------------------------------------
@@ -379,7 +380,7 @@ int parse_int(char *s)
 #define NUM_KEY_NAMES       69
 
 /* GameOption.min is really {byte ?; signed char min}: the menu only uses the high byte */
-#define OPTION_MIN(o)       ((int)((signed char *)&(o)->min)[1])
+#define OPTION_MIN(o)       ((i16)((signed char *)&(o)->min)[1])
 
 /* DS:14b6 option names */
 static char s_option_names[NUM_MENU_OPTIONS][15] = {
@@ -411,9 +412,9 @@ static const PlayerControls s_default_keys[4] = {
 
 /* 1413:4239 (not in the function list; only used here) - index of scancode in the key name
  * table, 0 if it has no name */
-static int key_name_index(int scancode)
+static i16 key_name_index(i16 scancode)
 {
-    int i;
+    i16 i;
 
     for (i = 0; i < NUM_KEY_NAMES; i++)
         if ((char)s_key_scancodes[i] == scancode)
@@ -435,8 +436,8 @@ static void joystick_recenter(void)
 static void clear_all_top10s(void)
 {
     char path[80];
-    int i;
-    int j;
+    i16 i;
+    i16 j;
 
     for (i = 0; i < 11; i++)
         for (j = 0; j < (int)sizeof(Top10Entry); j++)
@@ -456,12 +457,12 @@ static void clear_all_top10s(void)
 /* 1fcc:52eb (not in the function list; called from the options menu and the in-game popup
  * menu 1413:46aa) - controller setup at x,y: device per player (keyboard / joystick n),
  * the five key bindings, DEFAULTS and >> (exit) */
-void keys_config_dialog(int x, int y)
+void keys_config_dialog(i16 x, i16 y)
 {
     char image_name[13];
     byte *background;
     Image16 *img;
-    int saved_slot;
+    i16 saved_slot;
     byte old_font3;
     byte old_main;
     char row;
@@ -472,9 +473,9 @@ void keys_config_dialog(int x, int y)
     char k;
     char dev;
     char icon;
-    int yy;
-    int key;
-    int p;
+    i16 yy;
+    i16 key;
+    i16 p;
 
     background = malloc(17090);
     if (background == NULL)
@@ -631,9 +632,9 @@ char options_menu(void)
     char i;
     char delta;
     char width;
-    int key;
-    int y;
-    int bar;
+    i16 key;
+    i16 y;
+    i16 bar;
     GameOption *opt;
 
     color_on = palette_find_nearest(70, 70, 40, g_cur_palette);
@@ -673,7 +674,7 @@ char options_menu(void)
                     continue;
                 opt = &(&g_settings.sound_volume)[(int)i];
                 y = i * 10 + 40;
-                bar = (int)((long)opt->value * 50 / opt->max) + 80;
+                bar = (i16)((long)opt->value * 50 / opt->max) + 80;
                 if (i == OPT_GAME_MODE) {
                     x_put_pbm_region(0, 0, 80, y, 70, 10, g_track_height_map, g_x_visible_page_offs);
                     font_print(82, y, s_game_mode_names[opt->value], g_font_main, 0,

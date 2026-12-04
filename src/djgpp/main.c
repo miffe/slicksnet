@@ -13,7 +13,7 @@ uchar g_show_xms_usage;                 /* DS:05c5 print used XMS at exit (never
 uchar g_1df2;                           /* DS:1df2 set to 1 at startup, checked by take_screenshot */
 void (*g_controls_callback)(void);      /* DS:223e/2240 set to keyboard_to_controls; the INT 9 handler calls it */
 uchar g_2287;                           /* DS:2287 set to 2 at startup, otherwise unused */
-uint *g_text_screen = (uint *)0xB8000000L; /* DS:22a8 colour text-mode screen B800:0000 */
+uint *g_text_screen;                    /* DS:22a8 colour text-mode screen B800:0000 (TEXT_MEM, set in main) */
 uint g_country_code;                    /* DS:22be DOS country code (init_country_info); 358 = Finland */
 byte g_profile_43bf[100];               /* DS:43bf copied by profile_copy, not saved */
 char g_player_loaded_car[4];            /* DS:442b car whose data is currently loaded (-1 = none) */
@@ -31,7 +31,6 @@ static const PlayerControls s_default_key_bindings[4] = {
 };
 
 #define TEXT_COLS           80
-#define TEXT_ROWS           25
 #define REK_NAME_MAX        60          /* bytes read from SLICKS.REK */
 #define REK_NO_NAME         0x9c        /* first byte 0x9c = no registration */
 #define KEY_Y               0x15
@@ -53,33 +52,6 @@ static void bc_srand(uint seed)
     s_rand_seed = seed;
 }
 
-/* ---- Borland conio helpers: putch() honours the text attribute --------------------------- */
-static void con_putch_attr(uchar ch)
-{
-    union REGS r;
-    int x = wherex();
-    int y = wherey();
-
-    r.h.ah = 0x09;                      /* write char + attribute at cursor */
-    r.h.al = ch;
-    r.h.bh = 0;
-    r.h.bl = bc_textattr;
-    r.x.cx = 1;
-    int86(0x10, &r, &r);
-    if (++x > TEXT_COLS) {
-        x = 1;
-        if (++y > TEXT_ROWS) {
-            r.x.ax = 0x0601;            /* scroll the screen up one line */
-            r.h.bh = bc_textattr;
-            r.x.cx = 0x0000;
-            r.x.dx = ((TEXT_ROWS - 1) << 8) | (TEXT_COLS - 1);
-            int86(0x10, &r, &r);
-            y = TEXT_ROWS;
-        }
-    }
-    gotoxy(x, y);
-}
-
 /* 1413:0002 - wall clock in 1/100 s units (time(NULL) * 100), for the menu idle timer */
 long get_time_ms(void)
 {
@@ -87,10 +59,10 @@ long get_time_ms(void)
 }
 
 /* 1413:001d - copy a char/attribute text screen resource to video memory starting at row */
-void show_text_screen(char *name, int row)
+void show_text_screen(char *name, i16 row)
 {
     FILE *fp;
-    int cell;
+    i16 cell;
     int ch;
 
     fp = res_fopen(name);
@@ -120,10 +92,10 @@ void print_colored_text_line(const char *text)
         } else if (text[i] == '|') {
             gotoxy(wherex() + 1, wherey());
         } else {
-            con_putch_attr((uchar)text[i]);
+            putch((uchar)text[i]);     /* DJGPP conio, like Borland's, honours textattr */
         }
     }
-    puts("");
+    cputs("\r\n");                    /* original: puts("") (DOS CR LF at the BIOS cursor) */
 }
 
 /* 1413:ad71 - the coloured (Finnish) ordering information box of the shareware version */
@@ -205,11 +177,14 @@ void check_free_memory(uint conv_required, uint xms_required_kb)
 /* read and validate SLICKS.REK (registered user name + two BE checksums) into g_registered */
 static void read_registration(void)
 {
-    char *name = (char *)&g_registered;     /* DS:05cf registered name buffer */
+    char name[REK_NAME_MAX + 1];            /* DS:05cf registered name buffer (only byte 0 is
+                                               read elsewhere: g_registered) */
     FILE *fp;
     uint i;
-    int sum_chars, sum_inv;
-    int want_chars, want_inv;
+    i16 sum_chars, sum_inv;
+    i16 want_chars, want_inv;
+
+    memset(name, 0, sizeof(name));
 
     fp = fopen("SLICKS.REK", "rb");
     if (fp != NULL) {
@@ -240,6 +215,7 @@ static void read_registration(void)
                 if ((uchar)name[i] == 0x86) name[i] = (char)0x8f;   /* a-ring */
             }
         }
+        g_registered = (byte)name[0];
     }
     if (fp != NULL)
         fclose(fp); /* the original called fclose(NULL) too (harmless in Borland's RTL) */
@@ -249,7 +225,7 @@ static void read_registration(void)
 static void show_start_screens(void)
 {
     byte *img = NULL;
-    int sample;
+    i16 sample;
 
     sample = snd_load_wav("/startImg.wav", 0);
     if (pcx_show_svga("/SPB_640.PCX")) {
@@ -275,7 +251,8 @@ static void show_start_screens(void)
     palette_fade(0, 100, 3, img);
     free(img);
 
-    /* 40-day trial period of the shareware version */
+    /* 40-day trial period of the shareware version (the date sum wraps at 16 bits, as in the
+       original: year * 372 alone exceeds 65535) */
     if ((uint)(g_date_day + g_date_month * 31 + g_date_year * 372) > (uint)(g_config_date + 40)
         && g_registered == 0) {
         tint_screen_rect(50, 83, 270, 155, 10, 10, 40, 75, g_cur_palette, g_x_visible_page_offs);
@@ -292,7 +269,7 @@ static void show_start_screens(void)
 }
 
 /* show a full-screen end picture and wait for a key; returns the key or -1 if not loaded */
-static int show_end_picture(char *name, bool fade_out_first, bool registered_ad)
+static i16 show_end_picture(char *name, bool fade_out_first, bool registered_ad)
 {
     byte *img;
 
@@ -323,11 +300,12 @@ int main(int argc, char **argv)
     uchar r, g, b;
     int i, part;
     signed char result;
-    int key;
+    i16 key;
     int step;
     int color;
 
     game_startup();     /* the original's Borland #pragma startup/exit routines */
+    g_text_screen = TEXT_MEM;
     clrscr();
     puts("Slicks 'N' Slide / SPP edition  1.30D\nCopyright (C) 1993-1997  Timo Kauppinen\n");
     g_1df2 = 1;
@@ -510,9 +488,9 @@ int main(int argc, char **argv)
 }
 
 /* 1413:bb5a - random number 0..n-1: Borland's random(n) macro, (long)rand() * n / 0x8000 */
-int rnd(int n)
+i16 rnd(i16 n)
 {
-    return (int)((long)bc_rand() * n / 0x8000L);
+    return (i16)((long)bc_rand() * n / 0x8000L);
 }
 
 /* 1413:bb7e - Borland randomize(): srand((unsigned)time(NULL)) */

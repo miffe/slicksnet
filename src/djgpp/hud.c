@@ -4,7 +4,7 @@
  */
 #include "slicks.h"
 
-#pragma disable_message(400)   /* char subscripts: plain char is signed (-j) as in the original */
+#pragma GCC diagnostic ignored "-Wchar-subscripts"   /* char subscripts: plain char is signed, as in the original */
 
 #define HUD_X(p)        ((p) * 0x3c)    /* HUD panel x offset per player */
 #define HUD_BAR_LEN     20              /* bar length in pixels */
@@ -22,7 +22,7 @@ char g_62c3;
 /* 1413:3b1a - draw the ammo, fuel and damage bars of a player's HUD panel on both pages */
 void draw_player_hud_bars(char player)
 {
-    int base, x2;
+    i16 base, x2;
     signed char part;
     PlayerState *ps;
 
@@ -43,9 +43,9 @@ void draw_player_hud_bars(char player)
 
     if (g_rule_weapons != 0 && g_player_weapon[player] >= 0) {
         part = (signed char)WEAPON_PART(g_player_weapon[player]);
-        x2 = base + g_player_upgrades[player][part] * HUD_BAR_LEN / g_part_max_level[part] + 6;
+        x2 = base + (i16)(g_player_upgrades[player][part] * HUD_BAR_LEN) / g_part_max_level[part] + 6;
         x_rect_fill_clipped(base + 6, 0xbb, x2, 0xbc, g_0737, g_x_visible_page_offs);
-        x2 = base + g_player_upgrades[player][part] * HUD_BAR_LEN / g_part_max_level[part] + 6;
+        x2 = base + (i16)(g_player_upgrades[player][part] * HUD_BAR_LEN) / g_part_max_level[part] + 6;
         x_rect_fill_clipped(base + 6, 0xbb, x2, 0xbc, g_0737, g_x_hidden_page_offs);
         x_put_pbm(base - 10, 0xc0, g_hud_bar_image[player], g_x_hidden_page_offs);
         x_put_pbm(base - 10, 0xc0, g_hud_bar_image[player], g_x_visible_page_offs);
@@ -56,9 +56,9 @@ void draw_player_hud_bars(char player)
     if (g_rule_fuel != 0) {
         ps = &g_player_state[player];
         if (ps->flags & 1)          /* out of fuel: blinking full bar */
-            x2 = (int)((long)(*g_bios_ticks & 1) * HUD_BAR_LEN);
+            x2 = (i16)((long)(*g_bios_ticks & 1) * HUD_BAR_LEN);
         else
-            x2 = (int)((ps->fuel * (HUD_BAR_LEN * 2) / ps->fuel_capacity + 1) / 2);
+            x2 = (i16)((ps->fuel * (HUD_BAR_LEN * 2) / ps->fuel_capacity + 1) / 2);
         x2 += base + 6;
         x_rect_fill_clipped(base + 6, 0xbc, x2, 0xbd, g_62c3, g_x_visible_page_offs);
         x_rect_fill_clipped(base + 6, 0xbc, x2, 0xbd, g_62c3, g_x_hidden_page_offs);
@@ -76,7 +76,7 @@ void draw_player_hud_bars(char player)
 /* 1413:3e7e - draw a player's HUD panel: lap counter (or finishing position), time, bars */
 void draw_player_hud(char player)
 {
-    int time;
+    i16 time;
 
     if (g_player_type[player] == 0)
         return;
@@ -88,14 +88,14 @@ void draw_player_hud(char player)
         font_print_int(HUD_X(player) + 99, 0xba, g_finish_pos[player], g_font_main, 2, g_x_hidden_page_offs);
         font_print(HUD_X(player) + 100, 0xba, ".", g_font_main, 0, g_x_visible_page_offs);
         font_print(HUD_X(player) + 100, 0xba, ".", g_font_main, 0, g_x_hidden_page_offs);
-        time = (int)g_best_lap[player];
+        time = (i16)g_best_lap[player];
     } else {
         font_set_color(g_447b, g_font_main, 0);
         font_print_int(HUD_X(player) + 0x65, 0xba, (g_player_laps[player] + 1) % 100, g_font_main, 2,
                        g_x_visible_page_offs);
         font_print_int(HUD_X(player) + 0x65, 0xba, (g_player_laps[player] + 1) % 100, g_font_main, 2,
                        g_x_hidden_page_offs);
-        time = (int)g_player_state[player].last_lap_time;
+        time = (i16)g_player_state[player].last_lap_time;
     }
     draw_time_value(HUD_X(player) + 0x6a, 0xbf, time, g_font_main, 1, 0);
     draw_player_hud_bars(player);
@@ -105,7 +105,7 @@ void draw_player_hud(char player)
 void dialog_adjust_value_0580(void)
 {
     byte old_color, bg_color;
-    int shown = 0;
+    i16 shown = 0;
     char done = 0;
 
     old_color = font_set_color(palette_find_nearest(50, 50, 20, g_cur_palette), g_font_main, 0);
@@ -115,7 +115,7 @@ void dialog_adjust_value_0580(void)
     g_065f = 1;     /* config changed */
 
     while (!done) {
-        if (shown != (int)g_0580) {
+        if (shown != (i16)g_0580) {
             x_rect_fill_clipped(0x5d, 0x3c, 0x71, 0x44, (signed char)bg_color, g_x_visible_page_offs);
             font_print_int(0x71, 0x3c, g_0580, g_font_main, 2, g_x_visible_page_offs);
             shown = g_0580;
@@ -144,9 +144,9 @@ void dialog_adjust_value_0580(void)
             g_0580++;
             break;
         }
-        if ((int)g_0580 < 50)
+        if ((i16)g_0580 < 50)
             g_0580 = 50;
-        if ((int)g_0580 > 200)
+        if ((i16)g_0580 > 200)
             g_0580 = 200;
     }
     g_last_scancode = 0x80;
@@ -156,7 +156,7 @@ void dialog_adjust_value_0580(void)
 
 /* 1413:4491 - pause popup with 'count' entries (language strings 9..): returns 1 to continue,
    -1 / -2 to quit (F9 / F10); the other items open their dialogs in place */
-int popup_list_select(char selected, char count)
+i16 popup_list_select(char selected, char count)
 {
     byte old_color;
     byte *bg;

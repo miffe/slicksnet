@@ -7,7 +7,7 @@
 uchar g_068a = 3;                       /* DS:068a game-port joystick poll interval (in dt units) */
 byte g_human_players[4];                /* DS:4453 player index of n-th human */
 
-static int s_joy_poll_timer[4];         /* DS:0682 countdown to the next game-port read */
+static i16 s_joy_poll_timer[4];         /* DS:0682 countdown to the next game-port read */
 static signed char s_joy_prev_fire[4];  /* DS:629d previous fire input (stick y or button 2) */
 static byte s_control_pressed[4][4];    /* DS:62a1 accel/brake/left/right newly pressed this frame */
 static byte s_control_prev[4][4];       /* DS:62b1 previous accel/brake/left/right */
@@ -102,8 +102,7 @@ void read_player_joystick(signed char player, signed char dt)
     }
 }
 
-/* Called from the INT 9 handler (possibly while DOS runs on its own stack): no stack checks. */
-#pragma off (check_stack)
+/* Called from the INT 9 handler (protected-mode handler via dosx_isr_install): keep it short. */
 /* 1413:0ef8 - keyboard hook: map the last scancode (bit 7 = release) through the key bindings
    of the human players; a bound control becomes 0x80 while pressed, 0 when released */
 void keyboard_to_controls(void)
@@ -119,4 +118,3 @@ void keyboard_to_controls(void)
         }
     }
 }
-#pragma on (check_stack)

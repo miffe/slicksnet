@@ -12,7 +12,6 @@
 #define VGA_DAC_READ_INDEX  0x3C7
 #define VGA_DAC_WRITE_INDEX 0x3C8
 #define VGA_DAC_DATA        0x3C9
-#define VGA_SEG             0xA000
 
 /* A planar sprite (PbmHeader + 4 planes) may carry its palette right after the pixel data,
  * marked by these two bytes (see palette_fade). */
@@ -29,18 +28,18 @@ uchar g_palette_buf[PAL_SIZE];      /* DS:66dc */
 
 /* DS:2051/2053/2055 (g_2051..g_2055): tint colour of the last build_tint_remap call;
  * only used there, so private now. */
-static int s_tint_rgb[3];
+static i16 s_tint_rgb[3];
 
 /* 29d1:000e  Fade the DAC from from_pct% to to_pct% brightness of 'palette' over
  * 'duration' hundredths of a second (synchronised to the timer tick counter).
  * 'palette' may also be a planar sprite with an embedded palette. Afterwards the palette
  * is copied to g_palette_buf and g_cur_palette points there. */
-void palette_fade(int from_pct, int to_pct, int duration, uchar *palette)
+void palette_fade(i16 from_pct, i16 to_pct, i16 duration, uchar *palette)
 {
     volatile ulong *ticks = &g_timer_ticks;
     uchar *mark;
-    int from_level, to_level, level;
-    int steps, step, elapsed;
+    i16 from_level, to_level, level;
+    i16 steps, step, elapsed;
     uint start_lo, start_hi;
     int i;
 
@@ -50,29 +49,30 @@ void palette_fade(int from_pct, int to_pct, int duration, uchar *palette)
         palette = mark + 2;
     g_cur_palette = palette;
 
-    from_level = (from_pct << 6) / 100;
-    to_level = (to_pct << 6) / 100;
-    steps = (duration * g_timer_hz) / 100;
+    /* all products are 16-bit IMULs truncated to AX before the division (CWD/IDIV) */
+    from_level = (i16)(from_pct << 6) / 100;
+    to_level = (i16)(to_pct << 6) / 100;
+    steps = (i16)(duration * g_timer_hz) / 100;
 
     for (step = 0; step <= steps; step++) {
         start_hi = (uint)(*ticks >> 16);
         start_lo = (uint)*ticks;
 
         if (steps > 0)
-            level = (from_level * (steps - step) + to_level * step) / steps;
+            level = (i16)(from_level * (i16)(steps - step) + to_level * step) / steps;
         else
             level = to_level;
 
         vga_wait_retrace_end();
         outp(VGA_DAC_WRITE_INDEX, 0);
         for (i = 0; i < PAL_SIZE; i++)
-            outp(VGA_DAC_DATA, (uchar)(((int)palette[i] * level) / 64));
+            outp(VGA_DAC_DATA, (uchar)((i16)((int)palette[i] * level) / 64));
 
         /* wait for the next tick; skip steps for ticks missed meanwhile, but always
          * show the final step */
         while ((uint)(*ticks >> 16) == start_hi && (uint)*ticks == start_lo)
             ;
-        elapsed = (int)((uint)*ticks - start_lo) - 1;
+        elapsed = (i16)((uint)*ticks - start_lo) - 1;
         if (elapsed > 0) {
             step += elapsed;
             if (step >= steps && step - elapsed < steps)
@@ -91,7 +91,7 @@ void palette_fade(int from_pct, int to_pct, int duration, uchar *palette)
  * flags: PAL_SEQUENTIAL, PAL_ALLOC (new buffer stored in *dest), PAL_SET_DAC, or PAL_AUTO
  * (= PAL_SET_DAC if dest or *dest is NULL, else PAL_ALLOC).
  * Returns 0 = ok, 1 = file not found, 2 = out of memory. */
-int palette_load(const char *filename, uchar **dest, uchar flags)
+i16 palette_load(const char *filename, uchar **dest, uchar flags)
 {
     uchar *buf = NULL;
     byte saved_seq;
@@ -112,7 +112,7 @@ int palette_load(const char *filename, uchar **dest, uchar flags)
         return 1;
 
     if (flags & PAL_ALLOC) {
-        buf = (uchar *)farmalloc(PAL_SIZE);
+        buf = (uchar *)malloc(PAL_SIZE);
         if (buf == NULL)
             return 2;       /* (the original leaks the open file here) */
         *dest = buf;        /* (not checked for dest == NULL in the original) */
@@ -141,7 +141,7 @@ int palette_load(const char *filename, uchar **dest, uchar flags)
 
 /* 29ee:01a2  Load a palette file into an existing buffer (flags & (PAL_SEQUENTIAL|PAL_SET_DAC)).
  * Returns like palette_load; 2 if buffer is NULL. */
-int palette_load_into(const char *filename, uchar *buffer, uchar flags)
+i16 palette_load_into(const char *filename, uchar *buffer, uchar flags)
 {
     uchar *dest;
 
@@ -200,9 +200,9 @@ uchar palette_find_nearest(char r, char g, char b, uchar *palette)
 
 /* 2a27:0002  Build a 256-entry remap table that blends every palette colour with the tint
  * colour (r,g,b) by 'percent' and maps the result to the nearest palette colour. */
-void build_tint_remap(uchar *palette, uchar *remap, int r, int g, int b, char percent)
+void build_tint_remap(uchar *palette, uchar *remap, i16 r, i16 g, i16 b, char percent)
 {
-    int tint[3];
+    i16 tint[3];
     char mixed[3];
     int weight, inv_weight;
     int ofs = 0;
@@ -222,8 +222,9 @@ void build_tint_remap(uchar *palette, uchar *remap, int r, int g, int b, char pe
     do {
         for (c = 0; c < 3; c++) {
             /* palette bytes are read as signed chars (CBW) */
-            mixed[c] = (char)((tint[c] * weight
-                                      + (char)palette[ofs++] * inv_weight) >> 7);
+            /* 16-bit IMULs and ADD, then SAR 7 */
+            mixed[c] = (char)((i16)(tint[c] * weight
+                                    + (char)palette[ofs++] * inv_weight) >> 7);
         }
         remap[color] = palette_find_nearest(mixed[0], mixed[1], mixed[2], palette);
         color++;
@@ -232,7 +233,7 @@ void build_tint_remap(uchar *palette, uchar *remap, int r, int g, int b, char pe
 
 /* 2a27:00c8  Replace every pixel of the screen rectangle (x1,y1)-(x2,y2) on the page at
  * VRAM offset 'page' by remap[pixel]. Works plane by plane. */
-void remap_screen_rect(int x1, int y1, int x2, int y2, uchar *remap, uint page)
+void remap_screen_rect(i16 x1, i16 y1, i16 x2, i16 y2, uchar *remap, uint page)
 {
     byte *vram;
     int x, cols, skip, rows, n;
@@ -240,7 +241,7 @@ void remap_screen_rect(int x1, int y1, int x2, int y2, uchar *remap, uint page)
     for (x = x1; x < x1 + 4; x++) {
         x_set_read_plane((byte)x);
         x_set_write_plane((byte)x);
-        vram = (byte *)MK_FP(VGA_SEG, page + x / 4 + y1 * g_x_logical_byte_width);
+        vram = VGA_MEM + (uint)(page + x / 4 + y1 * g_x_logical_byte_width);
         cols = (x2 - x + 3) / 4;
         if (cols < 0)
             cols = 0;
@@ -257,7 +258,7 @@ void remap_screen_rect(int x1, int y1, int x2, int y2, uchar *remap, uint page)
 
 /* 2a27:0172  Tint a screen rectangle towards (r,g,b) by 'percent'. b == TINT_GREY means
  * g = b = r. If palette is NULL the current DAC contents are used. */
-void tint_screen_rect(int x1, int y1, int x2, int y2, int r, int g, int b,
+void tint_screen_rect(i16 x1, i16 y1, i16 x2, i16 y2, i16 r, i16 g, i16 b,
                       char percent, uchar *palette, uint page)
 {
     uchar dac[PAL_SIZE];
@@ -279,7 +280,7 @@ void tint_screen_rect(int x1, int y1, int x2, int y2, int r, int g, int b,
 
 /* 2a27:0218  Remap the screen pixels under the non-zero pixels of a planar sprite
  * (shadow effect). */
-void remap_sprite_shadow(int x, int y, uchar *sprite, uchar *remap, uint page)
+void remap_sprite_shadow(i16 x, i16 y, uchar *sprite, uchar *remap, uint page)
 {
     PbmHeader *hdr = (PbmHeader *)sprite;
     uchar width = hdr->width_div4;
@@ -292,7 +293,7 @@ void remap_sprite_shadow(int x, int y, uchar *sprite, uchar *remap, uint page)
     for (plane_x = x; plane_x < x + 4; plane_x++) {
         x_set_read_plane((byte)plane_x);
         x_set_write_plane((byte)plane_x);
-        vram = (byte *)MK_FP(VGA_SEG, page + plane_x / 4 + y * g_x_logical_byte_width);
+        vram = VGA_MEM + (uint)(page + plane_x / 4 + y * g_x_logical_byte_width);
         for (rows = height; rows > 0; rows--) {
             for (n = width; n > 0; n--) {
                 if (*src != 0)
@@ -317,12 +318,12 @@ void copy_screen_page(uint src_page, uint dst_page)
      * the call is a no-op; the argument here gives XLIB's default (half the height). */
     x_set_doublebuffer(g_x_logical_height);
 
-    line = (byte *)farmalloc((long)(int)(g_x_logical_pixel_width + 10));
+    line = (byte *)malloc((i16)(g_x_logical_pixel_width + 10));
     if (line == NULL)
         return;
     for (y = 0; y < (int)g_x_logical_height; y++) {
         x_get_pbm(0, y, g_x_logical_pixel_width, 1, line, src_page);
         x_put_pbm(0, y, line, dst_page);
     }
-    farfree(line);
+    free(line);
 }

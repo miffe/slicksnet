@@ -29,7 +29,7 @@ BmpHeader g_bmp_header = {
 
 /* 2709:0007  Write the visible page and the current DAC palette as an 8-bit BMP.
  * Returns 0 = ok, 1 = file could not be created. */
-int save_bmp_screenshot(const char *filename)
+i16 save_bmp_screenshot(const char *filename)
 {
     FILE *fp;
     const byte *hdr = (const byte *)&g_bmp_header;
@@ -74,7 +74,7 @@ static int kbd_read_scancode(void)
 /* 2709:011f  Screenshot hotkey: if enabled (g_1df2), save to the first free
  * "<prefix>NN.BMP" (prefix = first 6 chars of name_prefix replacing "SCREEN", NN = 00..98),
  * then wait until the key is released. Returns 0 if a file was written, 1 otherwise. */
-int take_screenshot(const char *name_prefix)
+i16 take_screenshot(const char *name_prefix)
 {
     char name[13] = "SCREEN00.BMP";     /* local copy of DS:1e2a, patched below */
     FILE *fp;

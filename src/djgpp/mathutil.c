@@ -23,9 +23,9 @@ long long_abs(long value)
 }
 
 /* 26a3:0035 - integer square root: largest i with i*i <= n (linear search). */
-int isqrt_long(long n)
+i16 isqrt_long(long n)
 {
-    int root = 0;
+    i16 root = 0;     /* 16-bit: wraps for n >= 32768^2, as in the original */
     long next = 1;
 
     /* 32-bit product wraps like the original __LXMUL__ */
@@ -37,34 +37,34 @@ int isqrt_long(long n)
 }
 
 /* Length estimate near a diagonal: major*261/256 -/+ slope*minor/2526. */
-static int diag_len_base(long major)
+static i16 diag_len_base(long major)
 {
-    return (int)((major * DIAG_LEN_MUL) >> 8);
+    return (i16)((major * DIAG_LEN_MUL) >> 8);
 }
 
-static int diag_len_corr(long slope, long minor_abs)
+static i16 diag_len_corr(long slope, long minor_abs)
 {
-    return (int)((slope * minor_abs) / DIAG_LEN_DIV);
+    return (i16)((slope * minor_abs) / DIAG_LEN_DIV);
 }
 
-static int axis_len_corr(long slope, int minor)
+static i16 axis_len_corr(long slope, i16 minor)
 {
-    return (int)((slope * (long)minor) / AXIS_LEN_DIV);
+    return (i16)((slope * (long)minor) / AXIS_LEN_DIV);
 }
 
-static int diag_angle(long slope)
+static i16 diag_angle(long slope)
 {
-    return (int)((DIAG_GAIN * slope) / SLOPE_SCALE);
+    return (i16)((DIAG_GAIN * slope) / SLOPE_SCALE);
 }
 
-static int axis_angle(long slope)
+static i16 axis_angle(long slope)
 {
-    return (int)((AXIS_GAIN * slope) / SLOPE_SCALE);
+    return (i16)((AXIS_GAIN * slope) / SLOPE_SCALE);
 }
 
 /* 26a3:0073 - angle of the vector (dx,dy) in 0.1 degrees using a piecewise linear
  * approximation; writes an approximate vector length to *dist. */
-int atan2_dist(int dx, int dy, uint *dist)
+i16 atan2_dist(i16 dx, i16 dy, uint *dist)
 {
     long adx = long_abs((long)dx);
     long ady = long_abs((long)dy);
@@ -83,7 +83,7 @@ int atan2_dist(int dx, int dy, uint *dist)
                 return diag_angle(slope) + 818;
             }
             if (slope < SLOPE_BAND) {
-                *dist = (int)adx + axis_len_corr(slope, dy);
+                *dist = (i16)adx + axis_len_corr(slope, dy);
                 return axis_angle(slope) + 900;
             }
             *dist = diag_len_base(adx) + diag_len_corr(slope, ady);
@@ -94,7 +94,7 @@ int atan2_dist(int dx, int dy, uint *dist)
                 return diag_angle(slope) + 2618;
             }
             if (slope < SLOPE_BAND) {
-                *dist = (int)adx - axis_len_corr(slope, dy);
+                *dist = (i16)adx - axis_len_corr(slope, dy);
                 return axis_angle(slope) + 2700;
             }
             *dist = diag_len_base(adx) + diag_len_corr(slope, ady);
@@ -110,7 +110,7 @@ int atan2_dist(int dx, int dy, uint *dist)
             return 1882 - diag_angle(slope);
         }
         if (slope < SLOPE_BAND) {
-            *dist = (int)ady + axis_len_corr(slope, dx);
+            *dist = (i16)ady + axis_len_corr(slope, dx);
             return 1800 - axis_angle(slope);
         }
         *dist = diag_len_base(ady) + diag_len_corr(slope, adx);
@@ -121,8 +121,8 @@ int atan2_dist(int dx, int dy, uint *dist)
             return 82 - diag_angle(slope);
         }
         if (slope < SLOPE_BAND) {
-            *dist = (int)ady - axis_len_corr(slope, dx);
-            return (int)((-AXIS_GAIN * slope) / SLOPE_SCALE);
+            *dist = (i16)ady - axis_len_corr(slope, dx);
+            return (i16)((-AXIS_GAIN * slope) / SLOPE_SCALE);
         }
         *dist = diag_len_base(ady) + diag_len_corr(slope, adx);
         return 3518 - diag_angle(slope);
@@ -131,9 +131,9 @@ int atan2_dist(int dx, int dy, uint *dist)
 
 /* 26a3:05d6 - signed difference (-1800..1800) between the direction of (dx,dy) and
  * cur_angle; *dist receives the approximate length. */
-int angle_diff_to(int dx, int dy, int cur_angle, uint *dist)
+i16 angle_diff_to(i16 dx, i16 dy, i16 cur_angle, uint *dist)
 {
-    int diff = atan2_dist(dx, dy, dist) - cur_angle;
+    i16 diff = (i16)(atan2_dist(dx, dy, dist) - cur_angle);
 
     while (diff < -1800)
         diff += 3600;
@@ -145,9 +145,9 @@ int angle_diff_to(int dx, int dy, int cur_angle, uint *dist)
 /* 2a55:0003 - one of 16 compass directions (0 = up/-y, 4 = +x, 8 = +y, 12 = -x) for the
  * vector (dx,dy), from slope thresholds. Only the low byte is meaningful (the original
  * left garbage in AH). */
-int direction16_from_vector(int dx, int dy)
+i16 direction16_from_vector(i16 dx, i16 dy)
 {
-    int slope;
+    i16 slope;
 
     if (dy == 0)
         return (dx < 0) ? 12 : 4;
@@ -156,7 +156,7 @@ int direction16_from_vector(int dx, int dy)
         dx >>= 6;
         dy >>= 6;       /* may become 0 -> divide error, as in the original */
     }
-    slope = (int)((uint)dx << 6) / dy;  /* 16-bit shift wraps like the original */
+    slope = (i16)((i16)((u16)dx << 6) / dy);  /* 16-bit shift wraps like the original */
 
     if (dy < 0) {
         if (slope < -322) return 4;

@@ -15,7 +15,7 @@ Image16 *g_image16_282a;                /* DS:282a */
 Image16 *g_image16_282e;                /* DS:282e */
 byte g_player_colors[4][6];             /* DS:296e two RGB colours per player */
 byte *g_special_object_images[51];      /* DS:2dd4 */
-int g_special_object_count;             /* DS:2ea0 */
+i16 g_special_object_count;            /* DS:2ea0 */
 uint g_447e;                            /* DS:447e XMS slot of an image loaded in load_game_graphics */
 uint g_4480;                            /* DS:4480 XMS slot */
 Image16 *g_image16_4484;                /* DS:4484 */
@@ -25,7 +25,7 @@ Image16 *g_image16_4490;                /* DS:4490 best-time marker in intermiss
 char g_44e6[30];                        /* DS:44e6 sample handles of the 27 game sounds (was g_44e6/g_44e8) */
 char g_car_marker_x[4][2][16];          /* DS:4548 */
 char g_car_marker_y[4][2][16];          /* DS:45c8 */
-int g_car_sprite_offset[4];             /* DS:479d */
+i16 g_car_sprite_offset[4];            /* DS:479d */
 byte g_car_shadow_w[4];                 /* DS:4867 */
 byte g_car_shadow_h[4];                 /* DS:486b */
 byte g_car_radius[4];                   /* DS:486f */
@@ -59,9 +59,9 @@ byte g_car_stat_48db[4];                /* DS:48db */
 byte g_car_fuel_tank[4];                /* DS:48df */
 byte g_car_armour[4];                   /* DS:48e3 */
 byte *g_car_sprites[4][17];             /* DS:48e7 */
-int g_dat_mask_xms_base;                /* DS:4d91 */
+i16 g_dat_mask_xms_base;               /* DS:4d91 */
 uint g_4d95;                            /* DS:4d95 XMS slot */
-int g_dat_mask_count;                   /* DS:4d97 */
+i16 g_dat_mask_count;                  /* DS:4d97 */
 
 /* sprite/palette pointers filled by load_game_graphics that had no named global */
 byte *g_sprites_062b[3];                /* DS:062b */
@@ -211,7 +211,7 @@ void load_slicks_dat(void)
     static const char unrotated[6] = { 0x1f, 0x20, 0x21, 0x22, 0x3f, 0x40 };
     FILE *fp;
     int i, k;
-    int w, h;
+    i16 w, h;
     signed char pass, c;
     char mode;
     long pos;
@@ -225,7 +225,7 @@ void load_slicks_dat(void)
             if (g_special_block_ids[k] == g_dat_object_count) {
                 /* keep a conventional-memory copy of special (animated) blocks */
                 xms_image_get_size(g_dat_object_count, &w, &h);
-                g_special_object_images[g_special_object_count] = malloc(w * h + 4);
+                g_special_object_images[g_special_object_count] = malloc((u16)(w * h + 4));   /* 16-bit size */
                 if ((char)xms_get_image(g_special_object_images[g_special_object_count++],
                                         g_dat_object_xms_base + g_dat_object_count))
                     fatal_error("Oom [xms]");
@@ -327,7 +327,7 @@ void find_car_sprite_markers(signed char player, signed char frame, byte *sprite
 
 /* 1413:2679 - build the square shadow sprite g_car_sprites[p][16] (size w+h, dithered
    lower-right triangle in colour 37) */
-void build_car_shadow_sprite(int player)
+void build_car_shadow_sprite(i16 player)
 {
     byte *shadow = g_car_sprites[player][CAR_SHADOW];
     uint size = (uint)g_car_shadow_w[player] + g_car_shadow_h[player];
@@ -355,7 +355,7 @@ void sprite_transform_swapped(byte *dst, byte *src)
 
 /* 1413:2f1e - load car type car_type for a player (sprites + 33 stat bytes) unless already
    loaded; returns 1 if the sprites could not be loaded, else 0 */
-int load_player_car(signed char player, char car_type)
+i16 load_player_car(signed char player, char car_type)
 {
     char name[6];
     FILE *fp;
@@ -396,7 +396,7 @@ int load_player_car(signed char player, char car_type)
     g_car_stat_48b7[player] = (byte)fgetc(fp);
     g_car_stat_48b3[player] = (byte)fgetc(fp);
     g_car_mass[player] = (byte)fgetc(fp);
-    g_car_sprite_offset[player] = (fgetc(fp) - 100) * 2;
+    g_car_sprite_offset[player] = (i16)((fgetc(fp) - 100) * 2);
     g_car_stat_48c3[player] = (byte)fgetc(fp);
     g_car_stat_48c7[player] = (byte)fgetc(fp);
     g_car_stat_48cb[player] = (byte)fgetc(fp);

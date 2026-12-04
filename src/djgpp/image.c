@@ -30,14 +30,14 @@
 #define ZBUF_WIDTH          320
 
 /* 2c45:0002  Read a big-endian 16-bit word. */
-int fread_word_be(FILE *fp)
+i16 fread_word_be(FILE *fp)
 {
     int hi = fgetc(fp) << 8;
-    return hi + (fgetc(fp) & 0xFF);
+    return (i16)(hi + (fgetc(fp) & 0xFF));
 }
 
 /* 2c45:002e  Write a big-endian 16-bit word. */
-void fwrite_word_be(int value, FILE *fp)
+void fwrite_word_be(i16 value, FILE *fp)
 {
     fputc(value >> 8, fp);
     fputc(value, fp);
@@ -53,7 +53,8 @@ byte *pcx_decode_body(FILE *fp, char nplanes)
     byte *img;
     byte *dst16 = NULL;
     byte *pal;
-    int xmin, ymin, lo;
+    i16 xmin, ymin;
+    int lo;
     uint width, height;
     uint x, y;
     long bytes_per_pixel;
@@ -79,9 +80,12 @@ byte *pcx_decode_body(FILE *fp, char nplanes)
     fseek(fp, 0x3EL, SEEK_CUR);         /* -> image data (offset 128) */
 
     bytes_per_pixel = (nplanes == 1) ? 1L : 2L;
+    /* width*height is a 16-bit product (wraps), the size check is done in long; the
+     * allocation size is a 16-bit unsigned again (can wrap past 64 KB with the extra) */
     if ((long)(uint)(width * height) * bytes_per_pixel > PCX_MAX_IMAGE)
         fatal_error("loadPCX [too large image]");
-    img = (byte *)malloc((uint)((long)(uint)(width * height) * bytes_per_pixel) + PCX_EXTRA_ALLOC);
+    img = (byte *)malloc((uint)((uint)((long)(uint)(width * height) * bytes_per_pixel)
+                                + PCX_EXTRA_ALLOC));
     if (img == NULL)
         fatal_error("OoM [PCX]");
 
@@ -101,9 +105,10 @@ byte *pcx_decode_body(FILE *fp, char nplanes)
         for (p = 0; p < nplanes; p++) {
             if (nplanes == 1) {
                 for (c = 0; c < 4; c++)
-                    plane[c] = img + ((y * width) >> 2) + (int)img[0] * (int)img[1] * c + 2;
+                    plane[c] = img + (uint)(((uint)(y * width) >> 2)
+                                            + (int)img[0] * (int)img[1] * c + 2);
             } else {
-                dst16 = img + y * width * 2 + 6;
+                dst16 = img + (uint)(y * width * 2 + 6);
             }
             x = 0;
             while (x < width) {
@@ -134,13 +139,13 @@ byte *pcx_decode_body(FILE *fp, char nplanes)
     }
 
     /* planar trailer: padding columns (for 16-bit images this rewrites the width low byte) */
-    img[(int)img[0] * 4 * (int)img[1] + 2] = (byte)((byte)width - (byte)(img[0] << 2));
+    img[(uint)((int)img[0] * 4 * (int)img[1] + 2)] = (byte)((byte)width - (byte)(img[0] << 2));
 
     if (fgetc(fp) != PCX_PALETTE_MARK)
         fatal_error("PCX: palette error");
     /* (for 16-bit images img[0] is 0, so this overwrites the height and the first pixels –
      * original behaviour) */
-    pal = img + (int)img[0] * 4 * (int)img[1] + 4;
+    pal = img + (uint)((int)img[0] * 4 * (int)img[1] + 4);
     pal[0] = EMBEDDED_PAL_MARK0;
     pal[1] = EMBEDDED_PAL_MARK1;
     pal += 2;
@@ -179,7 +184,7 @@ Image16 *load_image16(const char *filename, byte flags)
     byte saved_seq;
     FILE *fp;
     byte b0, b1, b2;
-    int width, height;
+    i16 width, height;
     uint size, i;
 
     saved_seq = g_res_sequential;
@@ -226,13 +231,13 @@ Image16 *load_image16(const char *filename, byte flags)
  * g_cur_palette. Format B3 images are converted in place into a planar sprite at +2
  * (format B2) while drawing; B2 images are then drawn with x_put_masked_pbm.
  * Only the low bytes of width/height are used. */
-void put_image16(int x, int y, Image16 *img, uint page)
+void put_image16(i16 x, i16 y, Image16 *img, uint page)
 {
     byte *data = (byte *)img;
     byte *pix = data + sizeof(Image16);
     byte *spr = NULL;
-    int width, height;
-    int sx, sy;
+    i16 width, height;
+    i16 sx, sy;
     byte cache;
     uint size;
     byte color, b0, b1;
@@ -280,7 +285,7 @@ void put_image16(int x, int y, Image16 *img, uint page)
                 for (sy = 0; sy < height; sy++)
                     sprite_set_pixel(sx, sy, 0, spr);
             }
-            spr[(int)spr[0] * 4 * (int)spr[1] + 2] = (byte)((4 - (width & 3)) & 3);
+            spr[(uint)((int)spr[0] * 4 * (int)spr[1] + 2)] = (byte)((4 - (width & 3)) & 3);
             memcpy(data + 2, spr, size);
             free(spr);
         }
@@ -293,12 +298,12 @@ void put_image16(int x, int y, Image16 *img, uint page)
 
 /* 2cdf:0006  Draw a planar sprite pixel by pixel, only where the depth map value is
  * <= depth. zbuf is a planar sprite (direct == 0) or a linear 320-wide byte map. */
-void draw_sprite_zmasked(int x, int y, byte *sprite, byte depth, byte *zbuf, char direct,
+void draw_sprite_zmasked(i16 x, i16 y, byte *sprite, byte depth, byte *zbuf, char direct,
                          uint page)
 {
-    int src = sizeof(PbmHeader);
+    uint src = sizeof(PbmHeader);
     int plane, row, col;
-    int px, py;
+    i16 px, py;
     byte color;
 
     for (plane = 0; plane < 4; plane++, x++) {
@@ -314,7 +319,7 @@ void draw_sprite_zmasked(int x, int y, byte *sprite, byte depth, byte *zbuf, cha
                     if ((int)sprite_get_pixel(px, py, zbuf) > (int)depth)
                         continue;
                 } else {
-                    if (zbuf[px + py * ZBUF_WIDTH] > depth)
+                    if (zbuf[(uint)(px + py * ZBUF_WIDTH)] > depth)   /* 16-bit offset */
                         continue;
                 }
                 x_put_pix_noplane(px, py, color, page);
@@ -325,12 +330,12 @@ void draw_sprite_zmasked(int x, int y, byte *sprite, byte depth, byte *zbuf, cha
 
 /* 2cec:0003  Draw a shaded, rounded panel in colour (r,g,b) with horizontal lines:
  * lighter rim at the top, darker at the bottom. */
-void draw_bevel_panel(int x, int y, int w, int h, char r, char g,
+void draw_bevel_panel(i16 x, i16 y, i16 w, i16 h, char r, char g,
                       char b, uint page)
 {
     byte light, mid, dark, rim;
-    int edge, inner, half_h;
-    int i, ly;
+    i16 edge, inner, half_h;
+    i16 i, ly;
     char pass;
 
     light = palette_find_nearest((char)(r + 15), (char)(g + 15),

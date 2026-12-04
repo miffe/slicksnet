@@ -57,10 +57,10 @@ enum {
 signed char g_22a1;
 
 static char g_help_filename[96];                /* 3102:0000 (own far segment in the original) */
-static int g_help_win_x1 = 20;                  /* DS:208e help window, set by <window> */
-static int g_help_win_y1 = 15;                  /* DS:2090 */
-static int g_help_win_x2 = 300;                 /* DS:2092 */
-static int g_help_win_y2 = 185;                 /* DS:2094 */
+static i16 g_help_win_x1 = 20;                  /* DS:208e help window, set by <window> */
+static i16 g_help_win_y1 = 15;                  /* DS:2090 */
+static i16 g_help_win_x2 = 300;                 /* DS:2092 */
+static i16 g_help_win_y2 = 185;                 /* DS:2094 */
 static FontHeader *g_help_font;                 /* DS:2096 */
 static char g_help_topic_prefix[6];             /* DS:209a set by <option country>, tried before plain names */
 static const char g_help_default_r[HC_COUNT] = { 10, 45, 60, 30, 40, 0 }; /* DS:20a0 */
@@ -75,20 +75,20 @@ static char g_help_next_topic[30];              /* DS:6cf9 <next name> */
 static char g_help_prev_topic[30];              /* DS:6d17 <prev name> */
 static char g_help_link_target[40];             /* DS:6d35 name of the selected link */
 static char g_help_link_followable;             /* DS:6d5d 0 for <ai> links (last link drawn) */
-static int g_help_sel_link;                     /* DS:6d5e selected link on the page */
+static i16 g_help_sel_link;                     /* DS:6d5e selected link on the page */
 static char g_help_center;                      /* DS:6d60 <center> active */
 static signed char g_help_default_link;                /* DS:6d61 <option link n>: link selected on a new page (1-based) */
 static byte *g_help_index;                      /* DS:6d62 index byte stream, see HIDX_* */
-static int g_help_index_entries;                /* DS:6d66 */
-static int g_help_index_len;                    /* DS:6d68 */
-static int g_help_index_cap;                    /* DS:6d6a */
+static i16 g_help_index_entries;                /* DS:6d66 */
+static i16 g_help_index_len;                    /* DS:6d68 */
+static i16 g_help_index_cap;                    /* DS:6d6a */
 static char *g_help_header_lines[HELP_MAX_HEADER]; /* DS:6d6c '!' header lines */
 static signed char g_help_header_count;                /* DS:6dbc */
-static int g_help_max_topic_size;               /* DS:6dbd */
+static i16 g_help_max_topic_size;               /* DS:6dbd */
 static long g_help_body_offset;                 /* DS:6dbf file offset after the header lines */
-static int g_help_subpage;                      /* DS:6dc3 last subpage / subpage counter */
-static int g_help_link_count;                   /* DS:6dc5 links on the page / link counter */
-static int g_help_line_link;                    /* DS:6dc7 link counter while drawing */
+static i16 g_help_subpage;                      /* DS:6dc3 last subpage / subpage counter */
+static i16 g_help_link_count;                   /* DS:6dc5 links on the page / link counter */
+static i16 g_help_line_link;                    /* DS:6dc7 link counter while drawing */
 static long g_help_last_topic_offset;           /* DS:6dc9 */
 
 #define HELP_FONT       g_help_font
@@ -103,7 +103,7 @@ void help_init(const char *helpfile, void *font)
 }
 
 /* 2afd:002c  Copy a link/topic name up to '>' or a control/8-bit char (at most maxlen chars). */
-void help_copy_link_name(char *dst, const char *src, int maxlen)
+void help_copy_link_name(char *dst, const char *src, i16 maxlen)
 {
     for (;;) {
         *dst = *src;
@@ -121,8 +121,8 @@ void help_copy_link_name(char *dst, const char *src, int maxlen)
 void help_decode_markup(char *text)
 {
     char *out = text;
-    int i = 0;
-    int done = 0;
+    i16 i = 0;
+    i16 done = 0;
 
     while (!done) {
         if (text[i] == '<') {
@@ -153,7 +153,7 @@ void help_decode_markup(char *text)
 }
 
 /* 2afd:010f  Return the position after the end of a tag ('>' or control char). */
-int help_skip_tag(const char *text, int pos)
+i16 help_skip_tag(const char *text, i16 pos)
 {
     while (text[pos] != '>' && (uchar)text[pos] >= 0x0E)
         pos++;
@@ -162,9 +162,9 @@ int help_skip_tag(const char *text, int pos)
 
 /* 2afd:0134  Parse a decimal number at pos (leading spaces skipped) into *out; returns the
    position after it. *out is left unchanged if there is no number. */
-int help_parse_number(const char *text, int pos, int *out)
+i16 help_parse_number(const char *text, i16 pos, i16 *out)
 {
-    int seen = 0;
+    i16 seen = 0;
     uchar c;
 
     for (;; pos++) {
@@ -181,10 +181,10 @@ int help_parse_number(const char *text, int pos, int *out)
 
 /* 2afd:0186  Draw len chars of text at x,y (centred if <center>), highlighting the selected
    link. link_id is (link number + 2) for links, negative otherwise. Returns the new x. */
-int help_draw_text_segment(char *text, int len, int x, int y, int link_id)
+i16 help_draw_text_segment(char *text, i16 len, i16 x, i16 y, i16 link_id)
 {
     char saved = text[len];
-    int width;
+    i16 width;
 
     text[len] = '\0';
     if (g_help_center)
@@ -201,14 +201,14 @@ int help_draw_text_segment(char *text, int len, int x, int y, int link_id)
 
 /* 2afd:024f  Clear and draw one help line, interpreting the markup tags (jump table at
    2afd:0680 in the original). Returns the y of the next line. */
-int help_draw_line(char *line, int y)
+i16 help_draw_line(char *line, i16 y)
 {
     signed char link_sign;  /* +1 inside <a>..</a>, -1 otherwise */
-    int start;          /* start of pending text, or -1 = empty line so far, -2 = text/tag seen,
+    i16 start;          /* start of pending text, or -1 = empty line so far, -2 = text/tag seen,
                            -3 = only <hr> seen */
-    int x;
-    int len;
-    int pos;
+    i16 x;
+    i16 len;
+    i16 pos;
     char *tag;
 
     font_set_color(g_help_colors[HC_TEXT], HELP_FONT, 0);
@@ -262,7 +262,7 @@ int help_draw_line(char *line, int y)
 
         case 'c':
             if (tag[1] == 'o') {                        /* <color n r g b> */
-                int index = 0, r = 0, g = 0, b = 0;
+                i16 index = 0, r = 0, g = 0, b = 0;
                 pos = help_parse_number(line, pos + 5, &index);
                 pos = help_parse_number(line, pos, &r);
                 pos = help_parse_number(line, pos, &g);
@@ -284,7 +284,7 @@ int help_draw_line(char *line, int y)
             break;
 
         case 'h': {                                     /* <hr n> */
-            int height = parse_int(tag + 3);
+            i16 height = parse_int(tag + 3);
             if (height <= 0 || height > 10)
                 height = 2;
             x_rect_fill_clipped(x + 2, y, g_help_win_x2 - 4, y + height,
@@ -306,7 +306,7 @@ int help_draw_line(char *line, int y)
             if (tag[7] == 'l')                          /* <option link n> */
                 g_help_default_link = (signed char)parse_int(tag + 12);
             if (tag[7] == 'c' &&                        /* <option country code prefix> */
-                parse_int(tag + 15) == (int)g_22be)
+                parse_int(tag + 15) == (i16)g_22be)
                 help_copy_link_name(g_help_topic_prefix, tag + 19, 5);
             break;
 
@@ -337,9 +337,9 @@ int help_draw_line(char *line, int y)
 void help_load_page(const char *filename, long offset)
 {
     FILE *fp;
-    int len;
-    int c;
-    int done;
+    i16 len;
+    int c;      /* fgetc result */
+    i16 done;
 
     fp = res_fopen((char *)filename);
     if (fp == NULL)
@@ -370,14 +370,14 @@ void help_load_page(const char *filename, long offset)
 
 /* 2afd:079d  Draw the help window: header lines, then the given subpage of the loaded topic.
    Sets g_help_subpage to subpage+1 if the text continues. */
-void help_render_page(int subpage)
+void help_render_page(i16 subpage)
 {
     char line[400];
-    int y;
-    int i;
-    int pos;
-    int len;
-    int page;
+    i16 y;
+    i16 i;
+    i16 pos;
+    i16 len;
+    i16 page;
     char done;
 
     g_help_next_topic[0] = '\0';
@@ -438,7 +438,7 @@ void help_index_add_entry(char type, FILE *fp)
 {
     long pos;
     long size;
-    int c;
+    int c;      /* fgetc result */
     char n;
 
     if (g_help_index_len + 50 > g_help_index_cap) {
@@ -469,7 +469,7 @@ void help_index_add_entry(char type, FILE *fp)
             if (g_help_last_topic_offset >= 0) {
                 size = pos - g_help_last_topic_offset + 200;
                 if (size > g_help_max_topic_size)
-                    g_help_max_topic_size = (int)size;
+                    g_help_max_topic_size = (i16)size;
             }
             g_help_last_topic_offset = pos;
         }
@@ -482,8 +482,8 @@ void help_build_index(const char *filename)
 {
     FILE *fp;
     char line[HELP_LINE_MAX];
-    int count;
-    int c;
+    i16 count;
+    int c;      /* fgetc result */
     signed char type;
     char done;
 
@@ -540,7 +540,7 @@ void help_build_index(const char *filename)
 
 /* 2afd:0c0c  Look up an anchor name (first with the country prefix, then without). On a
    match stores the topic offset, subpage and link index; returns 0 if found, 1 if not. */
-int help_find_topic(const char *name, long *offset, int *subpage, int *link)
+i16 help_find_topic(const char *name, long *offset, i16 *subpage, i16 *link)
 {
     char full_name[40];
     char *key;
@@ -548,7 +548,7 @@ int help_find_topic(const char *name, long *offset, int *subpage, int *link)
     char found;
     char match;
     signed char k;
-    int i;
+    i16 i;
     long entry_offset;
     long topic_offset = 0;
 
@@ -597,24 +597,24 @@ int help_find_topic(const char *name, long *offset, int *subpage, int *link)
 /* 2afd:0da5  The help viewer: shows the given topic and handles the keys (Esc/F10 exit,
    F1 contents, PgUp/PgDn, arrows/Tab select link, Enter/Space follow, Backspace/B back).
    The screen is saved to XMS and restored. Returns 2 if out of memory, else 0. */
-int help_show(const char *topic)
+i16 help_show(const char *topic)
 {
     long *hist_offset;
     signed char *hist_subpage;
     signed char *hist_link;
     long cur_offset;
     long loaded_offset;
-    int cur_subpage;
-    int shown_subpage = 0;
-    int shown_link = 0;
+    i16 cur_subpage;
+    i16 shown_subpage = 0;
+    i16 shown_link = 0;
     signed char redraw; /* 0 = wait for a key, 1 = redraw, -1 = new topic loaded */
     char quit;
     char key;
     char ext_key;
     signed char old_kbd_mode;
     byte old_color;
-    int screen_slot;
-    int i;
+    i16 screen_slot;
+    i16 i;
     char r[HC_COUNT], g[HC_COUNT], b[HC_COUNT];
 
     g_help_line_spacing = 2;
@@ -638,7 +638,7 @@ int help_show(const char *topic)
         g_help_colors[i] = palette_find_nearest(r[i], g[i], b[i], g_help_palette);
 
     help_build_index(g_help_filename);
-    g_help_page_text = malloc(g_help_max_topic_size + 10);
+    g_help_page_text = malloc((u16)(g_help_max_topic_size + 10));
     if (g_help_page_text == NULL) {
         free(g_help_index);
         return 2;

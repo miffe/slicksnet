@@ -11,31 +11,31 @@
 
 /* ---- globals owned by this module ----------------------------------------------------- */
 PlayerState g_player_state[4];          /* DS:2896 */
-int g_2b18[100];                        /* DS:2b18 per special block, cleared on load */
-int g_2be0[100];                        /* DS:2be0 per special block, cleared on load */
+i16 g_2b18[100];                        /* DS:2b18 per special block, cleared on load */
+i16 g_2be0[100];                        /* DS:2be0 per special block, cleared on load */
 uchar g_2d0c[100];                      /* DS:2d0c per special block: 1 = active */
 uchar g_2ea3;                           /* DS:2ea3 number of damage/fuel objects (max 10) */
 uchar g_2ea4[30];                       /* DS:2ea4 line-of-sight pairs: waypoint index */
 uchar g_2ec2[30];                       /* DS:2ec2 line-of-sight pairs: damage object index */
-int g_2ee0[10];                         /* DS:2ee0 damage/fuel object x (y in g_2ef4, ai.c) */
+i16 g_2ee0[10];                         /* DS:2ee0 damage/fuel object x (y in g_2ef4, ai.c) */
 byte *g_track_height_map;               /* DS:4504 */
 byte *g_track_surface_hi_map;           /* DS:4508 */
 char g_track_author[65];                /* DS:47a5 */
 char g_track_registered[65];            /* DS:47e6 */
 byte g_player_layer[4];                 /* DS:4d6b */
-int g_dat_object_xms_base;              /* DS:4d8f */
-int g_dat_object_count;                 /* DS:4d93 */
-int g_4e09;                             /* DS:4e09 number of AI waypoint rectangles */
-int g_4e0b[300];                        /* DS:4e0b waypoint x1 */
-int g_5063[300];                        /* DS:5063 waypoint y1 */
-int g_52bb[300];                        /* DS:52bb waypoint x2 */
-int g_5513[300];                        /* DS:5513 waypoint y2 */
-int g_576b[300];                        /* DS:576b waypoint word 5 */
-int g_59c3[300];                        /* DS:59c3 waypoint byte 6 */
-int g_5d49[100];                        /* DS:5d49 checkpoint x1 (count g_5d47, race.c) */
-int g_5e11[100];                        /* DS:5e11 checkpoint x2 */
-int g_5ed9[100];                        /* DS:5ed9 checkpoint y1 */
-int g_5fa1[100];                        /* DS:5fa1 checkpoint y2 */
+i16 g_dat_object_xms_base;              /* DS:4d8f */
+i16 g_dat_object_count;                 /* DS:4d93 */
+i16 g_4e09;                             /* DS:4e09 number of AI waypoint rectangles */
+i16 g_4e0b[300];                        /* DS:4e0b waypoint x1 */
+i16 g_5063[300];                        /* DS:5063 waypoint y1 */
+i16 g_52bb[300];                        /* DS:52bb waypoint x2 */
+i16 g_5513[300];                        /* DS:5513 waypoint y2 */
+i16 g_576b[300];                        /* DS:576b waypoint word 5 */
+i16 g_59c3[300];                        /* DS:59c3 waypoint byte 6 */
+i16 g_5d49[100];                        /* DS:5d49 checkpoint x1 (count g_5d47, race.c) */
+i16 g_5e11[100];                        /* DS:5e11 checkpoint x2 */
+i16 g_5ed9[100];                        /* DS:5ed9 checkpoint y1 */
+i16 g_5fa1[100];                        /* DS:5fa1 checkpoint y2 */
 
 /* direction vectors for 16 headings, *100 (DS:0662 / DS:0672; also used by ai/race code) */
 static const signed char s_dir_x[16] = {
@@ -75,16 +75,16 @@ static const byte s_mask_value[38] = {
 #define SURF_GATE_FIRST     0x16
 #define SURF_GATE_LAST      0x1a
 
-/* arrays owned by other modules that are declared there as single words/bytes */
-#define SPECIAL_X           ((int *)&g_2988)    /* race.c DS:2988 */
-#define SPECIAL_Y           ((int *)&g_2a50)    /* race.c DS:2a50 */
-#define SPECIAL_TYPE        ((char *)&g_2ca8)   /* race.c DS:2ca8 */
+/* arrays owned by other modules */
+#define SPECIAL_X           g_2988              /* race.c DS:2988 */
+#define SPECIAL_Y           g_2a50              /* race.c DS:2a50 */
+#define SPECIAL_TYPE        g_2ca8              /* race.c DS:2ca8 */
 #define DAMAGE_OBJ_Y        g_2ef4              /* ai.c DS:2ef4 */
 #define AI_POINT_X          g_ai_spot_x         /* ai.c DS:606b, 1-based */
 #define AI_POINT_Y          g_ai_spot_y         /* ai.c DS:6133, 1-based */
 
 /* 1413:077f - draw a SLICKS.DAT track object scaled down 1:5 (track preview) */
-void draw_track_object_preview(int x, int y, uint obj, signed char variant)
+void draw_track_object_preview(i16 x, i16 y, uint obj, signed char variant)
 {
     byte *img;
 
@@ -127,13 +127,13 @@ void shuffle_start_positions(char reassign)
 
 /* 1413:08a2 - draw a 1:5 preview of a track's objects at x,y (interruptible by a key press);
    returns true for old-format tracks ("OLD TRACK!") */
-bool draw_track_preview(char *name, int x, int y)
+bool draw_track_preview(char *name, i16 x, i16 y)
 {
     char path[81];
-    int key0;
+    i16 key0;
     FILE *fp;
-    int count, i;
-    int ox, oy, obj;
+    i16 count, i;
+    i16 ox, oy, obj;
     signed char variant;
 
     strcpy(path, g_track_dir);
@@ -167,13 +167,13 @@ bool draw_track_preview(char *name, int x, int y)
 }
 
 /* 1413:0af0 - checkerboard-dither a rectangle with a colour (pattern continues across rows) */
-void draw_dither_rect(int x1, int y1, int x2, int y2, char color)
+void draw_dither_rect(i16 x1, i16 y1, i16 x2, i16 y2, char color)
 {
     uint x;
     char on = 0;
 
     for (; y1 < y2; y1++) {
-        for (x = x1; (int)x < x2; x++) {
+        for (x = x1; (i16)x < x2; x++) {
             on = 1 - on;
             if (on == 1)
                 x_put_pix(x, y1, color, g_x_visible_page_offs);
@@ -214,8 +214,10 @@ void smooth_track_edges(void)
 }
 
 /* 1413:1418 - surface code at x,y on layer 0 or (layer != 0) layer 1 */
-byte track_map_get(int x, int y, char layer)
+byte track_map_get(i16 x, i16 y, char layer)
 {
+    /* x + y * 320 is at most 63999 for on-map points, so the 16-bit index of the original and
+       this 32-bit one agree there (see notes for off-map coordinates) */
     if (layer == 0)
         return (byte)(g_track_height_map[x + y * MAP_W] >> 3);
     return (byte)((g_track_height_map[x + y * MAP_W] & 7)
@@ -226,7 +228,7 @@ byte track_map_get(int x, int y, char layer)
 void precompute_line_of_sight(void)
 {
     int w, d;
-    int hit_x, hit_y;
+    i16 hit_x, hit_y;
 
     g_2ea2 = 0;
     for (w = 0; w < g_4e09; w++) {
@@ -243,7 +245,7 @@ void precompute_line_of_sight(void)
 }
 
 /* 1413:153a - store both layers' surface codes at x,y */
-void track_map_set(int x, int y, byte layer1, char layer0)
+void track_map_set(i16 x, i16 y, byte layer1, char layer0)
 {
     int shift = (x & 3) << 1;
     byte *hi = &g_track_surface_hi_map[x / 4 + y * 80];
@@ -254,15 +256,15 @@ void track_map_set(int x, int y, byte layer1, char layer0)
 
 /* 1413:15b5 - stamp a SLICKS.DAT object mask into the collision map; each mask colour selects
    a rule (s_mask_rule) and value (s_mask_value) */
-void track_stamp_object_mask(int x, int y, int obj, int variant, int flags)
+void track_stamp_object_mask(i16 x, i16 y, i16 obj, i16 variant, i16 flags)
 {
     byte *mask;
-    int rows, mx, my;
+    i16 rows, mx, my;
     byte color;
     signed char rule;
     byte value;
     byte layer0, layer1;
-    int px, py;
+    i16 px, py;
 
     if (obj >= g_dat_mask_count)
         return;
@@ -338,22 +340,22 @@ void track_stamp_object_mask(int x, int y, int obj, int variant, int flags)
 /* 1413:17d9 - load a .SS track: draws it to the hidden page, builds the collision map, reads
    checkpoints, AI waypoints, start grid. Returns 0 ok, 1 old/unsupported format, 2 track too
    new for the shareware version. */
-int load_track(char *name)
+i16 load_track(char *name)
 {
     char label[72];
     char path[80];
     FILE *fp;
-    int c, i, n;
-    int sum_a1, sum_a2, sum_r1, sum_r2;
-    int flags;
-    int obj_count;
+    i16 i, n;
+    i16 sum_a1, sum_a2, sum_r1, sum_r2;
+    i16 flags;
+    i16 obj_count;
     long obj_pos;
-    int ox, oy, obj, variant;
+    i16 ox, oy, obj, variant;
     signed char special;
-    int start_x, start_y, start_dir;
+    i16 start_x, start_y, start_dir;
     byte start_layer;
-    int dir_front, dir_back;
-    int sign;
+    i16 dir_front, dir_back;
+    i16 sign;
     signed char dir;
     signed char version;
 
@@ -422,10 +424,10 @@ int load_track(char *name)
         i++;
     } while (g_track_registered[i - 1] != '\0');
     {
-        int w1 = fread_word_be(fp);
-        int w2 = fread_word_be(fp);
-        int w3 = fread_word_be(fp);
-        int w4 = fread_word_be(fp);
+        i16 w1 = fread_word_be(fp);
+        i16 w2 = fread_word_be(fp);
+        i16 w3 = fread_word_be(fp);
+        i16 w4 = fread_word_be(fp);
         if (w1 != sum_a1 || w2 != sum_a2 || w3 != sum_r1 || w4 != sum_r2)
             fatal_error("Error in track");
     }
@@ -442,7 +444,7 @@ int load_track(char *name)
         variant = fgetc(fp);
         if (obj > g_dat_object_count) {
             x_text_mode();
-            printf("Problems with track %s\nUnable to load track block", name, ftell(fp));
+            printf("Problems with track %s\nUnable to load track block", name);  /* original also passed an unused ftell(fp) */
             fclose(fp);
             exit(0);
         }
@@ -542,9 +544,10 @@ int load_track(char *name)
             sign = -1;
             break;
         }
-        g_player_x[i] = (long)(int)(start_x * 100 + sign * s_dir_x[dir] * 6);
-        g_player_y[i] = (long)(int)(start_y * 100 + sign * s_dir_y[dir] * 6);
-        g_player_heading[i] = start_dir * 120;
+        /* computed in 16 bits, then sign-extended (as the original) */
+        g_player_x[i] = (long)(i16)(start_x * 100 + sign * s_dir_x[dir] * 6);
+        g_player_y[i] = (long)(i16)(start_y * 100 + sign * s_dir_y[dir] * 6);
+        g_player_heading[i] = (i16)(start_dir * 120);
         g_player_layer[i] = start_layer;
     }
 
@@ -569,7 +572,7 @@ int load_track(char *name)
 
 /* 1413:27fe - is x,y a wall for the given player (player < 0: use 'layer')? Airborne players
    and players with g_player_464e == 0 never collide. Gates 0x16.. are solid below g_4510. */
-bool is_track_solid(int x, int y, signed char player, char layer)
+bool is_track_solid(i16 x, i16 y, signed char player, char layer)
 {
     uint surface = 0;
 
@@ -587,30 +590,31 @@ bool is_track_solid(int x, int y, signed char player, char layer)
 /* 1413:2d26 - walk the line x1,y1 -> x2,y2. Wall: returns -1 with the last free point*scale in
    out_x/out_y (and snaps the player). check_player != 0: returns find_player_near_point()'s
    result for the first car found (excluding check_player-1). 0 = free line. */
-signed char trace_line_collision(int x1, int y1, int x2, int y2, int *out_x, int *out_y,
+signed char trace_line_collision(i16 x1, i16 y1, i16 x2, i16 y2, i16 *out_x, i16 *out_y,
                                  signed char scale, char check_player, signed char player,
                                  char layer)
 {
-    int dx = x1 - x2;
-    int dy = y1 - y2;
-    int adx = dx, ady = dy;
+    i16 dx = x1 - x2;
+    i16 dy = y1 - y2;
+    i16 adx = dx, ady = dy;
     signed char sx = -1, sy = -1;
-    int fx = x1, fy = y1;               /* last free point */
-    int x, y, i;
+    i16 fx = x1, fy = y1;               /* last free point */
+    i16 x, y, i;
     signed char hit;
 
     if (adx < 0) { adx = -adx; sx = 1; }
     if (ady < 0) { ady = -ady; sy = 1; }
 
     if (ady > adx || adx != 0) {
-        int len = ady > adx ? ady : adx;
+        i16 len = ady > adx ? ady : adx;
         for (i = 0; i <= len; i++) {
+            /* the product is truncated to 16 bits before the division (imul; cwd; idiv) */
             if (ady > adx) {
-                x = x1 - (i * dx) / ady;
+                x = x1 - (i16)(i * dx) / ady;
                 y = y1 + i * sy;
             } else {
                 x = x1 + i * sx;
-                y = y1 - (i * dy) / adx;
+                y = y1 - (i16)(i * dy) / adx;
             }
             if (is_track_solid(x, y, player, layer)) {
                 if (i > 0) {

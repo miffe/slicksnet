@@ -9,7 +9,7 @@
  */
 #include "slicks.h"
 
-#pragma disable_message(400)   /* char subscripts: plain char is signed (-j) as in the original */
+#pragma GCC diagnostic ignored "-Wchar-subscripts"   /* char subscripts: plain char is signed, as in the original */
 
 #define NUM_PROJECTILES     30      /* per player */
 #define MAX_DT              45      /* max timer ticks simulated per frame */
@@ -21,31 +21,36 @@
 /* ---- globals owned by this module ---------------------------------------------------- */
 byte g_fastest_lap_points = 1;
 uchar g_03be;
-int g_playlist_pos;
+i16 g_playlist_pos;
 uchar g_0660;
 uchar g_0661;
-const signed char g_dir_dx[16] = { 100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38, 0, 38, 71, 92 };
-const signed char g_dir_dy[16] = { 0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38 };
+/* DS:0662 g_dir_dx[16] immediately followed by DS:0672 g_dir_dy[16], kept as one table so that
+   direction 16 (heading == 0x4b00, possible after the spin plate) reads the same bytes as in the
+   original: g_dir_dx[16] = g_dir_dy[0]; g_dir_dy[16] = DS:0682 (g_joy_poll_timer, assumed 0) */
+const signed char g_dir_table[34] = {
+    100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38, 0, 38, 71, 92,
+    0, 38, 71, 92, 100, 92, 71, 38, 0, -38, -71, -92, -100, -92, -71, -38,
+    0, 0 };
 uint g_2806[4];
 char g_player_weapon[4];
 char g_player_fire[4];
 byte *g_281e;
 byte *g_2836;
-int g_rule_place_money;
-int g_2986;
-int g_2988[MAX_SPECIAL_BLOCKS];
-int g_2a50[MAX_SPECIAL_BLOCKS];
+i16 g_rule_place_money;
+i16 g_2986;
+i16 g_2988[MAX_SPECIAL_BLOCKS];
+i16 g_2a50[MAX_SPECIAL_BLOCKS];
 char g_2ca8[MAX_SPECIAL_BLOCKS];
 char g_player_type[4];
 char g_finish_pos[4];
-int g_player_laps[4];
+i16 g_player_laps[4];
 long g_best_lap[4];
 char g_num_players;
-int g_race_laps;
-int g_player_handling[4];
-int g_player_max_power[4];
+i16 g_race_laps;
+i16 g_player_handling[4];
+i16 g_player_max_power[4];
 char g_player_sound_channel[4];
-int g_4510;
+i16 g_4510;
 byte g_player_4514[4];
 char g_player_451c[4];
 byte g_player_464e[4];
@@ -57,18 +62,18 @@ byte g_player_surface_eff[4];
 byte g_player_surface[4];
 byte g_player_surface_hi[4];
 byte g_player_surface_lo[4];
-int g_player_px[4];
-int g_player_py[4];
-int g_ai_timer[4];
-int g_5d47;
-int g_player_heading[4];
+i16 g_player_px[4];
+i16 g_player_py[4];
+i16 g_ai_timer[4];
+i16 g_5d47;
+i16 g_player_heading[4];
 long g_player_vx[4];
 long g_player_vy[4];
-int g_car_perf[4][7];
+i16 g_car_perf[4][7];
 
 /* private DS data */
 static char s_block_sprite[MAX_SPECIAL_BLOCKS];     /* DS:2d70 sprite id of each special block */
-static int s_last_free_px[4];                       /* DS:4db1 last position outside walls */
+static i16 s_last_free_px[4];                       /* DS:4db1 last position outside walls */
 static byte s_last_free_py[4];                      /* DS:61fb */
 /* per car type (DS:0562, 056c, 0576): engine sample index, engine pitch base and pitch factor */
 static const signed char g_car_engine_sample[10] = { 17, 17, 21, 22, 19, 18, 20, 18, 23, 24 };
@@ -83,41 +88,38 @@ static const signed char s_block_frame_of[9] = { 0, 0, 0, 2, 2, 2, 4, 4, 4 };
 static const signed char s_ds_0141[24] = {
     0, -2, 0, -2, 0, 6, 1, 6, 4, 6, 0, 1, -1, 1, 0, 0, 0, 0, 2, 2, 2, 4, 4, 4 };
 
-/* the SB DMA buffer that F3 plots (DS:65e4, static g_sb_dma_buf[0] in sound.c) */
-extern char *g_sb_dma_buf[2];
-
 /* ---- race_main_loop state (stack locals of the original) ----------------------------- */
 typedef struct Projectile {
-    int sprite;         /* sprite id, <=0 = free slot */
-    int x, y;           /* position * 16 */
-    int vx, vy;         /* missile: vx = angle 0..111, vy = target player */
-    int life;
+    i16 sprite;         /* sprite id, <=0 = free slot */
+    i16 x, y;           /* position * 16 */
+    i16 vx, vy;         /* missile: vx = angle 0..111, vy = target player */
+    i16 life;
     char weapon;
     byte layer;
 } Projectile;
 
 static Projectile s_proj[4][NUM_PROJECTILES];
-static int s_dt;                    /* timer ticks this frame */
+static i16 s_dt;                    /* timer ticks this frame */
 static byte s_col_spark, s_col_dust, s_col_smoke, s_col_bullet, s_col_water;
-static int s_hud_timer[4];          /* frames until HUD bars are redrawn */
-static int s_shadow_sprite[4];      /* airborne shadow sprite per car */
-static int s_fire_cooldown[4];
+static i16 s_hud_timer[4];          /* frames until HUD bars are redrawn */
+static i16 s_shadow_sprite[4];      /* airborne shadow sprite per car */
+static i16 s_fire_cooldown[4];
 static char s_fire_held[4];
-static int s_smoke_count[4];        /* never initialised in the original */
+static i16 s_smoke_count[4];        /* never initialised in the original */
 static long s_total_ticks, s_frames;
 static char s_first_finish, s_ctrl_down, s_race_over;
-static int s_skill[4];
+static i16 s_skill[4];
 static char s_collided_with[4];     /* never initialised in the original */
 static ulong s_last_ticks;
 static long s_end_time;
 static char s_coasting[4];
-static int s_light_timer, s_light_dir, s_pit_tick, s_flicker;
-static int s_tmp;                   /* the original's reused local [bp-0x3c], see check_laps */
-static int s_step;                  /* the original's loop counter [bp-0x3a] (see move_car) */
+static i16 s_light_timer, s_light_dir, s_pit_tick, s_flicker;
+static i16 s_tmp;                   /* the original's reused local [bp-0x3c], see check_laps */
+static i16 s_step;                  /* the original's loop counter [bp-0x3a] (see move_car) */
 
 
 /* byte of the original data segment at DS:0141+off (stale-index read, see check_laps) */
-static signed char ds_byte_0141(int off)
+static signed char ds_byte_0141(i16 off)
 {
     if (off >= 0 && off < 24)
         return s_ds_0141[off];
@@ -127,7 +129,7 @@ static signed char ds_byte_0141(int off)
 }
 
 /* v * (unsigned)coef >> 15 (the original's damping with a per-car coefficient) */
-static long damp(long v, int coef)
+static long damp(long v, i16 coef)
 {
     return (v * (long)(uint)coef) >> 15;
 }
@@ -135,7 +137,7 @@ static long damp(long v, int coef)
 /* 1413:23c5 - clear the per-player race state */
 void reset_players_race_state(void)
 {
-    int p;
+    i16 p;
     char i;
     PlayerState *ps;
 
@@ -159,7 +161,7 @@ void reset_players_race_state(void)
         g_player_py[p] = 0;
         g_player_vx[p] = 0;
         g_player_vy[p] = 0;
-        g_ai_timer[p] = (int)60000u;
+        g_ai_timer[p] = (i16)60000u;
         g_player_laps[p] = 0;
         g_player_4d53[p] = 0;
         g_player_hit_car[p] = 0;
@@ -177,16 +179,16 @@ void reset_players_race_state(void)
 }
 
 /* 1413:476b - dust/dirt particles thrown up by a car at (x,y) */
-void spawn_dirt_particles(int x, int y, char color, char player, char long_life)
+void spawn_dirt_particles(i16 x, i16 y, char color, char player, char long_life)
 {
-    int spread, dx, dy, id;
+    i16 spread, dx, dy, id;
     byte surf;
-    int vx, vy, life;
+    i16 vx, vy, life;
     Sprite *spr;
 
     if (g_player_speed[player] <= 200)
         return;
-    spread = (int)(g_player_speed[player] / 120);
+    spread = (i16)(g_player_speed[player] / 120);
     dx = x + rnd(spread) - spread / 2;
     dy = y + rnd(spread) - spread / 2;
     if (dx < 0 || dx >= 320 || dy < 0 || dy >= 200)
@@ -224,7 +226,7 @@ void spawn_dirt_particles(int x, int y, char color, char player, char long_life)
 /* set up cars, weapons and AI state before the first frame */
 static void race_init(void)
 {
-    int p, i;
+    i16 p, i;
 
     s_dt = 0;
     s_hud_timer[0] = 0; s_hud_timer[1] = 15; s_hud_timer[2] = 30; s_hud_timer[3] = 45;
@@ -288,7 +290,7 @@ static void wait_frame(void)
     if (s_dt == 0)
         s_dt = 1;
     else
-        s_dt = (int)(uint)g_timer_ticks - (int)(uint)s_last_ticks;
+        s_dt = (i16)(uint)g_timer_ticks - (i16)(uint)s_last_ticks;
     if (s_dt > MAX_DT)
         s_dt = MAX_DT;
     s_last_ticks = g_timer_ticks;
@@ -302,7 +304,7 @@ static void wait_frame(void)
 /* start lights (palette entries 199..203) */
 static void update_start_lights(void)
 {
-    int i;
+    i16 i;
 
     s_light_timer -= s_dt;
     if (s_light_timer >= 0)
@@ -328,7 +330,7 @@ static void update_start_lights(void)
 /* move pushable special blocks and let cars push them */
 static void update_special_blocks(void)
 {
-    int i, p, nx, ny, type;
+    i16 i, p, nx, ny, type;
     byte surf;
 
     for (i = 0; i < g_2986; i++) {
@@ -352,17 +354,17 @@ static void update_special_blocks(void)
                    g_2a50[i] / 16 + g_special_block_offset[type], 0, 0, 0, 0, 0, 0, 0, 0, 1, 3);
         g_sprites[s_block_sprite[i]].layer = s_block_layer[type];
         g_sprites[s_block_sprite[i]].depth = (byte)(g_2d0c[i] * 15);
-        g_2b18[i] = g_2b18[i] * 10 / 11;
-        g_2be0[i] = g_2be0[i] * 10 / 11;
+        g_2b18[i] = (i16)(g_2b18[i] * 10) / 11;
+        g_2be0[i] = (i16)(g_2be0[i] * 10) / 11;
         for (p = 0; p < 4; p++) {
-            int ddx, ddy;
+            i16 ddx, ddy;
             if (g_player_layer[p] != g_2d0c[i])
                 continue;
-            ddx = (int)long_abs(g_player_x[p] / 100 - (long)(g_2988[i] / 16));
-            ddy = (int)long_abs(g_player_y[p] / 100 - (long)(g_2a50[i] / 16));
+            ddx = (i16)long_abs(g_player_x[p] / 100 - (long)(g_2988[i] / 16));
+            ddy = (i16)long_abs(g_player_y[p] / 100 - (long)(g_2a50[i] / 16));
             if (ddx < 4 && ddy < 4 && g_player_speed[p] > 300) {
-                g_2b18[i] = (int)(g_player_vx[p] / 100);
-                g_2be0[i] = (int)(g_player_vy[p] / 100);
+                g_2b18[i] = (i16)(g_player_vx[p] / 100);
+                g_2be0[i] = (i16)(g_player_vy[p] / 100);
                 g_player_vx[p] = (g_player_vx[p] * 0x7cc9L) >> 15;
                 g_player_vy[p] = (g_player_vy[p] * 0x7cc9L) >> 15;
             }
@@ -371,16 +373,16 @@ static void update_special_blocks(void)
 }
 
 /* create the projectiles of one shot of player p */
-static void fire_weapon(int p)
+static void fire_weapon(i16 p)
 {
-    int shot, i, slot, k;
+    i16 shot, i, slot, k;
     signed char w = g_player_weapon[p];
     signed char spread;
     Projectile *pr;
 
     if (g_weapon_muzzle[w] != 0) {
         signed char muzzle = g_weapon_muzzle[w];
-        int id = sprite_create(g_281e);
+        i16 id = sprite_create(g_281e);
         if (id > 0) {
             Sprite *spr = &g_sprites[id];
             spr->x_fp = g_player_px[p] << 6;
@@ -405,7 +407,7 @@ static void fire_weapon(int p)
             continue;               /* slot 0 is never used */
         pr = &s_proj[p][slot];
         w = g_player_weapon[p];
-        if ((uint)(int)w < NUM_WEAPONS) {
+        if ((uint)(i16)w < NUM_WEAPONS) {
             switch (w) {
             case WEAPON_MINE:
                 pr->sprite = sprite_create(g_sprite_2816);
@@ -426,8 +428,8 @@ static void fire_weapon(int p)
                 break;
             }
         }
-        pr->x = (int)(g_player_x[p] / 100) << 4;
-        pr->y = (int)(g_player_y[p] / 100) << 4;
+        pr->x = (i16)(g_player_x[p] / 100) << 4;
+        pr->y = (i16)(g_player_y[p] / 100) << 4;
         pr->life = g_weapon_lifetime[g_player_weapon[p]];
         pr->weapon = g_player_weapon[p];
         pr->layer = g_player_layer[p];
@@ -450,17 +452,17 @@ static void fire_weapon(int p)
 }
 
 /* controls: accelerate, brake, fire, steer (only while on the ground and racing) */
-static void handle_controls(int p)
+static void handle_controls(i16 p)
 {
     PlayerState *ps = &g_player_state[p];
     PlayerControls *ctl = &g_player_controls[p];
-    int k, turn;
+    i16 k, turn;
 
     if (ctl->accel) {
         ps->fuel -= (long)(s_dt * 2);
         ps->engine_power += (long)(s_dt * 160);
         if (ps->engine_power / 100 > (long)g_player_max_power[p])
-            ps->engine_power = (long)(g_player_max_power[p] * 100);
+            ps->engine_power = (long)(i16)(g_player_max_power[p] * 100);
         if ((ps->flags & 1) && ps->engine_power > 3000)
             ps->engine_power = 3000;
         g_player_accelerating[p] = 1;
@@ -492,7 +494,7 @@ static void handle_controls(int p)
             if (g_player_speed[p] < 100 && g_car_stat_48c7[p] != 0)
                 g_player_accelerating[p] = 0;
         } else if (ps->damage[0] < 999) {
-            ps->engine_power = (long)(-g_player_max_power[p] * 33);     /* reverse */
+            ps->engine_power = (long)(i16)(-g_player_max_power[p] * 33);     /* reverse */
         }
     }
     if (g_player_fire[p] == 1 && g_player_weapon[p] >= 0 && s_fire_cooldown[p] <= 0 &&
@@ -507,9 +509,9 @@ static void handle_controls(int p)
     }
     g_player_fire[p] = 0;
 
-    turn = g_player_handling[p] / 10 * s_skill[p] / 155;
-    turn = turn * (80 - ps->damage[3] / 25) / 100;
-    turn = turn * g_car_perf[p][6] / 50;
+    turn = (i16)(g_player_handling[p] / 10 * s_skill[p]) / 155;
+    turn = (i16)(turn * (80 - ps->damage[3] / 25)) / 100;
+    turn = (i16)(turn * g_car_perf[p][6]) / 50;
     if (ctl->left)
         g_player_heading[p] -= turn * s_dt;
     if (ctl->right)
@@ -517,7 +519,7 @@ static void handle_controls(int p)
 }
 
 /* engine thrust along the heading: engine * dir * 200 / (perf0*perf3*(damage/70+10)*k) */
-static long thrust(int p, int dir, long k)
+static long thrust(i16 p, i16 dir, long k)
 {
     PlayerState *ps = &g_player_state[p];
     long div;
@@ -529,10 +531,10 @@ static long thrust(int p, int dir, long k)
 }
 
 /* one sub-step of car physics: velocity update and movement with wall collision */
-static void move_car(int p)
+static void move_car(i16 p)
 {
     PlayerState *ps = &g_player_state[p];
-    int dir = g_player_heading[p] / HEADING_STEP;
+    i16 dir = g_player_heading[p] / HEADING_STEP;
     long nx, ny, base;
 
     base = (long)g_car_perf[p][1] + 0x8000L;
@@ -557,8 +559,8 @@ static void move_car(int p)
     nx = g_player_x[p] + g_player_vx[p] * (long)g_profile_level[g_slot_profile[p]] / 2000L;
     ny = g_player_y[p] + g_player_vy[p] * (long)g_profile_level[g_slot_profile[p]] / 2000L;
     /* original bug kept: the wall-hit position is written into the sub-step loop counter */
-    if (trace_line_collision((int)(g_player_x[p] / 100), (int)(g_player_y[p] / 100),
-                             (int)(nx / 100), (int)(ny / 100), &s_step, &s_step, 1, 0,
+    if (trace_line_collision((i16)(g_player_x[p] / 100), (i16)(g_player_y[p] / 100),
+                             (i16)(nx / 100), (i16)(ny / 100), &s_step, &s_step, 1, 0,
                              (signed char)p, 0) == 0) {
         g_player_x[p] = nx;
         g_player_y[p] = ny;
@@ -591,7 +593,7 @@ damp_y:
 /* fuel, input, AI, controls and physics of all cars */
 static void update_cars(void)
 {
-    int p;
+    i16 p;
     PlayerState *ps;
 
     for (p = 0; p < 4; p++) {
@@ -618,7 +620,7 @@ static void update_cars(void)
             handle_controls(p);
 
         if (ps->spin_dir != 0 && g_player_speed[p] > 30)
-            g_player_heading[p] += ps->spin_dir * s_dt * ps->damage[2] / 70;
+            g_player_heading[p] += (i16)(ps->spin_dir * s_dt * ps->damage[2]) / 70;   /* wraps at 16 bits */
         if (g_player_heading[p] < 0)
             g_player_heading[p] += HEADING_FULL;
         if (g_player_heading[p] >= HEADING_FULL)
@@ -632,7 +634,7 @@ static void update_cars(void)
 /* palette entry 183 flicker (and an unreachable blink of entry 54..55 kept from the original) */
 static void update_flicker(void)
 {
-    int blink = 0;
+    i16 blink = 0;
     char phase = 0;
     uchar r, g;
 
@@ -651,11 +653,11 @@ static void update_flicker(void)
 }
 
 /* projectile i of player p reached the end / hit something */
-static void projectile_impact(int p, int i, signed char hit)
+static void projectile_impact(i16 p, i16 i, signed char hit)
 {
     Projectile *pr = &s_proj[p][i];
     signed char w = pr->weapon;
-    int k, victim;
+    i16 k, victim;
 
     g_sprites[pr->sprite].lifetime = 1;
     if (hit > 0) {
@@ -663,7 +665,7 @@ static void projectile_impact(int p, int i, signed char hit)
         spawn_explosion_sprites(pr->x >> 4, pr->y >> 4, 1);
     }
     if (g_weapon_hit_mode[w] == 0 || g_weapon_hit_mode[w] == 2) {
-        int vx, vy;
+        i16 vx, vy;
         s_tmp = sprite_create_pixel(g_weapon_hit_mode[w] != 0 ? s_col_spark : s_col_dust);
         vy = rnd(60) - 30;
         vx = rnd(60) - 30;
@@ -686,11 +688,11 @@ static void projectile_impact(int p, int i, signed char hit)
         pr->vy = g_dir_dy[pr->vx / 7] * 10;
         pr->vx = g_dir_dx[pr->vx / 7] * 10;
     }
-    g_player_vx[victim] += (long)(g_weapon_push[w] * pr->vx / (int)g_car_mass[victim]);
-    g_player_vy[victim] += (long)(g_weapon_push[w] * pr->vy / (int)g_car_mass[victim]);
+    g_player_vx[victim] += (long)((i16)(g_weapon_push[w] * pr->vx) / (i16)g_car_mass[victim]);
+    g_player_vy[victim] += (long)((i16)(g_weapon_push[w] * pr->vy) / (i16)g_car_mass[victim]);
     damage_player((char)victim, (long)g_weapon_damage[w]);
     for (k = 0; k < 4; k++) {
-        int vx, vy;
+        i16 vx, vy;
         s_tmp = sprite_create_pixel(s_col_spark);
         vy = rnd(30) - 15;
         vx = rnd(30) - 15;
@@ -703,7 +705,7 @@ static void projectile_impact(int p, int i, signed char hit)
 /* move, steer (missiles) and collide all projectiles */
 static void update_projectiles(void)
 {
-    int p, i, nx, ny, diff, angle;
+    i16 p, i, nx, ny, diff, angle;
     signed char w, check, hit, target;
     Projectile *pr;
     Sprite *spr;
@@ -723,8 +725,8 @@ static void update_projectiles(void)
             if (w == WEAPON_MISSILE) {          /* homing */
                 target = (signed char)pr->vy;
                 diff = (signed char)direction16_from_vector(
-                           (pr->x >> 4) - (int)(g_player_x[target] / 100),
-                           (pr->y >> 4) - (int)(g_player_y[target] / 100));
+                           (pr->x >> 4) - (i16)(g_player_x[target] / 100),
+                           (pr->y >> 4) - (i16)(g_player_y[target] / 100));
                 diff = (signed char)((signed char)(pr->vx / 7) - (signed char)diff + 4);
                 if (diff < -8)
                     diff = (signed char)(diff + 16);
@@ -756,7 +758,7 @@ static void update_projectiles(void)
                 check = 5;                          /* (player index 4 = nobody excluded) */
             if (pr->life <= 0) {
                 pr->life = 0;
-                if ((uint)(int)w < NUM_WEAPONS) {
+                if ((uint)(i16)w < NUM_WEAPONS) {
                     switch (w) {
                     case WEAPON_MINE:               /* mines stay and hit anyone */
                         check = 5;
@@ -785,9 +787,9 @@ static void update_projectiles(void)
 }
 
 /* skid marks, dust and splashes from both rear wheels */
-static void emit_wheel_effects(int p)
+static void emit_wheel_effects(i16 p)
 {
-    int k, mx, my, dir;
+    i16 k, mx, my, dir;
     signed char color;
     byte surf;
     PlayerControls *ctl = &g_player_controls[p];
@@ -805,9 +807,9 @@ static void emit_wheel_effects(int p)
         case 0: case 1: case 17: case 19: case 31:          /* asphalt: skid / wheelspin */
             if ((ctl->brake && g_player_speed[p] > (long)(g_car_stat_48c3[p] * 2) && !ctl->accel) ||
                 (ctl->accel && !(ps->flags & 1) &&
-                 (long)(g_car_stat_48c3[p] * (10 - ps->damage[0] / 100) * 10 / 10) > g_player_speed[p] &&
+                 (long)((i16)(g_car_stat_48c3[p] * (10 - ps->damage[0] / 100) * 10) / 10) > g_player_speed[p] &&
                  !ctl->brake)) {
-                int id, life, vx, vy;
+                i16 id, life, vx, vy;
                 color = (signed char)(rnd(3) + 0x46);
                 id = sprite_create_pixel(s_col_dust);
                 s_step = id;
@@ -833,7 +835,7 @@ static void emit_wheel_effects(int p)
             break;
         case 7: case 8:                                     /* water */
             if (g_player_speed[p] > 300) {
-                int id, vx, vy;
+                i16 id, vx, vy;
                 id = sprite_create_pixel(s_col_water);
                 s_step = id;
                 vy = rnd(20) - 10;
@@ -846,7 +848,7 @@ static void emit_wheel_effects(int p)
             break;
         }
         if (color != 0) {                                   /* wheel track pixel */
-            int id = sprite_create_pixel(color);
+            i16 id = sprite_create_pixel(color);
             s_step = id;
             sprite_set(id, mx, my, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3);
             g_sprites[id].active = 5;
@@ -858,10 +860,10 @@ static void emit_wheel_effects(int p)
 }
 
 /* checkpoints, finish line, lap times and race positions */
-static void check_laps(int p)
+static void check_laps(i16 p)
 {
     PlayerState *ps = &g_player_state[p];
-    int cp = ps->checkpoint, i, j;
+    i16 cp = ps->checkpoint, i, j;
     signed char pos, rank;
     char racing;
 
@@ -953,9 +955,9 @@ static void check_laps(int p)
 }
 
 /* car-car collisions of player p */
-static void collide_cars(int p)
+static void collide_cars(i16 p)
 {
-    int j;
+    i16 j;
     char any = 0;
     long nx, ny, r, dvx, dvy;
 
@@ -963,7 +965,7 @@ static void collide_cars(int p)
         for (j = 0; j < 4; j++) {
             if (g_player_type[j] == 0 || g_player_layer[p] != g_player_layer[j])
                 continue;
-            r = (long)(g_car_radius[p] * 50);
+            r = (long)(i16)(g_car_radius[p] * 50);
             nx = g_player_x[p] + g_player_vx[p] * 10 / (g_player_speed[p] + 1);
             if (nx > g_player_x[j] + r || nx < g_player_x[j] - r)
                 continue;
@@ -975,10 +977,10 @@ static void collide_cars(int p)
             if (g_player_colliding[p] == 0) {
                 dvx = g_player_vx[p] - g_player_vx[j];
                 dvy = g_player_vy[p] - g_player_vy[j];
-                g_player_vx[p] -= dvx * (long)(g_car_mass[j] * 100 / g_car_mass[p]) / 100;
-                g_player_vy[p] -= dvy * (long)(g_car_mass[j] * 100 / g_car_mass[p]) / 100;
-                g_player_vx[j] += dvx * (long)(g_car_mass[p] * 100 / g_car_mass[j]) / 100;
-                g_player_vy[j] += dvy * (long)(g_car_mass[p] * 100 / g_car_mass[j]) / 100;
+                g_player_vx[p] -= dvx * (long)((i16)(g_car_mass[j] * 100) / g_car_mass[p]) / 100;
+                g_player_vy[p] -= dvy * (long)((i16)(g_car_mass[j] * 100) / g_car_mass[p]) / 100;
+                g_player_vx[j] += dvx * (long)((i16)(g_car_mass[p] * 100) / g_car_mass[j]) / 100;
+                g_player_vy[j] += dvy * (long)((i16)(g_car_mass[p] * 100) / g_car_mass[j]) / 100;
                 g_player_hit_car[p] = 1;
                 g_player_hit_car[j] = 1;
                 g_player_state[j].impact = (apply_sign(dvx) + apply_sign(dvy)) * (long)g_car_mass[p]
@@ -997,10 +999,10 @@ static void collide_cars(int p)
 }
 
 /* surface-dependent grip, power and special surfaces */
-static void apply_surface(int p)
+static void apply_surface(i16 p)
 {
     PlayerState *ps = &g_player_state[p];
-    int k;
+    i16 k;
 
     g_player_handling[p] = g_car_handling[p] * 10;
     g_player_max_power[p] = g_car_power[p];
@@ -1033,11 +1035,11 @@ static void apply_surface(int p)
         break;
     case 3: case 4:
         if (g_player_surface_eff[p] == 3) {
-            g_player_handling[p] = g_car_stat_4883[p] * 80 / 10;
-            g_player_max_power[p] = g_car_stat_487f[p] * 80 / 100;
+            g_player_handling[p] = (i16)(g_car_stat_4883[p] * 80) / 10;
+            g_player_max_power[p] = (i16)(g_car_stat_487f[p] * 80) / 100;
         } else {
-            g_player_handling[p] = g_car_stat_4883[p] * 100 / 10;
-            g_player_max_power[p] = g_car_stat_487f[p] * 120 / 100;
+            g_player_handling[p] = (i16)(g_car_stat_4883[p] * 100) / 10;
+            g_player_max_power[p] = (i16)(g_car_stat_487f[p] * 120) / 100;
         }
         for (k = 0; k < s_dt; k++) {
             g_player_vx[p] = damp(g_player_vx[p], g_car_phys_4dc9[p]);
@@ -1046,11 +1048,11 @@ static void apply_surface(int p)
         break;
     case 5: case 6:
         if (g_player_surface_eff[p] == 5) {
-            g_player_handling[p] = g_car_stat_488f[p] * 70 / 10;
-            g_player_max_power[p] = g_car_stat_488b[p] * 75 / 100;
+            g_player_handling[p] = (i16)(g_car_stat_488f[p] * 70) / 10;
+            g_player_max_power[p] = (i16)(g_car_stat_488b[p] * 75) / 100;
         } else {
-            g_player_handling[p] = g_car_handling[p] * 95 / 10;
-            g_player_max_power[p] = g_car_power[p] * 120 / 100;
+            g_player_handling[p] = (i16)(g_car_handling[p] * 95) / 10;
+            g_player_max_power[p] = (i16)(g_car_power[p] * 120) / 100;
         }
         for (k = 0; k < s_dt; k++) {
             g_player_vx[p] = damp(g_player_vx[p], g_car_phys_4de9[p]);
@@ -1061,18 +1063,18 @@ static void apply_surface(int p)
         for (k = 0; k < s_dt; k++) {
             g_player_vx[p] = damp(g_player_vx[p], g_car_phys_4e01[p]);
             g_player_vy[p] = damp(g_player_vy[p], g_car_phys_4e01[p]);
-            g_player_handling[p] = g_car_stat_489b[p] * 140 / 10;
-            g_player_max_power[p] = g_car_stat_4897[p] * 30 / 100;
+            g_player_handling[p] = (i16)(g_car_stat_489b[p] * 140) / 10;
+            g_player_max_power[p] = (i16)(g_car_stat_4897[p] * 30) / 100;
         }
         break;
     case 18:                                        /* spin plate */
         if (g_car_stat_48cb[p] == 0)
             break;
-        g_player_handling[p] = g_car_stat_48b3[p] * 200 / 10;
-        g_player_max_power[p] = g_car_stat_48af[p] * 100 / 100;
+        g_player_handling[p] = (i16)(g_car_stat_48b3[p] * 200) / 10;
+        g_player_max_power[p] = (i16)(g_car_stat_48af[p] * 100) / 100;
         if (g_player_4514[p] == 0)
             g_player_451c[p] = (char)(rnd(2) * 2 - 1);
-        g_player_heading[p] += (int)(g_player_speed[p] * (long)g_player_451c[p] / 10 * (long)s_dt);
+        g_player_heading[p] += (i16)(g_player_speed[p] * (long)g_player_451c[p] / 10 * (long)s_dt);
         if (g_player_heading[p] < 0)
             g_player_heading[p] += HEADING_FULL;
         if (g_player_heading[p] > HEADING_FULL)
@@ -1085,13 +1087,13 @@ static void apply_surface(int p)
         break;
     case 13:                                        /* ramp */
         if (g_player_speed[p] > 350) {
-            ps->unk_26 = (int)(g_player_speed[p] / 20 * (long)g_car_stat_48bb[p]);
+            ps->unk_26 = (i16)(g_player_speed[p] / 20 * (long)g_car_stat_48bb[p]);
             g_0660 = 1;
         }
         break;
     case 14:                                        /* bump: jump and slow down */
         if (g_player_speed[p] > 350) {
-            ps->unk_26 = (int)(g_player_speed[p] / 30 * (long)g_car_stat_48bb[p]);
+            ps->unk_26 = (i16)(g_player_speed[p] / 30 * (long)g_car_stat_48bb[p]);
             g_0660 = 1;
             g_player_vx[p] /= 2;
             g_player_vy[p] /= 2;
@@ -1101,8 +1103,8 @@ static void apply_surface(int p)
         for (k = 0; k < s_dt; k++) {
             g_player_vx[p] = damp(g_player_vx[p], g_car_phys_4db9[p]);
             g_player_vy[p] = damp(g_player_vy[p], g_car_phys_4db9[p]);
-            g_player_handling[p] = g_car_stat_48a7[p] * 60 / 10;
-            g_player_max_power[p] = g_car_stat_48a3[p] * 65 / 100;
+            g_player_handling[p] = (i16)(g_car_stat_48a7[p] * 60) / 10;
+            g_player_max_power[p] = (i16)(g_car_stat_48a3[p] * 65) / 100;
         }
         break;
     default:
@@ -1111,19 +1113,19 @@ static void apply_surface(int p)
 }
 
 /* wall state, impact damage, smoke, crash sparks/sounds, jumps, AI timer */
-static void car_aftermath(int p)
+static void car_aftermath(i16 p)
 {
     PlayerState *ps = &g_player_state[p];
-    int k, count, life;
+    i16 k, count, life;
     signed char vdiv, spread;
 
     if (g_player_hit_car[p] == 0 && g_player_4d53[p] == 0 && ps->jump_timer == 0) {
         if (g_player_464e[p] == 0) {
             g_player_464e[p] = 1;
-            if (is_track_solid((int)(g_player_x[p] / 100), (int)(g_player_y[p] / 100), (signed char)p, 0))
+            if (is_track_solid((i16)(g_player_x[p] / 100), (i16)(g_player_y[p] / 100), (signed char)p, 0))
                 g_player_464e[p] = 0;
         }
-        s_last_free_px[p] = (int)(g_player_x[p] / 100);
+        s_last_free_px[p] = (i16)(g_player_x[p] / 100);
         s_last_free_py[p] = (byte)(g_player_y[p] / 100);
     }
     damage_player((char)p, (ps->impact - 300) / 4);
@@ -1133,7 +1135,7 @@ static void car_aftermath(int p)
         s_tmp = ps->damage[0] - 400;
         s_smoke_count[p]++;
         if (s_smoke_count[p] > 30 / s_tmp) {
-            int vx, vy;
+            i16 vx, vy;
             s_smoke_count[p] = 0;
             s_tmp = sprite_create_pixel(s_col_smoke);
             vy = rnd(15) - 7;
@@ -1160,15 +1162,15 @@ static void car_aftermath(int p)
             life = 50;
         }
         for (k = 0; k < count; k++) {
-            int vx, vy;
+            i16 vx, vy;
             if (rnd(3) == 0)
                 s_tmp = p * 5 + 3;
             else
                 s_tmp = (signed char)s_col_spark;
             s_tmp = sprite_create_pixel((byte)s_tmp);
-            vy = (int)(g_player_vy[p] / vdiv) + rnd(spread * 2) - spread;
-            vx = (int)(g_player_vx[p] / vdiv) + rnd(spread * 2) - spread;
-            sprite_set(s_tmp, (int)(g_player_x[p] / 100), (int)(g_player_y[p] / 100), vx, vy,
+            vy = (i16)(g_player_vy[p] / vdiv) + rnd(spread * 2) - spread;
+            vx = (i16)(g_player_vx[p] / vdiv) + rnd(spread * 2) - spread;
+            sprite_set(s_tmp, (i16)(g_player_x[p] / 100), (i16)(g_player_y[p] / 100), vx, vy,
                        0, 0, 0, 0, life, (char)(g_player_layer[p] * 15), 1, 3);
         }
     }
@@ -1202,13 +1204,13 @@ static void car_aftermath(int p)
 /* per-car work after movement: HUD, wheels, sound, laps, collisions, surfaces */
 static void update_car_state(void)
 {
-    int p;
+    i16 p;
 
     for (p = 0; p < 4; p++) {
         if (g_player_type[p] == 0)
             continue;
-        g_player_px[p] = (int)(g_player_x[p] / 100) - 3;
-        g_player_py[p] = (int)(g_player_y[p] / 100) - 3;
+        g_player_px[p] = (i16)(g_player_x[p] / 100) - 3;
+        g_player_py[p] = (i16)(g_player_y[p] / 100) - 3;
         g_player_speed[p] = (apply_sign(g_player_vx[p]) + apply_sign(g_player_vy[p])) / 2;
 
         s_hud_timer[p] -= s_dt;
@@ -1220,10 +1222,10 @@ static void update_car_state(void)
         if (g_player_accelerating[p] != 0)
             emit_wheel_effects(p);
         if (g_player_type[p] != 0) {                /* engine sound */
-            int car = (signed char)g_player_car[p];
+            i16 car = (signed char)g_player_car[p];
             snd_set_channel_pan(g_player_sound_channel[p], (char)(g_player_x[p] / 100 / 4 - 40));
             snd_set_channel_freq(g_player_sound_channel[p],
-                                 (uint)((int)(g_player_speed[p] * (long)g_car_sound_mul[car]) +
+                                 (uint)((i16)(g_player_speed[p] * (long)g_car_sound_mul[car]) +
                                         g_car_sound_base[car] * 100));
         }
         check_laps(p);
@@ -1236,7 +1238,7 @@ static void update_car_state(void)
 /* place the car sprites and the airborne shadows */
 static void draw_cars(void)
 {
-    int p, dir, shown;
+    i16 p, dir, shown;
     PlayerState *ps;
 
     for (p = 0; p < 4; p++) {
@@ -1267,9 +1269,9 @@ static void draw_cars(void)
 /* keyboard: pause popup, screenshots, debug views, quick exit; demo mode exit */
 static void handle_keys(void)
 {
-    int key = g_last_scancode;
-    int x, y;
-    int res;
+    i16 key = g_last_scancode;
+    i16 x, y;
+    i16 res;
     char sel;
 
     if (g_03be != 0 && key < 0x80) {
@@ -1311,8 +1313,10 @@ static void handle_keys(void)
         s_ctrl_down = 0;
         break;
     case 0x3d:  /* F3: debug plot of the sound DMA buffer */
-        for (x = 0; x < 320; x++)
-            x_put_pix(x, ((byte *)g_sb_dma_buf[0])[x] / 2, (byte)g_race_clock, g_x_visible_page_offs);
+        /* (the original read 0000:0000 when no SB buffer exists; a NULL read faults in DPMI) */
+        if (g_sb_dma_buf[0] != NULL)
+            for (x = 0; x < 320; x++)
+                x_put_pix(x, ((byte *)g_sb_dma_buf[0])[x] / 2, (byte)g_race_clock, g_x_visible_page_offs);
         break;
     case 0x46:  /* Scroll Lock: screenshot */
         take_screenshot("GAME__");
@@ -1364,7 +1368,7 @@ void race_main_loop(void)
  * ====================================================================================== */
 
 /* 1413:9c0c - let the players change cars (forced random cars are assigned first) */
-void change_cars_dialog(int x, int y, char force)
+void change_cars_dialog(i16 x, i16 y, char force)
 {
     char changed = force;
     char p, row, sel = 0, done = 0, sel_player = 0;
@@ -1372,7 +1376,7 @@ void change_cars_dialog(int x, int y, char force)
     byte old_color;
 
     for (p = 0; p < 4; p++) {
-        if (g_player_type[p] != 0 && (int)(signed char)g_profile_car[g_slot_profile[p]] == g_car_count + 2) {
+        if (g_player_type[p] != 0 && (i16)(signed char)g_profile_car[g_slot_profile[p]] == g_car_count + 2) {
             if (rnd(100) < 40)
                 g_player_car[p] = 0;
             else
@@ -1444,7 +1448,7 @@ void change_cars_dialog(int x, int y, char force)
 
 /* 1413:969d - between-races screen: standings, next track and the menu.
    Returns 0 to continue the match, nonzero (-1) to end it. */
-char intermission_menu(int best_time)
+char intermission_menu(i16 best_time)
 {
     static const char items[2][12] = { "CHANGE CARS", "SAVE GAME" };
     byte *menu_bg, *cars_bg;
@@ -1567,7 +1571,7 @@ static void swap_pages(void)
 /* create the sprites of the special blocks of the loaded track */
 static void create_block_sprites(void)
 {
-    int i, k, id;
+    i16 i, k, id;
     char type;
 
     for (i = 0; i < g_2986; i++) {
@@ -1587,9 +1591,9 @@ static void create_block_sprites(void)
 }
 
 /* award money/points, TOP10 entries; returns the best lap of the race */
-static int score_race(int track_index, const int *saved_type)
+static i16 score_race(i16 track_index, const i16 *saved_type)
 {
-    int p, i, best = 29999;
+    i16 p, i, best = 29999;
     char shown = 0, record = 0, pos;
     char path[64];
 
@@ -1597,7 +1601,7 @@ static int score_race(int track_index, const int *saved_type)
         g_player_type[p] = (char)saved_type[p];
     for (p = 0; p < 4; p++)
         if ((long)best > g_best_lap[p])
-            best = (int)g_best_lap[p];
+            best = (i16)g_best_lap[p];
     for (p = 0; p < 4; p++) {
         g_player_money[p] += g_rule_race_money;
         if ((long)best == g_best_lap[p]) {             /* fastest lap bonus */
@@ -1632,7 +1636,7 @@ static int score_race(int track_index, const int *saved_type)
             memcpy(&g_top10[i + 1], &g_top10[i], sizeof(Top10Entry));
         for (i = 0; i < 20; i++)
             g_top10[pos].name[i] = g_profile_names[g_slot_profile[p]][i];
-        g_top10[pos].time = (int)g_best_lap[p];
+        g_top10[pos].time = (i16)g_best_lap[p];
         g_top10[pos].day = (char)g_date_day;
         g_top10[pos].month = (char)g_date_month;
         g_top10[pos].year = g_date_year;
@@ -1661,13 +1665,13 @@ static int score_race(int track_index, const int *saved_type)
 }
 
 /* 1413:9f82 - run one race on track_name (index track_index in the track list) */
-int play_race(char * track_name, int track_index)
+i16 play_race(char * track_name, i16 track_index)
 {
     char p, upgrades_available = 0;
-    int i, res, best;
-    int saved_type[4];
+    i16 i, res, best;
+    i16 saved_type[4];
     byte *img_lights, *img_light2, *img_light3, *img_flag;
-    int lx, ly, id;
+    i16 lx, ly, id;
     signed char ldir, key;
 
     sprite_free_all();
@@ -1720,8 +1724,8 @@ int play_race(char * track_name, int track_index)
             fatal_error(track_name);
         }
         for (p = 0; p < 4; p++)
-            sprite_set(g_player_state[p].sprite_id, (int)(g_player_x[p] / 100) - 3,
-                       (int)(g_player_y[p] / 100) - 3, 0, 0, 0, 0, 0,
+            sprite_set(g_player_state[p].sprite_id, (i16)(g_player_x[p] / 100) - 3,
+                       (i16)(g_player_y[p] / 100) - 3, 0, 0, 0, 0, 0,
                        (byte)(g_player_heading[p] / HEADING_STEP), 0, 0, 1, 3);
         create_block_sprites();
         xms_put_image(g_4d95, 0, 0xb8, 0, 0, 0, 0, g_x_visible_page_offs);
@@ -1746,10 +1750,10 @@ int play_race(char * track_name, int track_index)
         sprite_load("/", (void **)&img_flag, 3);
 
         /* start lights next to grid position 1 */
-        lx = (int)(g_player_x[1] / 100) + 30;
-        ly = (int)(g_player_y[1] / 100) - 30;
+        lx = (i16)(g_player_x[1] / 100) + 30;
+        ly = (i16)(g_player_y[1] / 100) - 30;
         if (lx > 240)
-            lx = (int)(g_player_x[1] / 100) - 90;
+            lx = (i16)(g_player_x[1] / 100) - 90;
         if (ly < 20)
             ly = 20;
         id = sprite_create(img_flag);

@@ -21,7 +21,7 @@ void show_text_screen(char * name, i16 row); /* 1413:001d */
 void print_colored_text_line(const char * text); /* 1413:ad02 */
 void print_exit_order_info(void); /* 1413:ad71 */
 void check_free_memory(uint conv_required, uint xms_required_kb); /* 1413:ae70 */
-i16 main(i16 argc, char * * argv); /* 1413:aee6 */
+int main(int argc, char * * argv); /* 1413:aee6 */
 i16 rnd(i16 n); /* 1413:bb5a */
 void randomize_seed(void); /* 1413:bb7e */
 

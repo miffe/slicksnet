@@ -41,7 +41,7 @@
 #define KEY_PGDN    0x51
 
 /* ---- globals owned by this module ---- */
-int *g_playlist;                    /* DS:05ca track playlist (count = g_settings.playlist_count) */
+i16 *g_playlist;                    /* DS:05ca track playlist (count = g_settings.playlist_count) */
 GameSettings g_settings = {         /* DS:144c (values exactly as in the original data; note the
                                        GameOption layout in types.h gives laps.min = 0x101) */
     0,
@@ -60,11 +60,11 @@ GameSettings g_settings = {         /* DS:144c (values exactly as in the origina
     {0, 1, 1, 1, 2}
 };
 char *g_track_names;                /* DS:4648 file list of the *.SS tracks (9 bytes per name) */
-int g_track_count;                  /* DS:464c */
+i16 g_track_count;                  /* DS:464c */
 
 static char s_lists_menu[] = "LOAD,SAVE,DELETE,EXIT";  /* modified by list_select_dialog while drawing */
-static int s_menu_cursor;           /* DS:16eb track select menu cursor (kept between calls) */
-static int s_menu_top;              /* DS:16ed first visible track */
+static i16 s_menu_cursor;           /* DS:16eb track select menu cursor (kept between calls) */
+static i16 s_menu_top;              /* DS:16ed first visible track */
 static char s_track_author[40];     /* DS:4520 author line of the track shown in the info screen */
 
 /* 1413:0a4e (not in the function list; only called from track_info_screen) -
@@ -73,7 +73,7 @@ static void read_track_author(char *name)
 {
     char path[84];
     FILE *fp;
-    int i;
+    i16 i;
 
     s_track_author[0] = 0;
     strcpy(path, g_track_dir);
@@ -95,11 +95,11 @@ static void read_track_author(char *name)
 /* 3053:0008 (not in the function list; only this call site) - load the next image of the
  * archive being read sequentially and draw it opaque at x,y. The original routine also took a
  * palette (passed to 2a0b:0008 when non-NULL); the only caller passes NULL. */
-static char show_image(int x, int y, char *name, uchar flags)
+static char show_image(i16 x, i16 y, char *name, uchar flags)
 {
     byte *img = NULL;
-    int h;
-    int w;
+    i16 h;
+    i16 w;
 
     sprite_load(name, (void **)&img, flags);
     if (img == NULL)
@@ -117,12 +117,12 @@ static char show_image(int x, int y, char *name, uchar flags)
 
 /* 1fcc:00d4 (not in the function list) - track info screen: TOP10, name, author and preview;
  * with animate the preview shimmers until a key is pressed. Returns 1 if the track can't be read. */
-char track_info_screen(int track, char animate)
+char track_info_screen(i16 track, char animate)
 {
     char path[80];
     byte *buf;
-    int x;
-    int y;
+    i16 x;
+    i16 y;
     char delta;
     uchar *rgb;
 
@@ -164,9 +164,9 @@ char track_info_screen(int track, char animate)
 }
 
 /* 1fcc:0396 - position of track in the playlist or -1 */
-int tracklist_find(int track)
+i16 tracklist_find(i16 track)
 {
-    int i;
+    i16 i;
 
     for (i = 0; i < g_settings.playlist_count; i++)
         if (g_playlist[i] == track)
@@ -175,9 +175,9 @@ int tracklist_find(int track)
 }
 
 /* 1fcc:03c3 - append track if not present; track < 0 appends all missing tracks */
-void tracklist_add(int track)
+void tracklist_add(i16 track)
 {
-    int i;
+    i16 i;
 
     if (track < 0) {
         for (i = 0; i < g_track_count; i++)
@@ -189,9 +189,9 @@ void tracklist_add(int track)
 }
 
 /* 1fcc:041a - remove track (shifting the rest down); track < 0 clears the playlist */
-void tracklist_remove(int track)
+void tracklist_remove(i16 track)
 {
-    int i;
+    i16 i;
 
     if (track < 0) {
         g_settings.playlist_count = 0;
@@ -205,7 +205,7 @@ void tracklist_remove(int track)
 }
 
 /* 1fcc:0466 - toggle track in/out of the playlist */
-void tracklist_toggle(int track)
+void tracklist_toggle(i16 track)
 {
     if (tracklist_find(track) < 0)
         tracklist_add(track);
@@ -224,9 +224,9 @@ void tracklist_select_all(void)
 /* 1fcc:04b5 - shuffle the playlist */
 void tracklist_shuffle(void)
 {
-    int i;
-    int j;
-    int tmp;
+    i16 i;
+    i16 j;
+    i16 tmp;
 
     for (i = 0; i < g_settings.playlist_count; i++) {
         tmp = g_playlist[i];
@@ -247,11 +247,11 @@ char track_select_menu(void)
     byte hl_color;
     char col;
     char done;
-    int drawn_cursor;
-    int i;
-    int j;
-    int y;
-    int key;
+    i16 drawn_cursor;
+    i16 i;
+    i16 j;
+    i16 y;
+    i16 key;
 
     rows = MENU_ROWS;
     palette_load_into("/trckmenu.@p", palette, PAL_SEQUENTIAL);
@@ -293,7 +293,7 @@ char track_select_menu(void)
             memcpy(labels, "LISTS\0\0\0SHUFFLE\0ALL\0\0\0\0\0NONE\0\0\0\0RANDOM\0\0EXIT\0\0\0", 48);
             for (i = 0; i < 6; i++)
                 font_print(153, i * 13 + 32, labels[i], g_font_main, 1, g_x_hidden_page_offs);
-            if ((int)g_05c6 > g_track_count)
+            if ((i16)g_05c6 > g_track_count)
                 g_05c6 = g_track_count;
             font_print_int(183, 84, g_05c6, g_font_main, 1, g_x_hidden_page_offs);
             font_set_color(palette_find_nearest(70, 55, 70, g_cur_palette), g_font_main, 0);
@@ -301,7 +301,7 @@ char track_select_menu(void)
             font_print(211, 3, "/", g_font_main, 0, g_x_hidden_page_offs);
             font_print_int(216, 3, g_track_count, g_font_main, 0, g_x_hidden_page_offs);
             if (rows < g_track_count) {
-                y = (int)((long)s_menu_cursor * 166 / g_track_count) + 15;
+                y = (i16)((long)s_menu_cursor * 166 / g_track_count) + 15;
                 x_rect_fill_clipped(5, y, 8, y + 6, hl_color, g_x_hidden_page_offs);
             }
             for (i = 0; i < rows; i++) {
@@ -331,7 +331,7 @@ char track_select_menu(void)
         case KEY_LEFT:
             drawn_cursor = -1;
             if (col == MENU_COL_RANDOM) {
-                if ((int)g_05c6 > 1)
+                if ((i16)g_05c6 > 1)
                     g_05c6--;
             } else {
                 col = MENU_COL_TRACKS;
@@ -382,7 +382,7 @@ char track_select_menu(void)
                 break;
             case MENU_COL_RANDOM:
                 /* g_05c6 different random tracks (retry on duplicates) */
-                for (g_settings.playlist_count = 0; g_settings.playlist_count < (int)g_05c6;
+                for (g_settings.playlist_count = 0; g_settings.playlist_count < (i16)g_05c6;
                      g_settings.playlist_count++) {
                     g_playlist[g_settings.playlist_count] = rnd(g_track_count);
                     for (i = 0; i < g_settings.playlist_count; i++) {
@@ -460,13 +460,13 @@ char track_select_menu(void)
 }
 
 /* 1fcc:3e7f - build the track file list from pattern; (re)allocates the playlist */
-int scan_tracks(char *pattern)
+i16 scan_tracks(char *pattern)
 {
-    int count;
+    i16 count;
 
     free(g_playlist);
     count = build_file_list(pattern, &g_track_names, 1, MAX_TRACKS);
-    g_playlist = malloc(count * 2 + 4);
+    g_playlist = malloc((u16)(count * sizeof(i16) + 4));
     if (g_playlist == NULL)
         fatal_error("OoM [tracks]");
     return count;
@@ -476,8 +476,8 @@ int scan_tracks(char *pattern)
 void sort_track_names(void)
 {
     char tmp[10];
-    int i;
-    int j;
+    i16 i;
+    i16 j;
 
     for (i = 0; i < g_track_count; i++) {
         for (j = 0; j < g_track_count; j++) {
@@ -495,19 +495,19 @@ void sort_track_names(void)
  * 8-byte track names. index < 0: return the list count and malloc the 21-byte names into
  * *names_out. index >= 0: load that list into the playlist (unknown tracks skipped), return 0.
  */
-int tracklist_file_read(int index, char **names_out)
+i16 tracklist_file_read(i16 index, char **names_out)
 {
     FILE *fp;
     char track[9];
-    char *names;
-    int count;
-    int list;
-    int ntracks;
-    int pos;
-    int i;
-    int t;
+    char *names = NULL;
+    i16 count;
+    i16 list;
+    i16 ntracks;
+    i16 pos;
+    i16 i;
+    i16 t;
     char c;
-    int k;
+    i16 k;
 
     /* the original wrote through names_out unconditionally, also when the caller passed NULL
      * (zeroing the INT 0 vector at 0000:0000) */
@@ -524,7 +524,7 @@ int tracklist_file_read(int index, char **names_out)
     fgetc(fp);
     count = fread_word_be(fp);
     if (index < 0) {
-        names = malloc(count * TRK_LIST_NAME_LEN);
+        names = malloc((u16)(count * TRK_LIST_NAME_LEN));  /* 16-bit size_t */
         *names_out = names;
         if (names == NULL)
             return 0;               /* (file left open, as in the original) */
@@ -553,7 +553,7 @@ int tracklist_file_read(int index, char **names_out)
             fclose(fp);
             return 0;
         }
-        for (i = 0; i < ntracks * 8; i++)
+        for (i = 0; i < (i16)(ntracks * 8); i++)
             fgetc(fp);
     }
     fclose(fp);
@@ -564,16 +564,16 @@ int tracklist_file_read(int index, char **names_out)
  * 1fcc:4f80 - rewrite SLICKS.TRK (via DEL_THIS.$$$) dropping list del_index; when new_name is
  * given the current playlist is appended under that name. Returns nonzero on error.
  */
-char tracklist_file_write(int del_index, char *new_name)
+char tracklist_file_write(i16 del_index, char *new_name)
 {
     FILE *in;
     FILE *out;
-    int count;
-    int list;
-    int ntracks;
-    int i;
-    int b;
-    int k;
+    i16 count;
+    i16 list;
+    i16 ntracks;
+    i16 i;
+    i16 b;
+    i16 k;
 
     count = 0;
     rename("SLICKS.TRK", "DEL_THIS.$$$");
@@ -593,7 +593,7 @@ char tracklist_file_write(int del_index, char *new_name)
         ntracks = fread_word_be(in);
         if (list != del_index)
             fwrite_word_be(ntracks, out);
-        for (i = 0; i < ntracks * 8 + TRK_LIST_NAME_LEN; i++) {
+        for (i = 0; i < (i16)(ntracks * 8 + TRK_LIST_NAME_LEN); i++) {
             b = fgetc(in);
             if (list != del_index)
                 fputc((char)b, out);
@@ -616,12 +616,12 @@ char tracklist_file_write(int del_index, char *new_name)
 }
 
 /* 1fcc:51ba - LOAD/SAVE/DELETE popup for the saved track lists (one action per call) */
-char tracklist_menu(int x, int y)
+char tracklist_menu(i16 x, i16 y)
 {
     char name[23];
     char *names;
-    int count;
-    int sel;
+    i16 count;
+    i16 sel;
     char done;
 
     count = tracklist_file_read(-1, &names);

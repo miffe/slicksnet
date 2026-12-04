@@ -2,11 +2,23 @@
  * dosx.c - DJGPP support layer, see dosx.h.
  */
 #include <crt0.h>
+#include <sys/exceptn.h>
 #include "dosx.h"
 
 /* Near pointers (REAL_PTR/VGA_MEM), a non-moving heap (so __djgpp_conventional_base stays
- * valid) and all memory locked (interrupt handlers may touch any code/data, like in real mode). */
-int _crt0_startup_flags = _CRT0_FLAG_NEARPTR | _CRT0_FLAG_NONMOVE_SBRK | _CRT0_FLAG_LOCK_MEMORY;
+ * valid), all memory locked (interrupt handlers may touch any code/data, like in real mode) and
+ * no long file names (the original only knew 8.3 upper-case names, e.g. in track/profile lists). */
+int _crt0_startup_flags = _CRT0_FLAG_NEARPTR | _CRT0_FLAG_NONMOVE_SBRK | _CRT0_FLAG_LOCK_MEMORY
+                        | _CRT0_FLAG_NO_LFN;
+
+/* Ctrl-C / Ctrl-Break: DJGPP turns them into SIGINT, which would exit without running the exit
+ * routines (fast timer, keyboard and SB handlers still installed). The original (Borland) only
+ * reacted to Ctrl-C at DOS calls while the BIOS keyboard handler was active; the game's own
+ * INT 9 handler swallows it during play. Disable the DJGPP signal so the game decides. */
+static void __attribute__((constructor)) dosx_init(void)
+{
+    __djgpp_set_ctrl_c(0);
+}
 
 int dosx_int(int intno, __dpmi_regs *r)
 {

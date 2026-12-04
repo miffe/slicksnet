@@ -2,6 +2,7 @@
  * mainmenu.c - main menu (init/draw/loop, attract-mode demo), car images, race results,
  * time/track-name drawing, loading progress, wait for key/joystick (segment 1fcc).
  */
+#include <unistd.h>
 #include "slicks.h"
 
 #define MENU_ITEMS          7
@@ -36,16 +37,16 @@
 
 /* ---- globals owned by this module ---- */
 uchar g_05c4;                       /* DS:05c4 demo mode ("-D"): wait_key_or_joystick times out */
-int g_menu_glow;                    /* DS:1795 (was g_1795) REGISTERED text glow counter 0..2000 */
+i16 g_menu_glow;                    /* DS:1795 (was g_1795) REGISTERED text glow counter 0..2000 */
 uchar g_1797;                       /* DS:1797 redraw counter for the track/mode area of the menu */
 uchar g_1798;                       /* DS:1798 set after the title help was shown */
 uchar g_1799;                       /* DS:1799 attract demo running: restore settings on return */
-int g_load_progress;                /* DS:179a (was g_179a) last drawn loading bar width */
+i16 g_load_progress;                /* DS:179a (was g_179a) last drawn loading bar width */
 Image16 *g_car_images16[MAX_CARS];  /* DS:4827 */
 uchar g_63f4;                       /* DS:63f4 menu highlight pulse phase */
-int g_demo_saved_track;             /* DS:63f5 (was g_63f5) playlist[0] saved by the demo */
+i16 g_demo_saved_track;             /* DS:63f5 (was g_63f5) playlist[0] saved by the demo */
 GameSettings g_settings_backup;     /* DS:63f7 */
-int g_demo_saved_slots[4];          /* DS:6461 (was g_6461/g_6463) slot profiles saved by the demo */
+i16 g_demo_saved_slots[4];          /* DS:6461 (was g_6461/g_6463) slot profiles saved by the demo */
 
 /* 1413:0372 (not in the function list; all callers are in segment 1fcc) - menu click sound */
 void play_menu_click(void)
@@ -65,12 +66,12 @@ void mainmenu_init(void)
 /* 1fcc:22e6 - draw the main menu with item `selected` highlighted, then flip pages */
 void mainmenu_draw(char selected)
 {
-    int i;
-    int n;
+    i16 i;
+    i16 n;
     byte normal_color;
     char pulse;
     Image16 *icon;
-    int glow;
+    i16 glow;
 
     for (i = 0; i < 4; i++)
         g_player_points[i] = 0;
@@ -134,7 +135,7 @@ void mainmenu_draw(char selected)
 /* 1fcc:263c - count the car types (load_player_car until it fails) and load their pictures */
 void load_car_images(void)
 {
-    int car;
+    i16 car;
 
     for (car = 0; car < MAX_CARS; car++) {
         if ((char)load_player_car(0, (char)car) != 0)
@@ -158,14 +159,14 @@ void title_show_help(void)
  * RESULT_START), 1 after loading a saved game, -1 to quit. After 2 s without input the
  * attract demo starts a computer-only race with custom rules.
  */
-int mainmenu_loop(void)
+i16 mainmenu_loop(void)
 {
     char result;
     char selected;
     char prev_selected;
     long idle_start;
-    int key;
-    int i;
+    i16 key;
+    i16 i;
 
     result = 0;
     selected = ITEM_START;
@@ -308,17 +309,17 @@ int mainmenu_loop(void)
 
 /* 1fcc:29e7 - match results: players sorted by points, with their colour gradient bars;
  * updates the profiles' matches played / match wins */
-void show_race_results(int *points)
+void show_race_results(i16 *points)
 {
     char order[4];
-    int pts[4];
-    int i;
-    int j;
-    int tmp;
+    i16 pts[4];
+    i16 i;
+    i16 j;
+    i16 tmp;
     char place;
     char old_shadow;
-    int row;
-    int c;
+    i16 row;
+    i16 c;
     char rgb[3];
     byte color;
 
@@ -384,16 +385,16 @@ void show_race_results(int *points)
 
 /* 1fcc:2f65 - print a lap time (1/50 s units, max 17999) as "SS.HH"; align = font_print
  * alignment bits (shifted <<2), both_pages also prints it on the hidden page */
-void draw_time_value(int x, int y, uint value, FontHeader *font, char both_pages, char align)
+void draw_time_value(i16 x, i16 y, uint value, FontHeader *font, char both_pages, char align)
 {
     char text[6];
-    int hundredths;
-    int secs;
-    int frac;
+    i16 hundredths;
+    i16 secs;
+    i16 frac;
 
     if (value > 17999)
         value = 17999;
-    hundredths = (int)((long)value * 5 / 9);
+    hundredths = (i16)((long)value * 5 / 9);
     secs = hundredths / 100;
     frac = hundredths % 100;
     text[0] = (char)(secs / 10 + '0');
@@ -420,7 +421,7 @@ void draw_track_name_and_record(void)
 }
 
 /* 1fcc:3157 - loading bar (percent 0..100) and version string at the bottom right */
-void draw_loading_progress(int percent)
+void draw_loading_progress(i16 percent)
 {
     char width;
 
@@ -437,11 +438,11 @@ void draw_loading_progress(int percent)
 
 /* 1fcc:3743 - wait for a new key press or joystick button (returns the scancode, SPACE for a
  * button); in demo mode (-D) it gives up after 30 polls */
-int wait_key_or_joystick(void)
+i16 wait_key_or_joystick(void)
 {
-    int released;
-    int key;
-    int polls;
+    i16 released;
+    i16 key;
+    i16 polls;
 
     polls = 0;
     do
@@ -455,7 +456,7 @@ int wait_key_or_joystick(void)
         if (key > 0x7f)
             key = released;
         if (g_05c4) {
-            bc_sleep(100);          /* Borland sleep(): seconds (as in the original) */
+            sleep(100);             /* Borland sleep(): seconds (as in the original) */
             if (++polls > 30)
                 key = KEY_SPACE;
         }
@@ -468,16 +469,16 @@ int wait_key_or_joystick(void)
 /* 1fcc:37a9 (not in the function list; no callers found) - for every track, read its TOP10
  * and add 11-rank to profile stats word 4 (unk_8[0]) of each listed profile name. Returns the
  * number of tracks read. */
-int calc_profile_top10_scores(void)
+i16 calc_profile_top10_scores(void)
 {
     char path[100];
     char names[11][21];
     FILE *fp;
-    int tracks_read;
-    int track;
-    int rank;
-    int i;
-    int p;
+    i16 tracks_read;
+    i16 track;
+    i16 rank;
+    i16 i;
+    i16 p;
 
     tracks_read = 0;
     for (p = 0; p < 100; p++)

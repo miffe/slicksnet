@@ -21,7 +21,6 @@
 #define SC_DOWN         0x50
 #define SC_PGDN         0x51
 
-#define BIOS_TICKS      ((volatile ulong __far *)MK_FP(0x0040, 0x006C))
 #define FONT_COLOR0(f)  (((byte *)(f))[sizeof(FontHeader)])  /* first entry of the font palette */
 
 /* ---- globals ----------------------------------------------------------------- */
@@ -40,13 +39,13 @@ static byte g_busy_bg[96];
 /* 2a62:0005  Shaded box with a prompt and a line editor. Returns 1 if the input is empty
    (cancelled or out of memory), else 0. flags: TI_* (text_input_line) plus 0x100 = don't
    save/restore the background. */
-int text_input_dialog(int x, int y, const char *prompt, char *buffer, signed char maxlen,
+i16 text_input_dialog(i16 x, i16 y, const char *prompt, char *buffer, signed char maxlen,
                       FontHeader *font, uint flags)
 {
-    int field_w;
-    int box_h;
-    int box_w;
-    int prompt_w;
+    i16 field_w;
+    i16 box_h;
+    i16 box_w;
+    i16 prompt_w;
     byte *bg = NULL;
     byte old_color;
 
@@ -58,7 +57,7 @@ int text_input_dialog(int x, int y, const char *prompt, char *buffer, signed cha
         box_w = prompt_w;
 
     if (!(flags & TI_NO_SAVE)) {
-        bg = malloc(box_w * (box_h * 2) + 10);
+        bg = malloc((u16)(box_w * (box_h * 2) + 10));
         if (bg == NULL) {
             buffer[0] = '\0';
             return 1;
@@ -84,15 +83,15 @@ int text_input_dialog(int x, int y, const char *prompt, char *buffer, signed cha
 /* 2ec3:0009  Draw a comma-separated item list right-aligned at x, one item per line,
    highlighting item `selected` with sel_color. A leading '-' of an item is not drawn.
    selected < 0 only measures. Returns max_width + item_count * 256. */
-int draw_menu_items(char *items, int x, int y, FontHeader *font, signed char selected,
+i16 draw_menu_items(char *items, i16 x, i16 y, FontHeader *font, signed char selected,
                     byte sel_color)
 {
-    int start = 0;
-    int max_width = 0;
-    int count = 0;
-    int line_y = y + 3;
-    int i;
-    int w;
+    i16 start = 0;
+    i16 max_width = 0;
+    i16 count = 0;
+    i16 line_y = y + 3;
+    i16 i;
+    i16 w;
     char saved;
     byte old_color;
 
@@ -128,35 +127,35 @@ int draw_menu_items(char *items, int x, int y, FontHeader *font, signed char sel
    Keys: Up/Down/PgUp/PgDn/Home/End move, Left enters the menu, Right/Tab leave/cycle it,
    Enter/Space/F10 accept, Esc/Backspace cancel (-1, or the initial sel with LS_CANCEL_KEEP).
    Returns sel + menu_item * 0x1000, or -1 if out of memory. */
-int list_select_dialog(int x1, int y1, int x2, int y2, char *menu, char *list,
-                       signed char stride, int count, int sel, FontHeader *font, int flags)
+i16 list_select_dialog(i16 x1, i16 y1, i16 x2, i16 y2, char *menu, char *list,
+                       signed char stride, i16 count, i16 sel, FontHeader *font, i16 flags)
 {
     signed char menu_sel = 0;
-    int orig_sel;
-    int bg_size;
+    i16 orig_sel;
+    i16 bg_size;
     byte *bg;               /* original background of the box; second half: tinted box */
     byte *box_bg;
     byte *menu_bg = NULL;
-    int menu_count = 0;
-    int menu_w = 0;
-    int menu_h;
-    int top;
-    int rows;
-    int inner_h;
-    int thumb_h = 0;
+    i16 menu_count = 0;
+    i16 menu_w = 0;
+    i16 menu_h;
+    i16 top;
+    i16 rows;
+    i16 inner_h;
+    i16 thumb_h = 0;
     byte old_color;
     byte col_sel, col_light, col_dark, col_pulse, prev_color;
     ulong last_tick = 0;
-    int pulse;
+    i16 pulse;
     signed char pulse_step;
     signed char redraw_list;    /* -1 = all rows, n = rows n and n-1, 0 = nothing */
     char redraw_menu;
     char done;
     char menu_mode;             /* keys go to the side menu */
-    int key;
-    int i;
-    int row_y;
-    int h;
+    i16 key;
+    i16 i;
+    i16 row_y;
+    i16 h;
 
     if (sel < 0) {
         menu_sel = (signed char)(0xFF - sel);
@@ -164,7 +163,7 @@ int list_select_dialog(int x1, int y1, int x2, int y2, char *menu, char *list,
     }
     orig_sel = sel;
     bg_size = (x2 - x1 + 1) * (y2 - y1 + 1) + 10;
-    bg = malloc(bg_size * 2);
+    bg = malloc((u16)(bg_size * 2));
     if (bg == NULL)
         return -1;
 
@@ -186,7 +185,7 @@ int list_select_dialog(int x1, int y1, int x2, int y2, char *menu, char *list,
                 at_item_start = menu[i] == ',';
             }
         }
-        menu_bg = malloc((menu_w + 11) * (menu_h + 4) + 10);
+        menu_bg = malloc((u16)((menu_w + 11) * (menu_h + 4) + 10));
         if (menu_bg == NULL) {
             free(bg);
             return -1;
@@ -214,7 +213,7 @@ int list_select_dialog(int x1, int y1, int x2, int y2, char *menu, char *list,
             top = count - rows;
         if (top < 0)
             top = 0;
-        thumb_h = inner_h * rows / count;
+        thumb_h = (i16)(inner_h * rows) / count;
     }
 
     old_color = font_set_color(palette_find_nearest(50, 50, 60, g_cur_palette), font, 0);
@@ -255,8 +254,8 @@ int list_select_dialog(int x1, int y1, int x2, int y2, char *menu, char *list,
 
         col_pulse = palette_find_nearest((signed char)(pulse + 30), (signed char)(pulse + 30),
                                          (signed char)(pulse / 2 + 30), g_cur_palette);
-        if (*BIOS_TICKS != last_tick) {
-            last_tick = *BIOS_TICKS;
+        if (BIOS_TICKS != last_tick) {
+            last_tick = BIOS_TICKS;
             pulse += pulse_step;
             if (pulse > 50 || pulse < 0)
                 pulse_step = -pulse_step;
@@ -289,7 +288,7 @@ int list_select_dialog(int x1, int y1, int x2, int y2, char *menu, char *list,
             if (count > rows) {     /* scrollbar thumb */
                 x_put_pbm_region(x1, y1, x2 - x1 - 6, 5, 4, (char)(y2 - y1 - 10), box_bg,
                                  g_x_visible_page_offs);
-                row_y = y1 + (y2 - y1 - 10) * top / count + 4;
+                row_y = y1 + (i16)((y2 - y1 - 10) * top) / count + 4;
                 x_rect_fill_clipped(x2 - 6, row_y, x2 - 2, row_y + 1, col_light,
                                     g_x_visible_page_offs);
                 x_rect_fill_clipped(x2 - 6, row_y, x2 - 5, row_y + thumb_h, col_light,
@@ -403,18 +402,18 @@ int list_select_dialog(int x1, int y1, int x2, int y2, char *menu, char *list,
 /* 3000:0002  Framed message box centred on (cx,cy). Unless flags & MP_NO_WAIT it saves the
    background, waits for a key and restores. flags & 4 = draw text with shadow.
    Returns the key (0 with MP_NO_WAIT). */
-byte message_popup(const char *text, int cx, int cy, FontHeader *font, byte flags)
+byte message_popup(const char *text, i16 cx, i16 cy, FontHeader *font, byte flags)
 {
     byte key = 0;
-    int half_w;
-    int box_h;
+    i16 half_w;
+    i16 box_h;
     byte *bg = NULL;
     byte old_color;
 
     half_w = font_text_width(text, font, 0) / 2 + 7;
     box_h = (signed char)font->height + 8;
     if (!(flags & MP_NO_WAIT)) {
-        bg = malloc((half_w * 2 + 4) * (box_h + 1) + 10);
+        bg = malloc((u16)((half_w * 2 + 4) * (box_h + 1) + 10));
         if (bg != NULL)
             x_get_pbm(cx - half_w, cy - 4, half_w * 2, (byte)box_h, bg, g_x_visible_page_offs);
     }
@@ -469,10 +468,10 @@ static signed char dos_getch(void)
 
 /* 30bc:000a  Line editor at (x,y) with a blinking underline cursor. flags: TI_* (see ui.h).
    Enter accepts, Esc clears the buffer. Returns 1 if out of memory, else 0. */
-int text_input_line(int x, int y, char *buf, signed char maxlen, FontHeader *font, uint flags)
+i16 text_input_line(i16 x, i16 y, char *buf, signed char maxlen, FontHeader *font, uint flags)
 {
-    int cursor_x = x;
-    int len = 0;
+    i16 cursor_x = x;
+    i16 len = 0;
     signed char key = 0;
     char blink = 0;
     char redraw_only = 0;   /* first pass with preset text: draw without waiting */
@@ -482,12 +481,12 @@ int text_input_line(int x, int y, char *buf, signed char maxlen, FontHeader *fon
     ulong last_tick = 0;
     ulong t;
     signed char old_kbd_mode;
-    int h = (signed char)font->height;
-    int i;
+    i16 h = (signed char)font->height;
+    i16 i;
 
     cursor_bg = malloc((signed char)font->space_width + 10);
-    field_bg = malloc((maxlen * h + 3) *
-                      ((signed char)font->char_spacing + (signed char)font->space_width + 10) + 5);
+    field_bg = malloc((u16)((maxlen * h + 3) *
+                      ((signed char)font->char_spacing + (signed char)font->space_width + 10) + 5));
     if (!(flags & TI_KEEP_TEXT)) {
         buf[0] = '\0';
     } else {
@@ -514,7 +513,7 @@ int text_input_line(int x, int y, char *buf, signed char maxlen, FontHeader *fon
                                     y + h, (signed char)FONT_COLOR0(font), g_x_visible_page_offs);
             else
                 x_put_pbm(cursor_x, y + h - 1, cursor_bg, g_x_visible_page_offs);
-            t = *BIOS_TICKS / 6;
+            t = BIOS_TICKS / 6;
             if (t != last_tick) {
                 last_tick = t;
                 blink = 1 - blink;

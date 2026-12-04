@@ -4,7 +4,8 @@
  */
 #include "slicks.h"
 
-#pragma disable_message(400)   /* char subscripts: plain char is signed (-j) as in the original */
+#pragma GCC diagnostic ignored "-Wchar-subscripts"   /* char subscripts: plain char is signed, as in the original */
+
 
 #define DAMAGE_MAX          999     /* cap of PlayerState.damage[] */
 #define BLAST_RADIUS        50      /* explosion_blast: Manhattan distance in pixels */
@@ -14,13 +15,13 @@
 
 /* ---- weapon property tables (read-only data from the original data segment) ---------- */
 /*                                          MG   SHOT RIFLE MINE BACK MISS FLAME BOMB */
-const int         g_weapon_reload[NUM_WEAPONS]      = { 10,  70,  90, 175,  40, 190,   5, 180 };
+const i16         g_weapon_reload[NUM_WEAPONS]      = { 10,  70,  90, 175,  40, 190,   5, 180 };
 const signed char g_weapon_sprite_off[NUM_WEAPONS]        = {  0,   0,   0,   1,   0,   2,   2,   2 };
-const int         g_weapon_damage[NUM_WEAPONS] = { 25,  15,  17, 211,  30, 100,  12, 120 };
+const i16         g_weapon_damage[NUM_WEAPONS] = { 25,  15,  17, 211,  30, 100,  12, 120 };
 const signed char g_weapon_push[NUM_WEAPONS]      = { 15,  17,  20,  30,  16,  25,   5,  45 };
 const signed char g_weapon_shots[NUM_WEAPONS]       = {  1,   3,   1,   1,   1,   1,   1,   1 };
 const signed char g_weapon_spread[NUM_WEAPONS]      = {  4,  10,   1,   0,   8,   0,   3,   0 };
-const int         g_weapon_lifetime[NUM_WEAPONS]    = { 50,  43,  85,  90,  45, 900,  40, 200 };
+const i16         g_weapon_lifetime[NUM_WEAPONS]    = { 50,  43,  85,  90,  45, 900,  40, 200 };
 const signed char g_weapon_ai_range[NUM_WEAPONS]    = { 10,  10,  15,  -5, -10,   8,   7, -10 };
 const signed char g_weapon_speed[NUM_WEAPONS]       = { 25,  15,  45,   0, -20,  12,   7,   0 };
 const signed char g_weapon_hit_mode[NUM_WEAPONS]    = {  0,   0,   0,   1,   0,   1,   2,   1 };
@@ -44,7 +45,7 @@ static long bounce(long v)
 
 /* 1413:2899 - car hit a wall at cell (cell_x,cell_y): reflect/damp velocity depending on which
    neighbour cells are solid, record the impact and snap the car to the cell centre */
-void player_wall_hit_snap(int cell_x, int cell_y, char player)
+void player_wall_hit_snap(i16 cell_x, i16 cell_y, char player)
 {
     char left, up, right, down;
     long old_vx;
@@ -97,8 +98,9 @@ void player_wall_hit_snap(int cell_x, int cell_y, char player)
         ps->impact = g_player_speed[player] / 3;
     }
 
-    g_player_x[player] = (long)(cell_x * 100 + 50);
-    g_player_y[player] = (long)(cell_y * 100 + 50);
+    /* 16-bit int arithmetic, then widened */
+    g_player_x[player] = (long)(i16)(cell_x * 100 + 50);
+    g_player_y[player] = (long)(i16)(cell_y * 100 + 50);
 }
 
 /* 1413:4a0a - next weapon slot after 'current' (wrapping) that still has ammo, or -1 */
@@ -134,19 +136,19 @@ void damage_player(char player, long amount)
     if (ps->spin_dir == 0)
         ps->spin_dir = (char)(rnd(2) * 2 - 1);
     for (i = 0; i < 4; i++) {
-        ps->damage[i] += (int)dmg;
+        ps->damage[i] += (i16)dmg;
         if (ps->damage[i] > DAMAGE_MAX)
             ps->damage[i] = DAMAGE_MAX;
     }
 }
 
 /* 1413:4ce4 - spawn 'count' explosion sprites at (x,y): one big centred, the rest smoke puffs */
-void spawn_explosion_sprites(int x, int y, char count)
+void spawn_explosion_sprites(i16 x, i16 y, char count)
 {
     char i;
     char lifetime;
     char vx, vy;
-    int id;
+    i16 id;
     Sprite *spr;
 
     for (i = 0; i < count; i++) {
@@ -170,17 +172,17 @@ void spawn_explosion_sprites(int x, int y, char count)
 }
 
 /* 1413:4d9d - explosion at (x,y): push and damage every car within BLAST_RADIUS */
-void explosion_blast(int x, int y, long force, int damage)
+void explosion_blast(i16 x, i16 y, long force, i16 damage)
 {
     char p;
-    int dx, dy, dist;
+    i16 dx, dy, dist;
 
     for (p = 0; p < 4; p++) {
         if (g_player_type[p] == 0)
             continue;
-        dx = (int)(g_player_x[p] / 100) - x;
-        dy = (int)(g_player_y[p] / 100) - y;
-        dist = (int)long_abs((long)dx) + (int)long_abs((long)dy);
+        dx = (i16)(g_player_x[p] / 100) - x;
+        dy = (i16)(g_player_y[p] / 100) - y;
+        dist = (i16)long_abs((long)dx) + (i16)long_abs((long)dy);
         if (dist > BLAST_RADIUS)
             continue;
         if (dist < 1)

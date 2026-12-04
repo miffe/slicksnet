@@ -25,11 +25,11 @@
 FontHeader *g_font_main;            /* DS:061f */
 FontHeader *g_font_2;               /* DS:0623 */
 FontHeader *g_font_3;               /* DS:0627 */
-int  g_font_tab_width = 10;         /* DS:1e40 */
-int  g_font_shadow_color = 0;       /* DS:1e42 */
+i16  g_font_tab_width = 10;         /* DS:1e40 */
+i16  g_font_shadow_color = 0;       /* DS:1e42 */
 char g_font_shadow_dx = 1;         /* DS:1e44 */
 char g_font_shadow_dy = 0;         /* DS:1e45 */
-int  g_font_extra_spacing = 1;      /* DS:1e46 (only the low byte is used, signed) */
+i16  g_font_extra_spacing = 1;      /* DS:1e46 (only the low byte is used, signed) */
 
 /* 2728:0009  Load a font file (via the resource archive) into a malloc'd block.
  * flags bit 0: open sequentially (g_res_sequential). Returns NULL on failure. */
@@ -57,9 +57,10 @@ FontHeader *font_load(const char *filename, byte flags)
     for (i = 0; i < 6; i++)
         header[pos++] = (byte)fgetc(fp);
 
-    /* size estimate of the original: nglyphs*(space_width+5)*height + ncolors + 100 */
-    font = (byte *)malloc((uint)header[0] * (header[1] + 5) * (uint)header[2]
-                          + (uint)header[5] + 100);
+    /* size estimate of the original: nglyphs*(space_width+5)*height + ncolors + 100,
+     * computed in 16 bits (wraps at 64 KB like the original's malloc(unsigned)) */
+    font = (byte *)malloc((u16)((uint)header[0] * (header[1] + 5) * (uint)header[2]
+                                + (uint)header[5] + 100));
     if (font == NULL)
         goto fail;
 
@@ -108,7 +109,7 @@ byte font_set_color(char color, FontHeader *font, char index)
 
     if (index < 0) {
         old = (byte)g_font_shadow_color;
-        g_font_shadow_color = (int)color;
+        g_font_shadow_color = (i16)color;
     } else if ((char)font->ncolors > index) {
         *entry = (byte)color;
     }
@@ -116,7 +117,7 @@ byte font_set_color(char color, FontHeader *font, char index)
 }
 
 /* 2728:0254  Index of character ch in the font's character map, or -1. */
-int font_find_glyph(byte ch, FontHeader *font)
+i16 font_find_glyph(byte ch, FontHeader *font)
 {
     byte *charmap = FONT_BYTES(font) + FONT_CHARMAP_OFS(font);
     int count = font->nglyphs;
@@ -130,7 +131,7 @@ int font_find_glyph(byte ch, FontHeader *font)
 }
 
 /* 2728:0293  Draw one glyph column by column (one plane select per column). */
-void font_draw_glyph(int x, int y, FontHeader *font, uint page_offs, int glyph)
+void font_draw_glyph(i16 x, i16 y, FontHeader *font, uint page_offs, i16 glyph)
 {
     byte *data = FONT_BYTES(font);
     uint widths_ofs = FONT_WIDTHS_OFS(font);
@@ -158,11 +159,11 @@ void font_draw_glyph(int x, int y, FontHeader *font, uint page_offs, int glyph)
 
 /* 2728:039b  Draw one character (optionally with a shadow first). Returns the glyph index
  * or -1 if the character is not in the font. */
-int font_draw_char(int x, int y, byte ch, FontHeader *font, char shadow, uint page_offs)
+i16 font_draw_char(i16 x, i16 y, byte ch, FontHeader *font, char shadow, uint page_offs)
 {
     byte saved[FONT_SHADOW_COLORS];
     byte *palette = FONT_BYTES(font) + FONT_PALETTE_OFS;
-    int glyph;
+    i16 glyph;
     int i;
 
     glyph = font_find_glyph(ch, font);
@@ -185,10 +186,10 @@ int font_draw_char(int x, int y, byte ch, FontHeader *font, char shadow, uint pa
 /* 2728:046d  Pixel width of str up to CR/LF/NUL. x is the starting column used for tab
  * stops. Note: glyph 0 is treated like a missing character (original "<= 0" test), and x
  * advances by the running total instead of the character width (original behaviour). */
-int font_text_width(const char *str, FontHeader *font, int x)
+i16 font_text_width(const char *str, FontHeader *font, i16 x)
 {
     byte *data = FONT_BYTES(font);
-    int width = 0;
+    i16 width = 0;          /* 16-bit like the original: x += width can wrap */
     int i, glyph;
     byte c;
 
@@ -213,9 +214,9 @@ int font_text_width(const char *str, FontHeader *font, int x)
 /* 2728:0523  Print a string. flags & 3: 1 = centred on x, 2 = right-aligned at x;
  * flags & 4 = shadow. CR/LF start a new line at the original x. Returns the width drawn
  * (end x of the last line minus x). */
-int font_print(int x, int y, const char *str, FontHeader *font, byte flags, uint page_offs)
+i16 font_print(i16 x, i16 y, const char *str, FontHeader *font, byte flags, uint page_offs)
 {
-    int start_x = x;
+    i16 start_x = x;
     char shadow = (char)(flags & 4);
     char one[2];
     int i;
@@ -240,7 +241,7 @@ int font_print(int x, int y, const char *str, FontHeader *font, byte flags, uint
 }
 
 /* 2728:0613  Print a signed decimal integer with font_print. */
-void font_print_int(int x, int y, int value, FontHeader *font, byte flags, uint page_offs)
+void font_print_int(i16 x, i16 y, i16 value, FontHeader *font, byte flags, uint page_offs)
 {
     char buf[10];
     int negative;

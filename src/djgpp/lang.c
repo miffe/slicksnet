@@ -9,13 +9,13 @@
 
 /* 309b:000d  Load up to max non-empty lines of a language file into strings[] (malloc'd).
    Returns 0 = ok, 1 = file not found, 2 = fewer than max lines. */
-int load_language_file(const char *filename, char **strings, int max)
+i16 load_language_file(const char *filename, char **strings, i16 max)
 {
     FILE *fp;
     char line[LANG_LINE_MAX];
     char *copy;
-    int n;
-    int i;
+    i16 n;
+    i16 i;
     signed char done;   /* 1 = all strings read, -1 = end of file */
 
     fp = res_fopen((char *)filename);

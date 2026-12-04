@@ -16,36 +16,40 @@ byte g_profile_colors[100][6] = {           /* DS:0159 two RGB (6-bit) car colou
     {0x14, 0x08, 0x2d, 0x28, 0x30, 0x3c},
     {0x20, 0x00, 0x00, 0x3f, 0x2d, 0x00}
 };
-int g_profile_count;                        /* DS:2f09 */
+i16 g_profile_count;                        /* DS:2f09 */
 char g_profile_names[100][21];              /* DS:2f0b */
 byte g_profile_flags[100];                  /* DS:373f */
 byte g_profile_level[100];                  /* DS:37a3 */
 byte g_profile_car[100];                    /* DS:3807 */
 ProfileStats g_profile_stats[100];          /* DS:386b */
-int g_car_count;                            /* DS:4512 number of car types (was g_4512, an int) */
+i16 g_car_count;                            /* DS:4512 number of car types (was g_4512, an i16) */
 
-/* 1fcc:13d5 - copy all profile data from slot src to slot dst */
-void profile_copy(int dst, int src)
+/* 1fcc:13d5 - copy all profile data from slot src to slot dst. strcpy (not a fixed-size copy)
+ * on purpose: the bytes after the NUL end up in SLICKS.PLR. Callers never pass dst == src. */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wrestrict"
+void profile_copy(i16 dst, i16 src)
 {
-    int i;
+    i16 i;
 
     strcpy(g_profile_names[dst], g_profile_names[src]);
     strcpy(g_profile_code[dst], g_profile_code[src]);
     g_profile_43bf[dst] = g_profile_43bf[src];
     for (i = 0; i < 10; i++)
-        ((int *)&g_profile_stats[dst])[i] = ((int *)&g_profile_stats[src])[i];
+        ((i16 *)&g_profile_stats[dst])[i] = ((i16 *)&g_profile_stats[src])[i];
     for (i = 0; i < 6; i++)
         g_profile_colors[dst][i] = g_profile_colors[src][i];
     g_profile_flags[dst] = g_profile_flags[src];
     g_profile_car[dst] = g_profile_car[src];
 }
+#pragma GCC diagnostic pop
 
 /* 1fcc:1499 - next profile in direction dir that is shared or not used by any slot (index if none) */
-int profile_find_next(int index, signed char dir)
+i16 profile_find_next(i16 index, signed char dir)
 {
-    int p;
+    i16 p;
     char used;
-    int slot;
+    i16 slot;
 
     p = index;
     do {
@@ -81,8 +85,8 @@ void profiles_init_defaults(void)
 void load_profiles(void)
 {
     FILE *fp;
-    int i;
-    int j;
+    i16 i;
+    i16 j;
 
     g_profile_count = BUILTIN_PROFILES;
     fp = fopen("SLICKS.PLR", "rb");
@@ -94,7 +98,7 @@ void load_profiles(void)
                 for (j = 0; j < 21; j++)
                     g_profile_names[i][j] = (char)fgetc(fp);
                 for (j = 0; j < 9; j++)
-                    ((int *)&g_profile_stats[i])[j] = fread_word_be(fp);
+                    ((i16 *)&g_profile_stats[i])[j] = fread_word_be(fp);
                 fgetc(fp);
                 g_profile_level[i] = (byte)fgetc(fp);
                 for (j = 0; j < 9; j++)
@@ -119,10 +123,10 @@ void load_profiles(void)
  */
 void setup_race_players(char no_computer, signed char car_mode)
 {
-    int slot;
-    int humans;
-    int i;
-    int profile;
+    i16 slot;
+    i16 humans;
+    i16 i;
+    i16 profile;
     byte car;
 
     g_num_players = 0;
@@ -143,15 +147,15 @@ void setup_race_players(char no_computer, signed char car_mode)
             car = g_profile_car[profile];
             for (i = 0; i < 6; i++)
                 g_player_colors[slot][i] = g_profile_colors[profile][i];
-            if ((int)car >= g_car_count) {
+            if ((i16)car >= g_car_count) {
                 /* random car: car_count = once, car_count+1 = in every track */
-                if (car_mode > 0 || (car_mode < 0 && (int)car >= g_car_count + 1)) {
+                if (car_mode > 0 || (car_mode < 0 && (i16)car >= g_car_count + 1)) {
                     if (rnd(100) < 40)
                         g_player_car[slot] = 0;
                     else
                         g_player_car[slot] = (byte)rnd(g_car_count);
                 }
-            } else if (car_mode != 0 && (int)car < g_car_count) {
+            } else if (car_mode != 0 && (i16)car < g_car_count) {
                 g_player_car[slot] = car;
             } else if ((signed char)g_player_car[slot] >= g_car_count) {
                 g_player_car[slot] = 0;
@@ -213,8 +217,8 @@ static char s_modify_menu[] = "MODIFY,REMOVE,CANCEL";
 static char show_pcx(char *filename)
 {
     byte *pic;
-    int x;
-    int y;
+    i16 x;
+    i16 y;
 
     pic = pcx_load_sprite(filename);
     if (pic == NULL)
@@ -233,9 +237,8 @@ static char show_pcx(char *filename)
 
 /* 3018:0005 (not in the function list; only used here) - small RGB picker at x,y with three
  * blinking-cursor bars. Returns 0 (r,g,b updated), 1 cancelled, 2 out of memory. */
-static char color_dialog(int x, int y, char *title, char *r, char *g, char *b, FontHeader *font)
+static char color_dialog(i16 x, i16 y, char *title, char *r, char *g, char *b, FontHeader *font)
 {
-    volatile ulong __far *ticks = (volatile ulong __far *)MK_FP(0x40, 0x6c);
     ulong last_tick = 0;    /* (uninitialised in the original) */
     byte *background;
     byte bar_color[3];
@@ -247,9 +250,9 @@ static char color_dialog(int x, int y, char *title, char *r, char *g, char *b, F
     char blink;
     char done;
     char level;
-    int i;
-    int bar_end;
-    int key;
+    i16 i;
+    i16 bar_end;
+    i16 key;
 
     background = malloc(0x9d9);
     if (background == NULL)
@@ -279,9 +282,9 @@ static char color_dialog(int x, int y, char *title, char *r, char *g, char *b, F
             if (i == sel) {
                 level = blink > 30 ? (char)(90 - blink) : (char)(blink + 30);
                 color = palette_find_nearest(level, level, level, g_cur_palette);
-                if (*ticks != last_tick) {
+                if (BIOS_TICKS != last_tick) {
                     blink += 2;
-                    last_tick = *ticks;
+                    last_tick = BIOS_TICKS;
                 }
                 if (blink > 60)
                     blink = 0;
@@ -325,9 +328,9 @@ static char color_dialog(int x, int y, char *title, char *r, char *g, char *b, F
 
 /* 1fcc:0db7 (not in the function list) - put profile into slot; a non-shared profile already
  * used by another slot is swapped with this slot's old profile */
-void slot_assign_profile(char slot, int profile)
+void slot_assign_profile(char slot, i16 profile)
 {
-    int other;
+    i16 other;
 
     if (!(g_profile_flags[profile] & PROFILE_SHARED)) {
         for (other = 0; other < 4; other++) {
@@ -340,7 +343,7 @@ void slot_assign_profile(char slot, int profile)
 
 /* 1fcc:1399 (not in the function list) - profile list popup at x,y; returns the
  * list_select_dialog result */
-int select_profile_dialog(int sel, int x, int y)
+i16 select_profile_dialog(i16 sel, i16 x, i16 y)
 {
     return list_select_dialog(x, y, x + 150, y + 100, s_select_menu, g_profile_names[0], 21,
                               g_profile_count, sel, g_font_main, 1);
@@ -348,7 +351,7 @@ int select_profile_dialog(int sel, int x, int y)
 
 /* 1fcc:0e12 (not in the function list) - edit profile (NAME, TYPE, CAR, COLOR1, COLOR2, DONE);
  * is_new initialises it first. Returns 0 if stored (DONE with a name), 1 if cancelled. */
-char profile_edit_dialog(int profile, char is_new)
+char profile_edit_dialog(i16 profile, char is_new)
 {
     char name[21];
     char labels[6][8];
@@ -361,13 +364,13 @@ char profile_edit_dialog(int profile, char is_new)
     char done;
     char i;
     char car;
-    int max_level;
+    i16 max_level;
 
     old_color = font_set_color(1, g_font_main, 0);
     if (is_new) {
         name[0] = 0;
         for (i = 0; i < 10; i++)
-            ((int *)&g_profile_stats[profile])[(int)i] = 0;
+            ((i16 *)&g_profile_stats[profile])[(int)i] = 0;
         for (i = 0; i < 6; i++)
             g_profile_colors[profile][(int)i] = (byte)rnd(64);
         g_profile_flags[profile] = 0;
@@ -391,7 +394,7 @@ char profile_edit_dialog(int profile, char is_new)
         max_level = 100;
         if ((g_profile_flags[profile] & PROFILE_COMPUTER) || g_012f)
             max_level = 150;
-        if ((int)g_profile_level[profile] > max_level)
+        if ((i16)g_profile_level[profile] > max_level)
             g_profile_level[profile] = (byte)max_level;
 
         if (redraw) {
@@ -528,11 +531,11 @@ char players_menu(void)
     char redraw;
     char done;
     byte old_color;
-    int i;
-    int x;
-    int car;
-    int result;
-    int key;
+    i16 i;
+    i16 x;
+    i16 car;
+    i16 result;
+    i16 key;
 
     show_pcx("/players.pcx");
     memmove(saved_palette, g_palette_buf, 768);

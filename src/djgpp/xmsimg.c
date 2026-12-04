@@ -9,25 +9,25 @@
  */
 #include "slicks.h"
 
-#define VGA_SEG             0xA000u
 #define DIR_ENTRY_SIZE      8           /* sizeof(XmsImageEntry) */
 #define STORE_SLACK         30000L      /* extra bytes allocated when the EMB has to grow */
 
-/* XMS move address of a real-mode far pointer (handle 0): seg:off as a 32-bit value */
-#define XMS_REAL_ADDR(p)    (((ulong)FP_SEG(p) << 16) | FP_OFF(p))
-/* XMS move address of VGA memory at offset 'ofs' in segment A000h */
-#define XMS_VGA_ADDR(ofs)   (((ulong)VGA_SEG << 16) + (uint)(ofs))
-/* offset of a slot's directory entry in the store (int arithmetic, sign-extended like the original) */
-#define DIR_OFS(slot)       ((long)(((slot) - 1) * DIR_ENTRY_SIZE))
+/* XMS move address (handle 0) of a buffer: flat pointer (was a real-mode seg:off) */
+#define XMS_REAL_ADDR(p)    XMS_PTR_ADDR(p)
+/* XMS move address of VGA memory at the 16-bit offset 'ofs' in segment A000h */
+#define XMS_VGA_ADDR(ofs)   XMS_PTR_ADDR(VGA_MEM + (u16)(ofs))
+/* offset of a slot's directory entry in the store (16-bit int arithmetic, sign-extended like
+ * the original) */
+#define DIR_OFS(slot)       ((long)(i16)(((slot) - 1) * DIR_ENTRY_SIZE))
 
 /* image data size in the store for a w (bytes per plane row) x h image: 4 planes + 2 bytes */
-static ulong image_data_size(uint w, uint h)
+static ulong image_data_size(u16 w, u16 h)
 {
     return ((ulong)w << 2) * (ulong)h + 2;
 }
 
 /* read the directory entry of 'slot' */
-static void read_dir_entry(int slot, XmsImageEntry *entry)
+static void read_dir_entry(i16 slot, XmsImageEntry *entry)
 {
     xms_move(DIR_ENTRY_SIZE, g_xms_store_handle, DIR_OFS(slot), 0, XMS_REAL_ADDR(entry));
 }
@@ -36,12 +36,12 @@ static void read_dir_entry(int slot, XmsImageEntry *entry)
 static void write_next_dir_entry(XmsImageEntry *entry)
 {
     xms_move(DIR_ENTRY_SIZE, 0, XMS_REAL_ADDR(entry), g_xms_store_handle,
-             (long)(g_xms_slot_count * DIR_ENTRY_SIZE));
+             (long)(i16)(g_xms_slot_count * DIR_ENTRY_SIZE));
 }
 
 /* 2ea1:000b  Convert an image with sprite_transform(mode) and append it to the store.
  * Returns the new slot number or 0. */
-int xms_store_converted_image(byte *img, char mode)
+i16 xms_store_converted_image(byte *img, char mode)
 {
     byte *buf;
     ulong size;
@@ -63,7 +63,6 @@ int xms_store_converted_image(byte *img, char mode)
     entry.height = buf[1];
     entry.data_offset = g_xms_store_write_ofs;
     write_next_dir_entry(&entry);
-    /* far pointer + 2 as a 32-bit value (carry goes into the segment, like the original) */
     xms_move(size, 0, XMS_REAL_ADDR(buf) + 2, g_xms_store_handle, g_xms_store_write_ofs);
     g_xms_store_write_ofs += size;
     free(buf);
@@ -72,17 +71,17 @@ int xms_store_converted_image(byte *img, char mode)
 
 /* 2ea1:0161  Store a converted (sprite_transform(mode)) copy of an existing slot as a new
  * slot. Returns the new slot number or 0. */
-int xms_copy_image_converted(int slot, char mode)
+i16 xms_copy_image_converted(i16 slot, char mode)
 {
     XmsImageEntry entry;
     ulong size;
     byte *buf;
-    int new_slot;
+    i16 new_slot;
 
     if (slot <= 0)
         return 0;
     read_dir_entry(slot, &entry);
-    size = ((ulong)(uint)entry.width << 2) * (ulong)(uint)entry.height + 4;
+    size = ((ulong)(u16)entry.width << 2) * (ulong)(u16)entry.height + 4;
     buf = malloc((size_t)size + 2);
     if (buf == NULL)
         return 0;
@@ -100,13 +99,13 @@ int xms_copy_image_converted(int slot, char mode)
 byte xms_store_reserve(ulong bytes)
 {
     long new_capacity;
-    uint size_kb;
+    u16 size_kb;
 
     if (g_xms_store_write_ofs == 0)
         g_xms_store_write_ofs = (long)g_xms_max_slots << 3;     /* data starts after the directory */
     if ((long)(g_xms_store_write_ofs + bytes) >= g_xms_store_capacity) {
         new_capacity = g_xms_store_write_ofs + bytes + STORE_SLACK;
-        size_kb = (uint)(new_capacity >> 10) + 2;
+        size_kb = (u16)((u16)(new_capacity >> 10) + 2);
         if (g_xms_slot_count == 0) {
             g_xms_store_handle = xms_alloc(size_kb);
             if (g_xms_store_handle == 0)
@@ -122,7 +121,7 @@ byte xms_store_reserve(ulong bytes)
 }
 
 /* 2f8e:00c4  Get the pixel width and height of a slot (0,0 for slot <= 0). */
-void xms_image_get_size(int slot, int *w, int *h)
+void xms_image_get_size(i16 slot, i16 *w, i16 *h)
 {
     XmsImageEntry entry;
 
@@ -138,15 +137,15 @@ void xms_image_get_size(int slot, int *w, int *h)
 
 /* 2f8e:0118  Copy a rectangle of the visible Mode X page into a new slot.
  * Returns the slot number or 0. */
-int xms_save_screen_rect(int x, int y, int w, uint h)
+i16 xms_save_screen_rect(i16 x, i16 y, i16 w, uint h)
 {
     XmsImageEntry entry;
-    int width = (w + 3) / 4;    /* original: ((x + w) - x + 3) / 4 */
-    uint height = h;            /* original: (y + h) - y */
-    uint vga_ofs;
-    uint row;
-    int plane_x;
-    int zero;
+    i16 width = (i16)(w + 3) / 4;   /* original: ((x + w) - x + 3) / 4 */
+    u16 height = h;                 /* original: (y + h) - y */
+    u16 vga_ofs;
+    u16 row;
+    i16 plane_x;
+    i16 zero;
 
     if (g_xms_slot_count >= g_xms_max_slots)
         return 0;
@@ -158,13 +157,13 @@ int xms_save_screen_rect(int x, int y, int w, uint h)
     write_next_dir_entry(&entry);
 
     for (plane_x = x; plane_x < x + 4; plane_x++) {
-        vga_ofs = plane_x / 4 + y * g_x_logical_byte_width + g_x_visible_page_offs;
+        vga_ofs = (u16)(plane_x / 4 + (u16)(y * g_x_logical_byte_width) + g_x_visible_page_offs);
         x_set_read_plane((byte)plane_x);
         for (row = 0; row < height; row++) {
-            xms_move((ulong)(uint)width, 0, XMS_VGA_ADDR(vga_ofs),
+            xms_move((ulong)(u16)width, 0, XMS_VGA_ADDR(vga_ofs),
                      g_xms_store_handle, g_xms_store_write_ofs);
             vga_ofs += g_x_logical_byte_width;
-            g_xms_store_write_ofs += (uint)width;
+            g_xms_store_write_ofs += (u16)width;
         }
     }
     /* 2 trailing PBM bytes */
@@ -177,29 +176,29 @@ int xms_save_screen_rect(int x, int y, int w, uint h)
 /* 2f8e:0267  Blit (a part of) a slot straight into planar VGA memory at (x,y) on the page at
  * offset 'page'. src_x/src_x2 are pixels (rounded to 4), src_y/src_y2 rows; src_x2 or
  * src_y2 of 0 mean full width/height. Returns 1 for an invalid slot, else 0. */
-int xms_put_image(int slot, int x, int y, int src_x, int src_y, int src_x2, int src_y2, uint page)
+i16 xms_put_image(i16 slot, i16 x, i16 y, i16 src_x, i16 src_y, i16 src_x2, i16 src_y2, uint page)
 {
     XmsImageEntry entry;
-    byte *vram = MK_FP(VGA_SEG, 0);
+    byte *vram = VGA_MEM;
     byte odd_bytes[2];
     char odd;
-    int cols, rows;
-    int plane_x, row;
-    uint vga_ofs;
+    i16 cols, rows;
+    i16 plane_x, row;
+    u16 vga_ofs;
 
     if (slot <= 0)
         return 1;
     read_dir_entry(slot, &entry);
 
     src_x >>= 2;
-    cols = (src_x2 + 3) >> 2;
+    cols = (i16)(src_x2 + 3) >> 2;
     if (cols == 0)
         cols = entry.width;
     if (src_y2 == 0)
         src_y2 = entry.height;
     rows = src_y2 - src_y;
     cols -= src_x;
-    entry.data_offset += (uint)(src_y * entry.width + src_x);
+    entry.data_offset += (u16)(src_y * entry.width + src_x);
     /* XMS moves are rounded up to an even length: copy an odd last column separately */
     if (cols & 1) {
         odd = 1;
@@ -209,30 +208,30 @@ int xms_put_image(int slot, int x, int y, int src_x, int src_y, int src_x2, int 
     }
 
     for (plane_x = x; plane_x < x + 4; plane_x++) {
-        vga_ofs = plane_x / 4 + (y + src_y) * g_x_logical_byte_width + page + src_x;
+        vga_ofs = (u16)(plane_x / 4 + (u16)((y + src_y) * g_x_logical_byte_width) + page + src_x);
         x_set_write_plane((byte)plane_x);
         for (row = 0; row < rows; row++) {
             xms_move((long)cols, g_xms_store_handle, entry.data_offset, 0, XMS_VGA_ADDR(vga_ofs));
             if (odd) {
                 xms_move(2, g_xms_store_handle, entry.data_offset + (long)cols, 0,
                          XMS_REAL_ADDR(odd_bytes));
-                vram[vga_ofs + cols] = odd_bytes[0];
+                vram[(u16)(vga_ofs + cols)] = odd_bytes[0];
             }
             vga_ofs += g_x_logical_byte_width;
-            entry.data_offset += (uint)entry.width;
+            entry.data_offset += (u16)entry.width;
         }
         /* skip the rest of this plane */
-        entry.data_offset += (uint)((entry.height - rows) * entry.width);
+        entry.data_offset += (u16)((entry.height - rows) * entry.width);
     }
     return 0;
 }
 
 /* 2f8e:03c6  Discard slot 'slot' (marks its directory offset negative) and rewind the store
  * over all trailing discarded slots. Returns 1 if slot is out of range, else 0. Unused. */
-int xms_free_slots_from(int slot)
+i16 xms_free_slots_from(i16 slot)
 {
     long data_offset;
-    int i;
+    i16 i;
 
     if (slot > g_xms_slot_count)
         return 1;
@@ -241,7 +240,8 @@ int xms_free_slots_from(int slot)
     data_offset = -data_offset;
     xms_move(4, 0, XMS_REAL_ADDR(&data_offset), g_xms_store_handle, DIR_OFS(slot));
     for (i = g_xms_slot_count - 1; i >= 0; i--) {
-        xms_move(4, g_xms_store_handle, (long)(i * DIR_ENTRY_SIZE), 0, XMS_REAL_ADDR(&data_offset));
+        xms_move(4, g_xms_store_handle, (long)(i16)(i * DIR_ENTRY_SIZE), 0,
+                 XMS_REAL_ADDR(&data_offset));
         if (data_offset >= 0)
             break;
         g_xms_slot_count = i;
@@ -252,7 +252,7 @@ int xms_free_slots_from(int slot)
 
 /* 2f8e:0491  Load an image file with sprite_load(mode) and append it to the store.
  * Returns the slot number or 0. */
-int xms_load_image_file(char *filename, char mode)
+i16 xms_load_image_file(char *filename, char mode)
 {
     byte *img;
     ulong size;
@@ -280,7 +280,7 @@ int xms_load_image_file(char *filename, char mode)
 
 /* 2f8e:05b0  Copy a slot into a conventional-memory PBM buffer (header w,h + data).
  * Returns 0 = ok, 1 = bad slot, 2 = NULL buffer. */
-int xms_get_image(byte *dst, int slot)
+i16 xms_get_image(byte *dst, i16 slot)
 {
     XmsImageEntry entry;
 
@@ -298,7 +298,7 @@ int xms_get_image(byte *dst, int slot)
 
 /* 2ff2:000a  Draw a slot with x_put_masked_pbm at (x,y) on the page at offset 'page' via a
  * temporary buffer. Returns 1 for an invalid slot, else 0 (also if out of memory). */
-int xms_draw_image(int slot, int x, int y, uint page)
+i16 xms_draw_image(i16 slot, i16 x, i16 y, uint page)
 {
     XmsImageEntry entry;
     ulong size;
@@ -307,8 +307,8 @@ int xms_draw_image(int slot, int x, int y, uint page)
     if (slot <= 0 || slot > g_xms_slot_count)
         return 1;
     read_dir_entry(slot, &entry);
-    size = ((ulong)(uint)entry.width << 2) * (ulong)(uint)entry.height + 4;
-    buf = farmalloc(size);
+    size = ((ulong)(u16)entry.width << 2) * (ulong)(u16)entry.height + 4;
+    buf = malloc(size);
     if (buf != NULL) {
         xms_move(size - 2, g_xms_store_handle, entry.data_offset, 0, XMS_REAL_ADDR(buf) + 2);
         buf[0] = (byte)entry.width;

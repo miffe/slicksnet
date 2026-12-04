@@ -5,12 +5,10 @@
 /* globals owned by tracklist.c (DS offset in original) */
 extern i16 *g_playlist; /* DS:05ca track playlist (count = g_settings.playlist_count) */
 extern GameSettings g_settings; /* DS:144c */
-extern char *g_track_names; /* DS:4648 (far ptr, was g_4648/g_464a) track file list, 9 bytes per name (file_list_entry) */
+extern char *g_track_names; /* DS:4648 (far ptr in the original, was g_4648/g_464a) track file list, 9 bytes per name (file_list_entry) */
 extern i16 g_track_count; /* DS:464c (was g_464c) number of tracks */
-/* old generated names */
+/* old generated name */
 #define g_464c g_track_count
-#define g_4648 FP_OFF(g_track_names)
-#define g_464a FP_SEG(g_track_names)
 
 /* functions (original address) */
 i16 tracklist_find(i16 track); /* 1fcc:0396 */

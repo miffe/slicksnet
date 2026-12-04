@@ -4,20 +4,19 @@
  */
 #include "slicks.h"
 
-#pragma disable_message(400)   /* char subscripts: plain char is signed (-j) as in the original */
+#pragma GCC diagnostic ignored "-Wchar-subscripts"   /* char subscripts: plain char is signed, as in the original */
 
-/* Track tables owned by the track module that still have placeholder scalar types in track.h;
-   accessed through these casts so it works whether they are declared as scalars or arrays. */
-#define ROUTE_COUNT        (*(int *)&g_4e09)          /* DS:4e09 number of AI waypoints */
-#define ROUTE_X1(i)        (((uint *)&g_4e0b)[i])     /* DS:4e0b waypoint trigger rect */
-#define ROUTE_Y1(i)        (((uint *)&g_5063)[i])     /* DS:5063 */
-#define ROUTE_X2(i)        (((uint *)&g_52bb)[i])     /* DS:52bb */
-#define ROUTE_Y2(i)        (((uint *)&g_5513)[i])     /* DS:5513 */
-#define ROUTE_TX(i)        (((int *)&g_576b)[i])      /* DS:576b waypoint steering target */
-#define ROUTE_TY(i)        (((int *)&g_59c3)[i])      /* DS:59c3 */
-#define LOS_WAYPOINT(i)    (((signed char *)&g_2ea4)[i]) /* DS:2ea4 waypoint with line of sight ... */
-#define LOS_PIT(i)         (((signed char *)&g_2ec2)[i]) /* DS:2ec2 ... to this pit object */
-#define PIT_X(i)           (((int *)&g_2ee0)[i])      /* DS:2ee0 pit object x */
+/* Track tables owned by the track module (track.h) */
+#define ROUTE_COUNT        g_4e09                     /* DS:4e09 number of AI waypoints */
+#define ROUTE_X1(i)        ((uint)g_4e0b[i])          /* DS:4e0b waypoint trigger rect (compared unsigned) */
+#define ROUTE_Y1(i)        ((uint)g_5063[i])          /* DS:5063 */
+#define ROUTE_X2(i)        ((uint)g_52bb[i])          /* DS:52bb */
+#define ROUTE_Y2(i)        ((uint)g_5513[i])          /* DS:5513 */
+#define ROUTE_TX(i)        (g_576b[i])                /* DS:576b waypoint steering target */
+#define ROUTE_TY(i)        (g_59c3[i])                /* DS:59c3 */
+#define LOS_WAYPOINT(i)    ((signed char)g_2ea4[i])   /* DS:2ea4 waypoint with line of sight ... */
+#define LOS_PIT(i)         ((signed char)g_2ec2[i])   /* DS:2ec2 ... to this pit object */
+#define PIT_X(i)           (g_2ee0[i])                /* DS:2ee0 pit object x */
 
 #define AI_FAST_SPEED       700L
 #define AI_SLOW_SPEED       300L
@@ -25,24 +24,24 @@
 
 /* ---- globals owned by this module ---------------------------------------------------- */
 char g_2ea2;
-int g_2ef4[10];
+i16 g_2ef4[10];
 byte g_damage_objects;
 PlayerControls g_player_controls[4];
 long g_player_x[4];
 long g_player_y[4];
-int g_6069;
-int g_ai_spot_x[AI_MAX_SPOTS];
-int g_ai_spot_y[AI_MAX_SPOTS];
+i16 g_6069;
+i16 g_ai_spot_x[AI_MAX_SPOTS];
+i16 g_ai_spot_y[AI_MAX_SPOTS];
 long g_player_speed[4];
 long g_race_clock;
-int g_ai_last_px[4];
-int g_ai_last_py[4];
-int g_ai_stuck_timer[4];
-int g_ai_waypoint[4];
-int g_ai_target_x[4];
-int g_ai_target_y[4];
-int g_ai_reverse_timer[4];
-int g_ai_timer2[4];
+i16 g_ai_last_px[4];
+i16 g_ai_last_py[4];
+i16 g_ai_stuck_timer[4];
+i16 g_ai_waypoint[4];
+i16 g_ai_target_x[4];
+i16 g_ai_target_y[4];
+i16 g_ai_reverse_timer[4];
+i16 g_ai_timer2[4];
 byte g_ai_state[4];
 byte g_ai_630c[4];
 byte g_ai_6310[4];
@@ -52,7 +51,7 @@ static byte s_ai_fire_counter[4];   /* DS:62c4 frames since last fire check */
 
 /* jump timer of the excluded player; exclude_player 4 (missiles/mines pass check_player 5) reads
    past g_player_state[] in the original, i.e. DS:2992 = g_2988[5] */
-static int excluded_jump_timer(char exclude_player)
+static i16 excluded_jump_timer(char exclude_player)
 {
     if (exclude_player >= 0 && exclude_player < 4)
         return g_player_state[exclude_player].jump_timer;
@@ -60,16 +59,16 @@ static int excluded_jump_timer(char exclude_player)
 }
 
 /* 1413:2c8c - index+1 of another active car on 'layer' within 5 pixels of (x,y), else 0 */
-char find_player_near_point(int x, int y, char exclude_player, char layer)
+char find_player_near_point(i16 x, i16 y, char exclude_player, char layer)
 {
-    int p, dx, dy;
+    i16 p, dx, dy;
 
     for (p = 0; p < 4; p++) {
         /* note: the original tests the jump timer of exclude_player, not of p */
         if (exclude_player != p && g_player_layer[p] == (byte)layer &&
             excluded_jump_timer(exclude_player) == 0 && g_player_type[p] != 0) {
-            dx = (int)(g_player_x[p] / 100) - x;
-            dy = (int)(g_player_y[p] / 100) - y;
+            dx = (i16)(g_player_x[p] / 100) - x;
+            dy = (i16)(g_player_y[p] / 100) - y;
             if (dx > -5 && dx < 5 && dy > -5 && dy < 5)
                 return (char)(p + 1);
         }
@@ -78,10 +77,10 @@ char find_player_near_point(int x, int y, char exclude_player, char layer)
 }
 
 /* 1413:4258 - set the AI controls to drive towards waypoint (or the player's target if <0) */
-void ai_steer_to_target(char player, int waypoint)
+void ai_steer_to_target(char player, i16 waypoint)
 {
-    int tx, ty, dx, dy;
-    int dir_target, drift, turn, dist;
+    i16 tx, ty, dx, dy;
+    i16 dir_target, drift, turn, dist;
     PlayerControls *ctl = &g_player_controls[player];
 
     if (waypoint < 0) {
@@ -99,8 +98,8 @@ void ai_steer_to_target(char player, int waypoint)
     /* drift: angle between the velocity vector and the target direction */
     drift = 0;
     if (g_player_speed[player] > AI_FAST_SPEED) {
-        int vy = (int)(g_player_vy[player] / (g_player_speed[player] / 10));
-        int vx = (int)(g_player_vx[player] / (g_player_speed[player] / 10));
+        i16 vy = (i16)(g_player_vy[player] / (g_player_speed[player] / 10));
+        i16 vx = (i16)(g_player_vx[player] / (g_player_speed[player] / 10));
         drift = (signed char)direction16_from_vector(vx, vy) - dir_target;
     }
     turn = g_player_heading[player] / 0x4b0 + 4 - dir_target;
@@ -149,13 +148,13 @@ void ai_steer_to_target(char player, int waypoint)
 char find_nearest_opponent(char player)
 {
     char p, best = 0;
-    int dist, best_dist = 30000;
+    i16 dist, best_dist = 30000;
 
     for (p = 0; p < 4; p++) {
         if (p == player || g_player_type[p] == 0)
             continue;
-        dist = (int)long_abs((g_player_x[p] - g_player_x[player]) / 100);
-        dist += (int)long_abs((g_player_y[p] - g_player_y[player]) / 100);
+        dist = (i16)long_abs((g_player_x[p] - g_player_x[player]) / 100);
+        dist += (i16)long_abs((g_player_y[p] - g_player_y[player]) / 100);
         if (dist < best_dist) {
             best = p;
             best_dist = dist;
@@ -169,7 +168,7 @@ char find_nearest_opponent(char player)
 char ai_target_in_line_of_fire(char player)
 {
     long x, y;
-    int step_x, step_y, range, step, p;
+    i16 step_x, step_y, range, step, p;
     signed char weapon;
 
     if (s_ai_fire_counter[player]++ <= 10)
@@ -183,7 +182,9 @@ char ai_target_in_line_of_fire(char player)
     weapon = g_player_weapon[player];
     if (g_player_upgrades[player][WEAPON_PART(weapon)] < 2)
         return 2;
-    range = g_weapon_ai_range[weapon];
+    /* weapon -1 (no ammo left): the original read DS:00ee, the high byte of
+       g_weapon_lifetime[7] (200) = 0 */
+    range = weapon >= 0 ? g_weapon_ai_range[weapon] : 0;
     if (range < 0) {
         step_x = -step_x;
         step_y = -step_y;
@@ -195,8 +196,8 @@ char ai_target_in_line_of_fire(char player)
         for (p = 0; p < 4; p++) {
             if (player == p || g_player_type[p] == 0)
                 continue;
-            if ((int)long_abs((x - g_player_x[p]) >> 7) < 7 &&
-                (int)long_abs((y - g_player_y[p]) >> 7) < 7) {
+            if ((i16)long_abs((x - g_player_x[p]) >> 7) < 7 &&
+                (i16)long_abs((y - g_player_y[p]) >> 7) < 7) {
                 if (g_player_type[p] < 0)   /* human target: fire often */
                     return ((uint)g_race_clock & 1) == 0 ? 1 : 0;
                 return ((uint)g_race_clock & 0xf) == 0 ? 1 : 0;
@@ -209,7 +210,7 @@ char ai_target_in_line_of_fire(char player)
 /* 1413:4eac - per-frame AI update for a computer player (dt = elapsed ticks) */
 void ai_update_player(char player, char dt)
 {
-    int i, dist, best, best_dist;
+    i16 i, dist, best, best_dist;
     PlayerControls *ctl;
     PlayerState *ps;
 
@@ -255,7 +256,7 @@ void ai_update_player(char player, char dt)
     }
 
     if (g_ai_state[player] == AI_FOLLOW_WAYPOINTS) {
-        int wp;
+        i16 wp;
         ai_steer_to_target(player, g_ai_waypoint[player]);
         wp = g_ai_waypoint[player];
         if ((uint)g_player_px[player] >= ROUTE_X1(wp) && (uint)g_player_px[player] <= ROUTE_X2(wp) &&
@@ -304,8 +305,8 @@ void ai_update_player(char player, char dt)
             best = 0;
             best_dist = 30000;
             for (i = 1; i < g_6069; i++) {
-                dist = (int)apply_sign((long)g_ai_spot_x[i] - g_player_x[player] / 100 - 4);
-                dist += (int)apply_sign((long)g_ai_spot_y[i] - g_player_y[player] / 100 - 4);
+                dist = (i16)apply_sign((long)g_ai_spot_x[i] - g_player_x[player] / 100 - 4);
+                dist += (i16)apply_sign((long)g_ai_spot_y[i] - g_player_y[player] / 100 - 4);
                 if (dist < best_dist) {
                     best_dist = dist;
                     best = i;
@@ -323,8 +324,8 @@ void ai_update_player(char player, char dt)
         ai_steer_to_target(player, -1);
         if (g_ai_pit[player] > 0) {
             /* driving into the pit */
-            dist = (int)long_abs((long)(uint)(g_player_px[player] - g_ai_target_x[player]));
-            dist += (int)long_abs((long)(uint)(g_player_py[player] - g_ai_target_y[player]));
+            dist = (i16)long_abs((long)(uint)(g_player_px[player] - g_ai_target_x[player]));
+            dist += (i16)long_abs((long)(uint)(g_player_py[player] - g_ai_target_y[player]));
             if (dist < 10)
                 g_ai_pit[player] = 2;
             if (dist < 80) {

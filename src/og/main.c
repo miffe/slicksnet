@@ -205,12 +205,16 @@ void check_free_memory(uint conv_required, uint xms_required_kb)
 /* read and validate SLICKS.REK (registered user name + two BE checksums) into g_registered */
 static void read_registration(void)
 {
-    char *name = (char *)&g_registered;     /* DS:05cf registered name buffer */
+    /* DS:05cf: in the original a 60-byte name buffer whose first byte is the registered flag;
+     * only that byte is read elsewhere (g_registered), so the name is read into a local buffer
+     * (reading it into the 1-byte g_registered overran neighbouring globals). */
+    char name[REK_NAME_MAX + 1];
     FILE *fp;
     uint i;
     int sum_chars, sum_inv;
     int want_chars, want_inv;
 
+    memset(name, 0, sizeof(name));
     fp = fopen("SLICKS.REK", "rb");
     if (fp != NULL) {
         i = 0;
@@ -240,6 +244,7 @@ static void read_registration(void)
                 if ((uchar)name[i] == 0x86) name[i] = (char)0x8f;   /* a-ring */
             }
         }
+        g_registered = (byte)name[0];
     }
     if (fp != NULL)
         fclose(fp); /* the original called fclose(NULL) too (harmless in Borland's RTL) */

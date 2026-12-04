@@ -9,8 +9,8 @@
 
 /* ---- globals owned by this module ----------------------------------------------------- */
 byte g_player_car[4];                   /* DS:4423 */
-int g_player_money[4];                  /* DS:4457 */
-int g_player_points[4];                 /* DS:6209 */
+i16 g_player_money[4];                 /* DS:4457 */
+i16 g_player_points[4];                /* DS:6209 */
 FontHeader *g_last_font;                /* DS:646a last font loaded by font_load (was g_646a/g_646c) */
 
 #define SSS_MAGIC           'S'
@@ -27,7 +27,8 @@ FontHeader *g_last_font;                /* DS:646a last font loaded by font_load
 char load_saved_game(char *filename)
 {
     FILE *fp;
-    int count, i, p, k;
+    i16 count;
+    int i, p, k;
     char track[TRACK_NAME_LEN + 1];
     char name[PLAYER_NAME_LEN + 1];
     signed char n;
@@ -143,10 +144,10 @@ char save_game_file(char *filename)
 char savegame_file_dialog(char *out_filename, const char *pattern, char save_mode)
 {
     char *files;
-    int count;
+    i16 count;
     char menu[22];
     char sel_start;
-    int sel;
+    i16 sel;
 
     count = build_file_list(pattern, &files, 1, 40);
     memcpy(menu, "SAVE,SAVE AS..,DELETE", sizeof(menu));
@@ -183,7 +184,7 @@ char savegame_file_dialog(char *out_filename, const char *pattern, char save_mod
 }
 
 /* 1413:3aa0 - main-menu "load game": 0 ok, else error/cancel */
-int menu_load_game(void)
+i16 menu_load_game(void)
 {
     char filename[14];
 
@@ -195,7 +196,7 @@ int menu_load_game(void)
 }
 
 /* 1413:3add - intermission "save game": 0 ok, else error/cancel */
-int menu_save_game(void)
+i16 menu_save_game(void)
 {
     char filename[14];
 

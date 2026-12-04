@@ -7,7 +7,9 @@ extern DosxIsr g_old_int9; /* DS:223a previous INT 9 vector (.installed = 0: own
 extern ulong g_kbd_repeat_ticks; /* DS:2244 (was g_2244/g_2246) BIOS tick of last key repeat */
 extern uchar g_kbd_repeating; /* DS:2248 (was g_2248) key already reported once */
 extern volatile i16 g_last_scancode; /* DS:22a2 last raw scancode, bit 7 = release; 0x80 = none */
-extern volatile ulong __far *g_bios_ticks; /* DS:22a4 -> 0040:006C */
+/* DS:22a4: far pointer to the BIOS tick counter 0040:006C. In the port the address depends on
+ * __djgpp_conventional_base (known only at run time) and never changes, so it is a macro. */
+#define g_bios_ticks ((volatile ulong *)BIOS_PTR(0x6c))
 
 /* functions (original address) */
 char kbd_get_key(uchar repeat_ticks); /* 2e14:000c */

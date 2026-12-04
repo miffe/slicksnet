@@ -7,14 +7,16 @@
  * backgrounds saved two frames ago are restored. Positions are fixed point (*64).
  *
  * Pixel sprites (bg_size <= 0) draw the single colour frames[frame]; instead of a buffer,
- * bg_save[page] holds the saved pixel value as a far "pointer" 0000:00pp, 0000:0100 = nothing
- * saved.
+ * bg_save[page] holds the saved pixel value as a fake pointer: the original used the far
+ * "pointer" 0000:00pp (0000:0100 = nothing saved); here it is the flat pointer value 0xpp
+ * (0x100 = nothing saved).
  *
  * Sprite.active: >0 alive, 0 free, <0 dying (set to -active when the lifetime ends, then
  * counted down each frame: drawn once more at -6/-7, freed at -3 or -7).
  *
- * Note: the char fields are signed in the original (Borland); Open Watcom's plain char is
- * unsigned unless -j is used, so they are read through signed char casts here.
+ * The char fields are signed in the original (Borland), as plain char is in DJGPP; the
+ * signed char views below just make that explicit. Positions and velocities are 16-bit (i16)
+ * and wrap like the original.
  */
 #include "slicks.h"
 
@@ -33,16 +35,17 @@
 #define CUR_PAGE            ((signed char)g_sprite_page)
 
 /* pixel sprites keep the saved pixel in the bg_save pointer */
-#define SAVED_PIXEL(p)          ((byte)FP_OFF(p))
-#define SET_SAVED_PIXEL(p, v)   ((p) = (byte *)MK_FP(0, (v)))
-#define HAS_SAVED_PIXEL(p)      (FP_SEG(p) != 0 || FP_OFF(p) != PIXEL_NONE)
+#define PIXEL_PTR(v)            ((byte *)(uintptr_t)(u16)(v))
+#define SAVED_PIXEL(p)          ((byte)(uintptr_t)(p))
+#define SET_SAVED_PIXEL(p, v)   ((p) = PIXEL_PTR(v))
+#define HAS_SAVED_PIXEL(p)      ((uintptr_t)(p) != PIXEL_NONE)
 
 /* ---- globals owned by this module --------------------------------------- */
 uchar *g_sprite_remap_palette = NULL;   /* DS:2014 used by spriteio.c */
-int g_sprite_capacity = 200;            /* DS:2216 */
-int g_sprite_count = 1;                 /* DS:2218 */
-int g_sprite_image_count = 0;           /* DS:221a */
-int g_sprite_clip_height = 0;           /* DS:221c */
+i16 g_sprite_capacity = 200;            /* DS:2216 */
+i16 g_sprite_count = 1;                 /* DS:2218 */
+i16 g_sprite_image_count = 0;           /* DS:221a */
+i16 g_sprite_clip_height = 0;           /* DS:221c */
 char g_sprite_page = 1;                 /* DS:221e */
 char g_sprite_zmode = 0;                /* DS:221f */
 char g_sprite_max_layer = 0;            /* DS:2220 */
@@ -58,8 +61,8 @@ static byte *frame_image(Sprite *sp)
 }
 
 /* 2d1d:0002  Set position, motion, animation, lifetime, depth, state and layer of a sprite. */
-void sprite_set(int id, int x, int y, int vx, int vy, int ax, int ay, char anim_delay,
-                byte frame, int lifetime, char depth, char active, char layer)
+void sprite_set(i16 id, i16 x, i16 y, i16 vx, i16 vy, i16 ax, i16 ay, char anim_delay,
+                byte frame, i16 lifetime, char depth, char active, char layer)
 {
     Sprite *sp;
 
@@ -94,9 +97,9 @@ void sprite_init_screen(void)
 }
 
 /* 2d1d:00fa  Return the index of img in g_sprite_images, adding it if new (-1 if full). */
-int sprite_register_image(void *img)
+i16 sprite_register_image(void *img)
 {
-    int i;
+    i16 i;
 
     for (i = 0; i < g_sprite_image_count; i++) {
         if (g_sprite_images[i] == img)
@@ -123,11 +126,11 @@ void sprite_alloc_table(void)
 /* 2d1d:018f  Create a sprite from a PBM image (first byte 0xFF = pixel sprite).
  * Returns the sprite id (0 if none could be created; if the background buffers cannot
  * be allocated the id is still returned, with the sprite left inactive). */
-int sprite_create(byte *img)
+i16 sprite_create(byte *img)
 {
-    int id = 0;
-    int i;
-    int bg_size;
+    i16 id = 0;
+    i16 i;
+    i16 bg_size;
     Sprite *sp;
 
     sprite_alloc_table();
@@ -161,12 +164,12 @@ int sprite_create(byte *img)
 
     sp->frames[0] = (byte)sprite_register_image(img);
     sp->image = g_sprite_images[sp->frames[0]];
-    bg_size = img[0] * 4 * img[1] + 3;
+    bg_size = (i16)(img[0] * 4 * img[1] + 3);
     sp->bg_size = bg_size;
-    sp->bg_save[0] = malloc(bg_size);
+    sp->bg_save[0] = malloc((u16)bg_size);
     if (sp->bg_save[0] != NULL) {
         sp->bg_save[0][0] = 0;
-        sp->bg_save[1] = malloc(bg_size);
+        sp->bg_save[1] = malloc((u16)bg_size);
         if (sp->bg_save[1] != NULL) {
             sp->bg_save[1][0] = 0;
             return id;
@@ -178,18 +181,18 @@ int sprite_create(byte *img)
 }
 
 /* 2d1d:037e  Create a single-pixel sprite of the given colour. */
-int sprite_create_pixel(byte color)
+i16 sprite_create_pixel(byte color)
 {
     byte marker = 0xFF;
-    int id;
+    i16 id;
     Sprite *sp;
 
     id = sprite_create(&marker);
     if (id > 0) {
         sp = &g_sprites[id];
         sp->frames[0] = color;
-        sp->bg_save[0] = MK_FP(0, PIXEL_NONE);
-        sp->bg_save[1] = MK_FP(0, PIXEL_NONE);
+        sp->bg_save[0] = PIXEL_PTR(PIXEL_NONE);
+        sp->bg_save[1] = PIXEL_PTR(PIXEL_NONE);
         sp->screen_x[0] = 320;
         sp->screen_x[1] = 320;
     }
@@ -198,10 +201,10 @@ int sprite_create_pixel(byte color)
 
 /* 2d1d:03d0  Append an animation frame image to a sprite, growing its background buffers
  * if needed. Returns 1 on success; 0 on failure (sprite deactivated if out of memory). */
-bool sprite_add_frame(int id, void *img)
+bool sprite_add_frame(i16 id, void *img)
 {
-    int index;
-    int size;
+    i16 index;
+    i16 size;
     byte *frame;
     Sprite *sp;
 
@@ -216,15 +219,15 @@ bool sprite_add_frame(int id, void *img)
     sp->frames[sp->nframes] = (byte)index;
     sp->nframes++;
     frame = g_sprite_images[index];
-    size = frame[0] * frame[1] * 4 + 4;
+    size = (i16)(frame[0] * frame[1] * 4 + 4);
     if (sp->bg_size < size) {
         sp->bg_size = size;
         free(sp->bg_save[0]);
         free(sp->bg_save[1]);
         sp->bg_save[0] = NULL;
         sp->bg_save[1] = NULL;
-        sp->bg_save[0] = malloc(size);
-        sp->bg_save[1] = malloc(size);
+        sp->bg_save[0] = malloc((u16)size);
+        sp->bg_save[1] = malloc((u16)size);
     }
     if (sp->bg_save[0] != NULL && sp->bg_save[1] != NULL) {
         sp->bg_save[0][0] = 0;
@@ -239,10 +242,10 @@ bool sprite_add_frame(int id, void *img)
 
 /* 2d1d:05a1  Create an animated sprite from an array of nframes frame images.
  * Returns the sprite id or 0. */
-int sprite_create_anim(void **frames, int nframes)
+i16 sprite_create_anim(void **frames, i16 nframes)
 {
-    int id;
-    int i;
+    i16 id;
+    i16 i;
 
     id = sprite_create(frames[0]);
     if (id == 0)
@@ -255,7 +258,7 @@ int sprite_create_anim(void **frames, int nframes)
 }
 
 /* 2d1d:05ff  Append an already registered image (index into g_sprite_images) as a frame. */
-void sprite_add_frame_index(int id, byte img_index)
+void sprite_add_frame_index(i16 id, byte img_index)
 {
     Sprite *sp;
 
@@ -269,7 +272,7 @@ void sprite_add_frame_index(int id, byte img_index)
 }
 
 /* 2d1d:0641  Free a sprite slot and its background buffers. */
-void sprite_free(int id)
+void sprite_free(i16 id)
 {
     Sprite *sp;
 
@@ -293,7 +296,7 @@ void sprite_free(int id)
 /* 2d1d:06e0  Free all sprites. */
 void sprite_free_all(void)
 {
-    int id;
+    i16 id;
 
     for (id = 1; id < g_sprite_count; id++)
         sprite_free(id);
@@ -303,11 +306,11 @@ void sprite_free_all(void)
 /* 2d1d:06ff  Draw one sprite on the hidden page at its position for the current page.
  * depth 0 = plain masked blit; otherwise only where the depth map (or, without one, the
  * screen pixel) is <= depth. */
-void sprite_draw(int id)
+void sprite_draw(i16 id)
 {
     Sprite *sp = &g_sprites[id];
-    int page = CUR_PAGE;
-    int x, y;
+    i16 page = CUR_PAGE;
+    i16 x, y;
 
     if (sp->bg_size > 0) {
         x = sp->screen_x[page];
@@ -332,7 +335,7 @@ void sprite_draw(int id)
             if (x_get_pix(x, y, g_x_hidden_page_offs) > sp->depth)
                 return;
         } else if (g_sprite_zmode != 0) {
-            if (g_sprite_depth_map[(uint)(x + y * DEPTH_MAP_WIDTH)] > sp->depth)
+            if (g_sprite_depth_map[(u16)(x + y * DEPTH_MAP_WIDTH)] > sp->depth)
                 return;
         } else {
             if (sprite_get_pixel(x, y, g_sprite_depth_map) > sp->depth)
@@ -343,9 +346,9 @@ void sprite_draw(int id)
 }
 
 /* move, animate and age the active sprites (part 1 of sprites_update_and_draw) */
-static void sprites_move(int page)
+static void sprites_move(i16 page)
 {
-    int id;
+    i16 id;
     Sprite *sp;
 
     for (id = 1; id < g_sprite_count; id++) {
@@ -368,7 +371,7 @@ static void sprites_move(int page)
         sp->vy += sp->ay;
         sp->x_fp += sp->vx;
         sp->y_fp += sp->vy;
-        sp->screen_x[page] = sp->x_fp >> POS_SHIFT;
+        sp->screen_x[page] = sp->x_fp >> POS_SHIFT;    /* arithmetic shift (SAR) */
         sp->screen_y[page] = sp->y_fp >> POS_SHIFT;
         if (sp->anim_timer > SPR_ANIM_DELAY(sp)) {
             sp->anim_timer = 0;
@@ -391,11 +394,11 @@ static void sprites_move(int page)
  * backgrounds saved on the new hidden page and advance dying sprites. */
 void sprites_update_and_draw(char no_flip)
 {
-    int id;
-    int page;
+    i16 id;
+    i16 page;
     signed char layer;
-    uint tmp;
-    int x, y;
+    u16 tmp;
+    i16 x, y;
     Sprite *sp;
 
     if ((signed char)no_flip <= 0)
@@ -433,15 +436,15 @@ void sprites_update_and_draw(char no_flip)
                 x = sp->screen_x[page];
                 y = sp->screen_y[page];
                 if (g_sprite_clip_logical != 0) {
-                    if (x + (sp->image[0] << 2) < CULL_MARGIN
+                    if ((i16)(x + (sp->image[0] << 2)) < CULL_MARGIN
                         || (uint)x > g_x_logical_pixel_width
-                        || y + sp->image[1] < CULL_MARGIN
+                        || (i16)(y + sp->image[1]) < CULL_MARGIN
                         || (uint)y > g_x_logical_height)
                         continue;
                 } else {
-                    if (x + (sp->image[0] << 2) < CULL_MARGIN
+                    if ((i16)(x + (sp->image[0] << 2)) < CULL_MARGIN
                         || (uint)x > (uint)g_x_phys_pixel_width
-                        || y + sp->image[1] < CULL_MARGIN
+                        || (i16)(y + sp->image[1]) < CULL_MARGIN
                         || (uint)y > (uint)g_x_phys_height)
                         continue;
                 }
@@ -476,7 +479,7 @@ void sprites_update_and_draw(char no_flip)
             y = sp->screen_y[page];
             if (x >= 0 && (uint)x < g_x_logical_pixel_width && y >= 0 && y < g_sprite_clip_height)
                 x_put_pix(x, y, SAVED_PIXEL(sp->bg_save[page]), g_x_hidden_page_offs);
-            sp->bg_save[page] = MK_FP(0, PIXEL_NONE);
+            sp->bg_save[page] = PIXEL_PTR(PIXEL_NONE);
         }
     }
 

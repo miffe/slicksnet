@@ -10,44 +10,38 @@
 #define VBE_GET_INFO        0x4F00
 #define VBE_GET_MODE_INFO   0x4F01
 #define VBE_SET_MODE        0x4F02
+#define VBE_WINDOW_CONTROL  0x4F05
 #define VBE_OK              0x004F
+#define VBE_INFO_SIZE       256     /* size of the caller's info buffer */
 
 #define VBE_MODE_640x480    0x101
 #define VBE_MODE_800x600    0x103
 #define VBE_MODE_1024x768   0x107
 
-#define VGA_SEG             0xA000
 #define PCX_SIGNATURE       0x0A
 #define PCX_PALETTE_MARK    0x0C
 
-typedef void (__far *vbe_win_func_t)(void);
-
 static uint s_win_granularity;      /* CS:0006 window granularity in KB */
-static vbe_win_func_t s_win_func;   /* CS:0008 VBE window (bank switch) function */
+                                    /* CS:0008 VBE window function pointer: not used in
+                                     * protected mode, see call_win_func */
 static uint s_cur_bank;             /* CS:0010 current window position (granularity units) */
 static byte s_gran_shift;           /* CS:0012 log2(granularity) */
 static uint s_gran_mask;            /* CS:0013 granularity - 1 (unused) */
 static uint s_bank_step;            /* CS:0015 64 KB in granularity units */
 
-/* Call the VBE window function: BX = 0 (set window A), DX = window position. The far
- * function may clobber registers, so save what the original saved. */
+/* Set window A to 'position' (granularity units). The original far-called the real-mode
+ * VBE window function (mode info +0Ch) with BX = 0, DX = position. That real-mode code
+ * cannot be called directly from protected mode, so the equivalent VBE service
+ * INT 10h AX=4F05 (BH = 0 set window, BL = 0 window A, DX = position) is used instead. */
 static void call_win_func(uint position)
 {
-    vbe_win_func_t fn = s_win_func;
+    __dpmi_regs r;
 
-    _asm {
-        push es
-        push di
-        push ds
-        push si
-        mov  bx, 0
-        mov  dx, position
-        call dword ptr fn
-        pop  si
-        pop  ds
-        pop  di
-        pop  es
-    }
+    memset(&r, 0, sizeof(r));
+    r.x.ax = VBE_WINDOW_CONTROL;
+    r.x.bx = 0;
+    r.x.dx = position;
+    dosx_int(0x10, &r);
 }
 
 /* 264d:0017  Move the VESA window to the next 64 KB bank. */
@@ -59,36 +53,42 @@ void vesa_next_bank(void)
 
 /* 264d:0037  Check for VESA, get the mode info into info_buf (256 bytes, also used for the
  * controller info), set the mode and prepare bank switching (bank 0 selected).
- * Returns 0 on success, 1 if the 'V' signature is missing, else the VBE status - 0x4F. */
-int vesa_init_mode(int vesa_mode, byte *info_buf)
+ * Returns 0 on success, 1 if the 'V' signature is missing, else the VBE status - 0x4F.
+ * The VBE calls write into the DOS transfer buffer, which is copied to info_buf. */
+i16 vesa_init_mode(i16 vesa_mode, byte *info_buf)
 {
-    union REGS r;
-    struct SREGS s;
+    __dpmi_regs r;
     VbeModeInfo *info = (VbeModeInfo *)info_buf;
     uint gran;
     byte bits;
 
-    segread(&s);
+    /* the original passes info_buf with whatever it contains (no 'VBE2' request) */
+    dosx_tb_put(info_buf, VBE_INFO_SIZE);
+    memset(&r, 0, sizeof(r));
     r.x.ax = VBE_GET_INFO;
-    r.x.di = FP_OFF(info_buf);
-    s.es = FP_SEG(info_buf);
-    int86x(0x10, &r, &r, &s);
-    if (r.x.ax - VBE_OK != 0)
-        return r.x.ax - VBE_OK;
+    r.x.es = dosx_tb_seg();
+    r.x.di = dosx_tb_off();
+    dosx_int(0x10, &r);
+    dosx_tb_get(info_buf, VBE_INFO_SIZE);
+    if ((uint)(r.x.ax - VBE_OK) != 0)
+        return (i16)(r.x.ax - VBE_OK);
     if (info_buf[0] != 'V')
         return 1;
 
+    memset(&r, 0, sizeof(r));
     r.x.ax = VBE_GET_MODE_INFO;
-    r.x.cx = vesa_mode;
-    r.x.di = FP_OFF(info_buf);
-    s.es = FP_SEG(info_buf);
-    int86x(0x10, &r, &r, &s);
-    if (r.x.ax - VBE_OK != 0)
-        return r.x.ax - VBE_OK;
+    r.x.cx = (uint)vesa_mode;
+    r.x.es = dosx_tb_seg();
+    r.x.di = dosx_tb_off();
+    dosx_int(0x10, &r);
+    dosx_tb_get(info_buf, VBE_INFO_SIZE);
+    if ((uint)(r.x.ax - VBE_OK) != 0)
+        return (i16)(r.x.ax - VBE_OK);
 
+    memset(&r, 0, sizeof(r));
     r.x.ax = VBE_SET_MODE;
-    r.x.bx = vesa_mode;
-    int86(0x10, &r, &r);                /* result ignored, as in the original */
+    r.x.bx = (uint)vesa_mode;
+    dosx_int(0x10, &r);                 /* result ignored, as in the original */
 
     s_win_granularity = info->win_granularity;
     gran = s_win_granularity;
@@ -102,7 +102,6 @@ int vesa_init_mode(int vesa_mode, byte *info_buf)
     s_gran_shift = (byte)(bits - 1);
     s_bank_step = 64u >> s_gran_shift;
     s_gran_mask = s_win_granularity - 1;
-    s_win_func = (vbe_win_func_t)info->win_func_ptr;
     s_cur_bank = 0;
     call_win_func(0);
     return 0;
@@ -111,7 +110,7 @@ int vesa_init_mode(int vesa_mode, byte *info_buf)
 /* Store one decoded pixel into the 64 KB window, switching banks on overflow. */
 #define SVGA_PUT(value)                         \
     do {                                        \
-        vram[(uint)ofs] = (value);              \
+        vram[(uint)ofs] = (value);  /* 16-bit */ \
         ofs++;                                  \
         written++;                              \
         if ((uint)(ofs >> 16) & 1) {            \
@@ -124,14 +123,15 @@ int vesa_init_mode(int vesa_mode, byte *info_buf)
  * Returns 0 = ok, 1 = no file, 2 = not PCX, 3 = not 8 bit, 4 = palette error,
  * 5 = unsupported width, 6 = VESA mode not available. (The file is left open on errors,
  * as in the original.) */
-int pcx_show_svga(const char *filename)
+i16 pcx_show_svga(const char *filename)
 {
     byte info_buf[256];
-    byte *vram = (byte *)MK_FP(VGA_SEG, 0);
+    byte *vram = VGA_MEM;
     byte rgb[3];
     FILE *fp;
-    int xmin, ymin, lo;
-    int width, height;
+    i16 xmin, ymin;
+    int lo;
+    i16 width, height;
     int mode, i, c;
     ulong ofs;                  /* offset within the current bank (bit 16 = overflow) */
     long written, total;

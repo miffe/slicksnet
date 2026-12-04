@@ -15,7 +15,7 @@
 #include "slicks.h"
 
 /* channel/voice/handle indices are signed bytes (CBW-indexed) like in the original */
-#pragma disable_message(400)
+#pragma GCC diagnostic ignored "-Wchar-subscripts"
 
 /* ---- hardware constants -------------------------------------------------- */
 
@@ -85,10 +85,10 @@ byte g_snd_master_volume = 100;         /* DS:1e5c */
 char g_snd_num_channels = SB_MAX_CHANNELS; /* DS:1e5d */
 byte g_fm_enabled = 1;                  /* DS:1e5e */
 uint g_snd_next_rate;                   /* DS:1e5f */
-int g_snd_sample_count;                 /* DS:1e61 */
+i16 g_snd_sample_count;                 /* DS:1e61 */
 char g_snd_channel_priority[SND_MAX_VOICES]; /* DS:1e63 */
 byte g_gus_present;                     /* DS:1e84 */
-int g_gus_port = 0x220;                 /* DS:1e85 */
+i16 g_gus_port = 0x220;                 /* DS:1e85 */
 char g_gus_num_banks;                   /* DS:1e87 */
 byte g_gus_active_voices = 32;          /* DS:1e88 */
 ulong g_gus_bank_free[4];               /* DS:1e89 */
@@ -108,7 +108,7 @@ static const uint g_gus_voice_rates[19] = {
     25725, 24696, 23746, 22866, 22050, 21289, 20580, 19916, 19293
 };
 
-int g_sb_port = 0x22c;                  /* DS:1edf */
+i16 g_sb_port = 0x22c;                  /* DS:1edf */
 byte g_sb_irq = 7;                      /* DS:1ee1 */
 byte g_sb_irq_vector = 0x0f;            /* DS:1ee2 */
 byte g_sb_dma = 1;                      /* DS:1ee3 */
@@ -125,55 +125,34 @@ static byte g_sb_dma_half;              /* DS:1ef4 DMA buffer half being played 
 byte *g_sb_volume_table;                /* DS:1ef5 */
 SbSample **g_sb_samples;                /* DS:1ef9 */
 byte g_snd_load_volume = 0xff;          /* DS:1efd */
-void (__interrupt __far *g_sb_old_isr)(void); /* DS:1efe */
+DosxIsr g_sb_old_isr;                   /* DS:1efe (.installed = SB IRQ hooked) */
 byte g_snd_saved_volume = 100;          /* DS:1f02 */
 byte g_snd_paused;                      /* DS:1f03 */
 byte g_blaster_cfg_loaded;              /* DS:1f04 */
 
-int g_sample_rate[SND_MAX_SAMPLES];     /* DS:646e */
-int g_voice_sample[SND_MAX_VOICES];     /* DS:64d2 */
+i16 g_sample_rate[SND_MAX_SAMPLES];     /* DS:646e */
+i16 g_voice_sample[SND_MAX_VOICES];     /* DS:64d2 */
 ulong g_gus_sample_addr[SND_MAX_SAMPLES]; /* DS:6514 */
 ulong g_gus_loop_start;                 /* DS:65dc */
 ulong g_gus_loop_end;                   /* DS:65e0 */
 
 /* SB mixer state. The per-channel arrays are indexed by the 1-based channel number
  * (entry 0 unused), as in the original. */
-char *g_sb_dma_buf[2];           /* DS:65e4 the two DMA halves (8-bit unsigned) */
-static int *g_sb_mix_buf;               /* DS:65ec 16-bit mix accumulators */
-static uint g_sb_dma_page[2];           /* DS:65f0 DMA page of each half */
-static uint g_sb_dma_offset[2];         /* DS:65f4 DMA offset (low 16 bits of linear address) */
+char *g_sb_dma_buf[2];                  /* DS:65e4 the two DMA halves (8-bit unsigned) */
+static DosBlock g_sb_dma_block;         /* conventional memory holding g_sb_dma_buf[0..1] */
+static i16 *g_sb_mix_buf;               /* DS:65ec 16-bit mix accumulators */
+static u16 g_sb_dma_page[2];           /* DS:65f0 DMA page of each half */
+static u16 g_sb_dma_offset[2];         /* DS:65f4 DMA offset (low 16 bits of linear address) */
 static char *g_sb_chan_pos[SB_MAX_CHANNELS + 1];        /* DS:65f4 sample data start */
-static uint g_sb_chan_length[SB_MAX_CHANNELS + 1];      /* DS:6636 sample length in bytes */
-static uint g_sb_chan_out_total[SB_MAX_CHANNELS + 1];   /* DS:6656 output samples for the whole sample */
-static uint g_sb_chan_src_pos[SB_MAX_CHANNELS + 1];     /* DS:6676 current source byte offset */
-static uint g_sb_chan_out_left[SB_MAX_CHANNELS + 1];    /* DS:6696 output samples still to mix */
-static uint g_sb_chan_ratio[SB_MAX_CHANNELS + 1];       /* DS:66b6 source step per output sample, 8.8 */
+static u16 g_sb_chan_length[SB_MAX_CHANNELS + 1];      /* DS:6636 sample length in bytes */
+static u16 g_sb_chan_out_total[SB_MAX_CHANNELS + 1];   /* DS:6656 output samples for the whole sample */
+static u16 g_sb_chan_src_pos[SB_MAX_CHANNELS + 1];     /* DS:6676 current source byte offset */
+static u16 g_sb_chan_out_left[SB_MAX_CHANNELS + 1];    /* DS:6696 output samples still to mix */
+static u16 g_sb_chan_ratio[SB_MAX_CHANNELS + 1];       /* DS:66b6 source step per output sample, 8.8 */
 
 /* ---- helpers --------------------------------------------------------------- */
 
-/* Borland's farmalloc returned paragraph-aligned blocks (offset 4) that could exceed 64K.
- * The mixer and the DMA address calculation rely on small offsets, so allocate straight
- * from DOS (offset 0). */
-static void *snd_farmalloc(ulong size)
-{
-    unsigned seg;
-
-    if (_dos_allocmem((unsigned)((size + 15) >> 4), &seg) != 0)
-        return NULL;
-    return MK_FP(seg, 0);
-}
-
-static void snd_farfree(void *p)
-{
-    if (p != NULL)
-        _dos_freemem(FP_SEG(p));
-}
-
-/* PUSHF/CLI ... POPF as in sb_start_dma */
-static unsigned save_flags_cli(void);
-#pragma aux save_flags_cli = "pushf" "pop ax" "cli" value [ax];
-static void restore_flags(unsigned flags);
-#pragma aux restore_flags = "push ax" "popf" parm [ax];
+/* PUSHF/CLI ... POPF as in sb_start_dma: dosx_save_flags_cli / dosx_restore_flags (dosx.h) */
 
 static void gus_reg_byte(byte reg, byte value)
 {
@@ -181,7 +160,7 @@ static void gus_reg_byte(byte reg, byte value)
     outp(g_gus_port + GUS_DATA_HI, value);
 }
 
-static void gus_reg_word(byte reg, uint value)
+static void gus_reg_word(byte reg, u16 value)
 {
     outp(g_gus_port + GUS_REG_SEL, reg);
     outpw(g_gus_port + GUS_DATA_LO, value);
@@ -231,7 +210,7 @@ void gus_poke_addr(ulong addr, ulong value)
 /* 2793:0145  select the active GUS voice (written three times as a delay) */
 void gus_select_voice(byte voice)
 {
-    int port = g_gus_port + GUS_VOICE_SEL;
+    i16 port = g_gus_port + GUS_VOICE_SEL;
 
     outp(port, voice);
     outp(port, voice);
@@ -241,21 +220,21 @@ void gus_select_voice(byte voice)
 /* 2793:015c  set a voice's volume (0..255, scaled by the master volume) via the log curve */
 void gus_set_volume(char channel, byte volume)
 {
-    uint level;
+    u16 level;
     char index;
-    int frac;
-    uint gus_vol;
+    i16 frac;
+    u16 gus_vol;
 
     if (!g_gus_present)
         return;
-    level = (uint)((int)volume * (int)g_snd_master_volume / 100);
+    level = (u16)((i16)volume * (i16)g_snd_master_volume / 100);
     if (level > 0xff)
         level = 0xff;
     frac = (byte)level & 7;
     index = (char)(level >> 3);
     /* weights are reversed (frac weights the lower entry) - kept as in the original */
-    gus_vol = ((int)g_gus_volume_curve[index] * frac
-               + (int)g_gus_volume_curve[index + 1] * (7 - frac)) / 7 << 8;
+    gus_vol = (u16)(((i16)g_gus_volume_curve[index] * frac
+                     + (i16)g_gus_volume_curve[index + 1] * (7 - frac)) / 7 << 8);
     gus_select_voice(channel - 1);
     gus_reg_word(GUS_R_VOLUME, gus_vol);
 }
@@ -270,7 +249,7 @@ void gus_set_pan(char channel, byte pan)
 }
 
 /* 2793:023f  program a voice with a sample's addresses/loop points and start it */
-void gus_start_voice(int sample, char voice, char priority, byte mode)
+void gus_start_voice(i16 sample, char voice, char priority, byte mode)
 {
     ulong header;
     ulong addr;
@@ -282,15 +261,15 @@ void gus_start_voice(int sample, char voice, char priority, byte mode)
     addr = gus_peek_addr(header + GUS_HDR_LOOP_START);
     gus_select_voice(voice);
     /* current position = start of the sample data */
-    gus_reg_word(GUS_R_ADDR_HI, (uint)((header + GUS_HDR_SIZE) >> 7) & 0x1fff);
-    gus_reg_word(GUS_R_ADDR_LO, (((uint)header + GUS_HDR_SIZE) & 0x127) << 8); /* sic: 0x127 */
+    gus_reg_word(GUS_R_ADDR_HI, (u16)((header + GUS_HDR_SIZE) >> 7) & 0x1fff);
+    gus_reg_word(GUS_R_ADDR_LO, (u16)((((u16)header + GUS_HDR_SIZE) & 0x127) << 8)); /* sic: 0x127 */
     /* loop start */
-    gus_reg_word(GUS_R_START_HI, (uint)(addr >> 7) & 0x1fff);
-    gus_reg_word(GUS_R_START_LO, ((uint)addr & 0x7f) << 8);
+    gus_reg_word(GUS_R_START_HI, (u16)(addr >> 7) & 0x1fff);
+    gus_reg_word(GUS_R_START_LO, (u16)(((u16)addr & 0x7f) << 8));
     /* loop end */
     addr = gus_peek_addr(header + GUS_HDR_LOOP_END);
-    gus_reg_word(GUS_R_END_HI, (uint)(addr >> 7) & 0x1fff);
-    gus_reg_word(GUS_R_END_LO, ((uint)addr & 0x7f) << 8);
+    gus_reg_word(GUS_R_END_HI, (u16)(addr >> 7) & 0x1fff);
+    gus_reg_word(GUS_R_END_LO, (u16)(((u16)addr & 0x7f) << 8));
     gus_reg_byte(GUS_R_VOICE_CTRL, mode);
     outp(g_gus_port + GUS_MIX_CTRL, 1);
     gus_reg_byte(GUS_R_RESET, 3);
@@ -302,14 +281,14 @@ void gus_start_voice(int sample, char voice, char priority, byte mode)
 /* 2793:03c2  stop a voice: set its end address to the sample end and clear loop/IRQ bits */
 byte gus_stop_voice(char voice)
 {
-    int sample = g_voice_sample[voice];
+    i16 sample = g_voice_sample[voice];
     ulong end;
     byte ctrl;
 
     gus_select_voice(voice);
     end = gus_peek_addr(g_gus_sample_addr[sample] + GUS_HDR_END);
-    gus_reg_word(GUS_R_END_HI, (uint)(end >> 7) & 0x1fff);
-    gus_reg_word(GUS_R_END_LO, ((uint)end & 0x7f) << 8);
+    gus_reg_word(GUS_R_END_HI, (u16)(end >> 7) & 0x1fff);
+    gus_reg_word(GUS_R_END_LO, (u16)(((u16)end & 0x7f) << 8));
     outp(g_gus_port + GUS_REG_SEL, GUS_R_READ_VCTRL);
     ctrl = (byte)inp(g_gus_port + GUS_DATA_HI);
     outp(g_gus_port + GUS_REG_SEL, GUS_R_VOICE_CTRL);
@@ -359,10 +338,12 @@ void gus_detect(void)
 {
     char *env;
     char bank;
-    int port;
+    i16 port;
 
     env = getenv("ULTRASND");
-    if (env == NULL)
+    /* snd_load_blaster_cfg disables the GUS with putenv("ULTRASND="), which removed the
+     * variable in Borland's RTL; DJGPP may leave it set to "" - treat that as unset. */
+    if (env == NULL || *env == '\0')
         return;
     g_gus_port = (env[1] - '0') * 16 + 0x200;
     for (bank = 0; bank < 4; bank++) {
@@ -398,17 +379,17 @@ void gus_detect(void)
 /* 2793:068b  set a voice's playback rate in Hz (frequency control for the active voice count) */
 void gus_set_frequency(char channel, uint freq)
 {
-    uint index;
+    u16 index;
     long divisor;
-    int fc;
+    i16 fc;
 
     if (!g_gus_present)
         return;
-    index = (uint)((int)(char)g_gus_active_voices - 14);
+    index = (u16)((i16)(char)g_gus_active_voices - 14);
     if (index > 18)
         index = 0;
     divisor = (long)g_gus_voice_rates[index];
-    fc = (int)((((long)freq << 9) + (divisor >> 1)) / divisor) << 1;
+    fc = (i16)((i16)((((long)freq << 9) + (divisor >> 1)) / divisor) << 1);
     gus_select_voice(channel - 1);
     gus_reg_word(GUS_R_FREQ, fc);
 }
@@ -416,7 +397,7 @@ void gus_set_frequency(char channel, uint freq)
 /* 2793:0729  upload 8-bit unsigned sample data from a file into the emptiest DRAM bank.
  * flags: 1 = stereo (skip every other byte), 2 = loop (g_gus_loop_start/end), 4 = bidirectional.
  * Returns 0 on success, 1 if there is no GUS. */
-char gus_upload_sample(FILE *fp, ulong length, int rate, byte flags)
+char gus_upload_sample(FILE *fp, ulong length, i16 rate, byte flags)
 {
     long best_free;
     char bank;
@@ -491,14 +472,12 @@ void adlib_write(byte reg, byte value)
 
 /* ---- Sound Blaster ---------------------------------------------------------------- */
 
-/* The DSP/DMA helpers below run inside the IRQ handler (on whatever stack was active), so
- * no stack checking. */
-#pragma off (check_stack)
+/* sb_dsp_wait_write and sb_start_dma also run inside the IRQ handler. */
 
 /* 2793:09d7  wait (with timeout) until the DSP accepts a write */
 void sb_dsp_wait_write(void)
 {
-    uint timeout;
+    u16 timeout;
 
     if (!g_sb_enabled)
         return;
@@ -510,9 +489,9 @@ void sb_dsp_wait_write(void)
 }
 
 /* 2793:0f97  program the DMA controller for one block and start DSP output */
-void sb_start_dma(byte page, uint offset, uint length)
+void sb_start_dma(byte page, u16 offset, u16 length)
 {
-    unsigned flags = save_flags_cli();
+    unsigned flags = dosx_save_flags_cli();
 
     if ((char)g_sb_dma < 4) {
         outp(0x0a, g_sb_dma + 4);               /* mask channel */
@@ -547,31 +526,33 @@ void sb_start_dma(byte page, uint offset, uint length)
         sb_dsp_wait_write();
         outp(g_sb_port, g_sb_dma_cmd_hs);
     }
-    restore_flags(flags);
+    dosx_restore_flags(flags);
 }
 
 /* 2793:1054  SB IRQ: restart DMA on the freshly mixed half, then mix all channels into the
- * other half. Installed by sb_init; not recognised as a function by Ghidra. */
-void __interrupt __far sb_irq_handler(void)
+ * other half. Installed by sb_init (protected-mode handler via dosx_isr_install, not
+ * chained; it sends the EOI itself); not recognised as a function by Ghidra.
+ * All mixer arithmetic is 16-bit (i16 accumulators, u16 counters/8.8 step) as in the original. */
+void sb_irq_handler(void)
 {
     int voice;
     int channel;
     char more;
     char finished;
-    uint room;
-    uint count;
-    uint step_acc;
-    uint ratio;
+    u16 room;
+    u16 count;
+    u16 step_acc;
+    u16 ratio;
     char *src;
-    int *mix;
+    i16 *mix;
     byte *out;
     int i;
 
-    _disable();
+    disable();
     sb_start_dma((byte)g_sb_dma_page[g_sb_dma_half], g_sb_dma_offset[g_sb_dma_half],
                  SB_DMA_COUNT);
     g_sb_dma_half ^= 1;
-    memset(g_sb_mix_buf, 0, SB_HALF_SAMPLES * sizeof(int));
+    memset(g_sb_mix_buf, 0, SB_HALF_SAMPLES * sizeof(i16));
 
     for (voice = 0; voice < g_snd_num_channels; voice++) {
         if (g_snd_channel_priority[voice] == SND_PRIO_FREE)
@@ -590,7 +571,7 @@ void __interrupt __far sb_irq_handler(void)
                 finished = 1;
             }
             src = g_sb_chan_pos[channel] + g_sb_chan_src_pos[channel];
-            g_sb_chan_src_pos[channel] += (uint)(((ulong)g_sb_chan_ratio[channel] * count) >> 8);
+            g_sb_chan_src_pos[channel] += (u16)(((ulong)g_sb_chan_ratio[channel] * count) >> 8);
             g_sb_chan_out_left[channel] -= count;
             room -= count;
             ratio = g_sb_chan_ratio[channel];
@@ -632,10 +613,8 @@ void __interrupt __far sb_irq_handler(void)
 
     inp(g_sb_port + SB_ACK8_OFS);
     outp(g_sb_pic_port, PIC_EOI);
-    _enable();
+    enable();
 }
-
-#pragma on (check_stack)
 
 /* 2793:09f4  DSP: speaker on */
 void sb_speaker_on(void)
@@ -656,9 +635,9 @@ void sb_speaker_off(void)
 }
 
 /* 2793:0a1a  set the DSP time constant and pick the normal/high-speed output command */
-void sb_set_sample_rate(uint rate)
+void sb_set_sample_rate(u16 rate)
 {
-    byte time_const = (byte)(0x100 - (uint)(1000000UL / rate));
+    byte time_const = (byte)(0x100 - (u16)(1000000UL / rate));
 
     g_sb_dma_cmd_b = DSP_SET_BLOCK_SIZE;
     g_sb_dma_cmd_a = DSP_SET_BLOCK_SIZE;
@@ -697,16 +676,15 @@ static void sb_dma_reset(void)
  * reset the GUS. Registered with atexit by startup.c. */
 void snd_shutdown(void)
 {
-    int port;
+    i16 port;
 
-    if (g_sb_old_isr != NULL) {
+    if (g_sb_old_isr.installed) {
         sb_speaker_off();
         sb_dma_reset();
         sb_dsp_wait_write();
         port = g_sb_pic_port + 1;
         outp(port, inp(port) | g_sb_pic_mask);
-        _dos_setvect(g_sb_irq_vector, g_sb_old_isr);
-        g_sb_old_isr = NULL;
+        dosx_isr_restore(&g_sb_old_isr);     /* also clears .installed */
     }
     gus_reset();
 }
@@ -714,7 +692,7 @@ void snd_shutdown(void)
 /* 2793:127f  reset the DSP (no wait for the 0AAh ready byte) */
 void sb_reset_dsp(void)
 {
-    volatile uint delay;
+    volatile u16 delay;
 
     outp(g_sb_port + SB_RESET_OFS, 1);
     for (delay = SB_PROBE_DELAY; --delay != 0; )
@@ -727,8 +705,8 @@ void sb_parse_blaster_env(void)
 {
     char *env;
     char *p;
-    int i;
-    int digit;
+    i16 i;
+    i16 digit;
     byte shift;
 
     env = getenv("BLASTER");
@@ -802,7 +780,7 @@ void snd_set_master_volume(byte volume)
     g_snd_master_volume = volume;
     if (g_sb_enabled) {
         for (i = 0; i < 0x100; i++)
-            g_sb_volume_table[i] = (byte)((i - 0x80) * (int)volume / 100 + 0x80);
+            g_sb_volume_table[i] = (byte)((i16)(i - 0x80) * (i16)volume / 100 + 0x80);
     }
 }
 
@@ -811,9 +789,10 @@ void snd_set_master_volume(byte volume)
  * allocations and the vector install, but redoes the DSP setup and test transfer. */
 void sb_init(void)
 {
-    char *tmp;
-    long end;
-    volatile long __far *bios_ticks;
+    DosBlock tries[4];
+    int ntries;
+    ulong lin;
+    volatile char *mark;
     long deadline;
     byte ok;
 
@@ -825,33 +804,42 @@ void sb_init(void)
         if (g_sb_volume_table == NULL) {
             g_sb_samples = malloc((SND_MAX_SAMPLES + 4) * sizeof(SbSample *));
             g_sb_volume_table = malloc(0x100);
-            g_sb_dma_buf[0] = snd_farmalloc(SB_DMA_ALLOC);
-            g_sb_mix_buf = snd_farmalloc(SB_DMA_ALLOC);
-            if (g_sb_dma_buf[0] == NULL || g_sb_mix_buf == NULL) {
+            g_sb_mix_buf = malloc(SB_DMA_ALLOC);
+            /* The DMA halves must be in conventional memory and must not cross a 64K physical
+             * page (the original intended this with a buffer swap whose check never fired).
+             * Allocate until a block doesn't cross, then free the rejected ones. */
+            g_sb_dma_buf[0] = NULL;
+            for (ntries = 0; ntries < 4; ntries++) {
+                if (dosx_dos_alloc(SB_DMA_ALLOC, &tries[ntries]) != 0)
+                    break;
+                lin = (ulong)tries[ntries].seg << 4;
+                if ((lin >> 16) == ((lin + SB_DMA_ALLOC - 1) >> 16)) {
+                    g_sb_dma_block = tries[ntries];
+                    g_sb_dma_buf[0] = g_sb_dma_block.ptr;
+                    break;
+                }
+            }
+            while (--ntries >= 0)
+                dosx_dos_free(&tries[ntries]);
+            if (g_sb_dma_buf[0] == NULL || g_sb_mix_buf == NULL || g_sb_samples == NULL
+                || g_sb_volume_table == NULL) {
                 printf("[SB_Alloc: out of memory]\n");
                 g_sb_enabled = 0;
             } else {
-                /* intended 64K-boundary check; as written it can never swap the buffers */
-                end = (long)((FP_SEG(g_sb_dma_buf[0]) & 0xfff) >> 4) + 0x412;
-                if (end > 0xffffL) {
-                    tmp = g_sb_dma_buf[0];
-                    g_sb_dma_buf[0] = (char *)g_sb_mix_buf;
-                    g_sb_mix_buf = (int *)tmp;
-                }
                 g_sb_dma_buf[1] = g_sb_dma_buf[0] + SB_HALF_STRIDE;
                 memset(g_sb_dma_buf[0], 0, SB_HALF_SAMPLES);
             }
         }
         if (g_sb_enabled) {
             snd_set_master_volume(100);
-            g_sb_dma_page[0] = FP_SEG(g_sb_dma_buf[0]) >> 12;
-            g_sb_dma_page[1] = FP_SEG(g_sb_dma_buf[1]) >> 12;
-            g_sb_dma_offset[0] = (FP_SEG(g_sb_dma_buf[0]) << 4) + FP_OFF(g_sb_dma_buf[0]);
-            g_sb_dma_offset[1] = (FP_SEG(g_sb_dma_buf[1]) << 4) + FP_OFF(g_sb_dma_buf[1]);
-            if (g_sb_old_isr == NULL) {
-                g_sb_old_isr = _dos_getvect(g_sb_irq_vector);
-                _dos_setvect(g_sb_irq_vector, sb_irq_handler);
-            }
+            /* DMA page / offset = linear address >> 16 / & 0xffff (seg 0-based block) */
+            lin = (ulong)g_sb_dma_block.seg << 4;
+            g_sb_dma_page[0] = (u16)(lin >> 16);
+            g_sb_dma_page[1] = (u16)((lin + SB_HALF_STRIDE) >> 16);
+            g_sb_dma_offset[0] = (u16)lin;
+            g_sb_dma_offset[1] = (u16)(lin + SB_HALF_STRIDE);
+            if (!g_sb_old_isr.installed)
+                dosx_isr_install(g_sb_irq_vector, sb_irq_handler, 0, &g_sb_old_isr);
             outp(g_sb_pic_port + 1, inp(g_sb_pic_port + 1) & (byte)~g_sb_pic_mask);
             sb_speaker_off();
             sb_reset_dsp();
@@ -870,11 +858,11 @@ void sb_init(void)
             g_sb_dma_buf[1][0] = SB_DETECT_MARK;
             sb_start_dma((byte)g_sb_dma_page[0], g_sb_dma_offset[0], 1);
 
-            bios_ticks = MK_FP(0x40, 0x6c);
-            deadline = *bios_ticks + 8;
+            mark = g_sb_dma_buf[1];
+            deadline = (long)BIOS_TICKS + 8;
             ok = 0;
-            while (*bios_ticks <= deadline) {
-                if (g_sb_dma_buf[1][0] != SB_DETECT_MARK) {
+            while ((long)BIOS_TICKS <= deadline) {
+                if (*mark != SB_DETECT_MARK) {
                     ok = 1;
                     break;
                 }
@@ -892,13 +880,13 @@ void sb_init(void)
 /* ---- API ---------------------------------------------------------------------------- */
 
 /* 2793:0aa6  clamp the mixing rate and initialise the sound system if enabled */
-byte snd_init(uint mix_rate)
+byte snd_init(u16 mix_rate)
 {
     if (g_sb_enabled) {
         if (mix_rate < 4100)
             mix_rate = 4100;
         if (mix_rate > 44100U)
-            mix_rate = 44100U;
+            mix_rate = 44100U;          /* u16 can't exceed 44100 + 21435; kept */
         g_snd_mix_rate = mix_rate;
         sb_init();
     }
@@ -908,13 +896,12 @@ byte snd_init(uint mix_rate)
 /* 2793:0ad2  load raw 8-bit unsigned sample data into an SB buffer (signed, volume scaled) or
  * upload it to the GUS. Returns the sample handle, -2 when out of memory/handles, -1 when
  * there is no sound device. */
-int snd_load_sample_data(FILE *fp, ulong length, int rate, byte flags, byte volume)
+i16 snd_load_sample_data(FILE *fp, ulong length, i16 rate, byte flags, byte volume)
 {
     SbSample *smp;
     char *dst;
-    int chunk;
     long count;
-    int value;
+    i16 value;
 
     if (flags & 1)
         length = (ulong)((long)length / 2);
@@ -931,7 +918,7 @@ int snd_load_sample_data(FILE *fp, ulong length, int rate, byte flags, byte volu
     if (g_snd_sample_count < SND_MAX_SAMPLES) {
         /* sic: unsigned wrap - also allocates when length exceeds the free memory */
         if (farcoreleft() - length > 20000UL)
-            smp = snd_farmalloc(length + 12);
+            smp = malloc(length + 12);    /* flat heap: no 64K limit */
         g_sb_samples[g_snd_sample_count + 1] = smp;
     }
     if (smp == NULL)
@@ -939,19 +926,13 @@ int snd_load_sample_data(FILE *fp, ulong length, int rate, byte flags, byte volu
 
     smp->length = length;
     dst = (char *)smp + sizeof(SbSample);
-    chunk = 0x1000;
     for (count = 0; count < (long)length; count++) {
         if (flags & 1)
             fgetc(fp);
         value = fgetc(fp) - 0x80;
         if (volume != 0xff)
-            value = value * (int)volume / 0xff;
-        *dst++ = (char)value;
-        if (--chunk < 0) {
-            /* renormalise the far pointer (same linear address) */
-            chunk = 0x1000;
-            dst = MK_FP(FP_SEG(dst) + 0x100, FP_OFF(dst) - 0x1000);
-        }
+            value = value * (i16)volume / 0xff;
+        *dst++ = (char)value;       /* (the original renormalised dst every 4K here) */
     }
     g_snd_sample_count++;
     g_sample_rate[g_snd_sample_count] = rate;
@@ -961,7 +942,7 @@ int snd_load_sample_data(FILE *fp, ulong length, int rate, byte flags, byte volu
 /* 2793:0c71  open a sound file (via the resource archive), parse its RIFF/WAVE header (or
  * the short 'tS' header) and load it. flags bit 0 = sequential resource open.
  * Returns the sample handle or a negative value. */
-int snd_load_wav(char *filename, byte flags)
+i16 snd_load_wav(char *filename, byte flags)
 {
     FILE *fp;
     byte saved_sequential;
@@ -969,13 +950,13 @@ int snd_load_wav(char *filename, byte flags)
     byte valid = 0;
     long riff_end = 0;
     ulong length = 0;
-    int rate = 0;
-    int hi;
-    uint lo;
+    i16 rate = 0;
+    i16 hi;
+    u16 lo;
     char c0, c1;
     char tag;
     char i;
-    int result;
+    i16 result;
 
     saved_sequential = g_res_sequential;
     g_res_sequential = flags & 1;
@@ -988,7 +969,7 @@ int snd_load_wav(char *filename, byte flags)
     if (c0 == 't' && c1 == 'S') {
         /* 'tS' x LEN2 LEN1 LEN0 [0 VOLUME] RATEHI RATELO */
         fgetc(fp);
-        length = (ulong)(uint)fgetc(fp) << 16;
+        length = (ulong)(u16)fgetc(fp) << 16;
         length += (long)fgetc(fp) << 8;
         length += (long)fgetc(fp);
         hi = fgetc(fp);
@@ -996,7 +977,7 @@ int snd_load_wav(char *filename, byte flags)
             g_snd_load_volume = (byte)fgetc(fp);
             hi = fgetc(fp);
         }
-        rate = (hi << 8) + fgetc(fp);
+        rate = (i16)((hi << 8) + fgetc(fp));
         valid = 1;
     }
 
@@ -1006,15 +987,15 @@ int snd_load_wav(char *filename, byte flags)
         fgetc(fp);
         riff_end = ftell(fp);                   /* end of file = here + riff size + 4 */
         riff_end += (long)fgetc(fp);
-        riff_end += (uint)(fgetc(fp) << 8);
-        riff_end += (ulong)(uint)fgetc(fp) << 16;   /* top byte not read */
+        riff_end += (u16)(fgetc(fp) << 8);
+        riff_end += (ulong)(u16)fgetc(fp) << 16;   /* top byte not read */
         riff_end += 4;
         for (i = 0; i < 15; i++)                /* up to the channel count (offset 22) */
             fgetc(fp);
         channels_minus_1 = (byte)(fgetc(fp) - 1);
         fgetc(fp);
-        rate = fgetc(fp);                       /* low word of the sample rate */
-        rate += fgetc(fp) << 8;
+        rate = (i16)fgetc(fp);                  /* low word of the sample rate */
+        rate += (i16)(fgetc(fp) << 8);
         for (i = 0; i < 13; i++)                /* up to the 4th byte of the next chunk tag */
             fgetc(fp);
         tag = (char)fgetc(fp);
@@ -1025,9 +1006,9 @@ int snd_load_wav(char *filename, byte flags)
         }
         if (tag != 'a' || channels_minus_1 != 0)
             valid = 0;
-        lo = fgetc(fp);                         /* data size (low 24 bits) */
-        lo += fgetc(fp) << 8;
-        length = (ulong)lo + ((ulong)(uint)fgetc(fp) << 16);
+        lo = (u16)fgetc(fp);                    /* data size (low 24 bits) */
+        lo += (u16)(fgetc(fp) << 8);
+        length = (ulong)lo + ((ulong)(u16)fgetc(fp) << 16);
         fgetc(fp);
     }
 
@@ -1052,23 +1033,23 @@ void snd_set_channel_pan(char channel, char pan)
 }
 
 /* 2793:173c  set a channel's playback rate (SB mixer step or GUS frequency) */
-void snd_set_channel_freq(char channel, uint freq)
+void snd_set_channel_freq(char channel, u16 freq)
 {
-    uint rate;
-    uint scaled;
+    u16 rate;
+    u16 scaled;
 
     if (channel <= 0)
         return;
     if (g_sb_enabled) {
-        rate = (uint)g_sample_rate[g_voice_sample[channel - 1]];
+        rate = (u16)g_sample_rate[g_voice_sample[channel - 1]];
         /* freq * rate / rate - a no-op scaling kept from the original */
-        scaled = (uint)((long)((ulong)freq * rate) / (long)rate);
-        g_sb_chan_ratio[channel] = (uint)(((long)scaled << 8) / (long)g_snd_mix_rate);
+        scaled = (u16)((long)((ulong)freq * rate) / (long)rate);
+        g_sb_chan_ratio[channel] = (u16)(((long)scaled << 8) / (long)g_snd_mix_rate);
         if (g_sb_chan_ratio[channel] != 0) {
             g_sb_chan_out_total[channel] =
-                (uint)(((long)g_sb_chan_length[channel] << 8) / (long)g_sb_chan_ratio[channel]);
+                (u16)(((long)g_sb_chan_length[channel] << 8) / (long)g_sb_chan_ratio[channel]);
             g_sb_chan_out_left[channel] = g_sb_chan_out_total[channel]
-                - (uint)(((long)g_sb_chan_src_pos[channel] << 8) / (long)g_sb_chan_ratio[channel]);
+                - (u16)(((long)g_sb_chan_src_pos[channel] << 8) / (long)g_sb_chan_ratio[channel]);
         }
     }
     if (g_gus_present)
@@ -1079,7 +1060,7 @@ void snd_set_channel_freq(char channel, uint freq)
 void snd_set_channel_volume(char channel, byte percent)
 {
     if (channel > 0)
-        gus_set_volume(channel, (byte)((int)percent * 0xff / 100));
+        gus_set_volume(channel, (byte)((i16)percent * 0xff / 100));
 }
 
 /* 2793:1846  mute all sound (saves the master volume) */
@@ -1140,12 +1121,12 @@ char snd_stop_all(void)
 /* 2793:1952  free an SB sample buffer and shrink the sample count; 1 = invalid handle */
 char snd_free_sample(char handle)
 {
-    int count;
+    i16 count;
 
     if (handle <= 0 || handle > g_snd_sample_count)
         return 1;
     if (g_sb_enabled) {
-        snd_farfree(g_sb_samples[handle]);
+        free(g_sb_samples[handle]);
         g_sb_samples[handle] = NULL;
         for (count = g_snd_sample_count; count > 0; count--) {
             if (g_sb_samples[count] != NULL)
@@ -1159,7 +1140,7 @@ char snd_free_sample(char handle)
 /* 2793:19cd  free all samples (SB) or reset the GUS DRAM allocation; 1 = nothing to do */
 char snd_free_all_samples(void)
 {
-    int handle;
+    i16 handle;
 
     if (g_gus_present) {
         gus_free_all_samples();
@@ -1174,7 +1155,7 @@ char snd_free_all_samples(void)
 
 /* 2793:1a10  play a sample on a free (or lower/equal priority) channel.
  * flags: SND_PLAY_LOOP, SND_PLAY_ONCE. Returns the channel number (1-based) or 0. */
-char snd_play_sample(int sample, byte flags, char priority)
+char snd_play_sample(i16 sample, byte flags, char priority)
 {
     char channel = 0;
     char voice;
@@ -1219,7 +1200,7 @@ char snd_play_sample(int sample, byte flags, char priority)
     } else if (g_sb_enabled) {
         smp = g_sb_samples[sample];
         g_sb_chan_pos[channel] = (char *)smp + sizeof(SbSample);
-        g_sb_chan_length[channel] = (uint)smp->length;
+        g_sb_chan_length[channel] = (u16)smp->length;   /* 16-bit: > 64K samples wrap */
         g_sb_chan_src_pos[channel] = 0;
         snd_set_channel_freq(channel, g_snd_next_rate);
         g_sb_chan_out_left[channel] = g_sb_chan_out_total[channel];

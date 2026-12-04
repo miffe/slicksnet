@@ -11,7 +11,7 @@
 uchar g_22bc = '.';                     /* DS:22bc date separator character */
 uchar g_22bd = 0;                       /* DS:22bd date order: 0 = day.month, 1 = month.day */
 Top10Entry g_top10[11];                 /* DS:4656 [0] = track record, [1..10] the list */
-int g_top10_race_count;                 /* DS:4795 stored after the TOP10 in the track file */
+i16 g_top10_race_count;                /* DS:4795 stored after the TOP10 in the track file */
 
 #define TOP10_ENTRIES       11
 #define TRACK_FORMAT        2
@@ -34,9 +34,11 @@ bool top10_load(char *path)
     int c;
 
     fp = fopen(path, "rb");
-    fseek(fp, 5, SEEK_CUR);
-    if (fgetc(fp) != TRACK_FORMAT) {
-        fclose(fp);
+    /* the original did not check fp: a missing file read garbage (never format 2) and then
+       called fclose(NULL); a NULL FILE* would fault here, so take the "not format 2" path */
+    if (fp == NULL || (fseek(fp, 5, SEEK_CUR), fgetc(fp)) != TRACK_FORMAT) {
+        if (fp != NULL)
+            fclose(fp);
         for (k = 0; k < TOP10_ENTRIES; k++)
             g_top10[k].time = 0;
         g_top10_race_count = 0;
@@ -77,7 +79,7 @@ bool top10_save(char *path)
 {
     FILE *fp;
     uint sum;
-    int table_sum;
+    i16 table_sum;
     signed char i, k;
 
     fp = fopen(path, "r+b");
@@ -109,12 +111,12 @@ bool top10_save(char *path)
 
 /* 1413:0f5c - draw the TOP10 list at x,y (rank, name, computer icon, time, date, car picture);
    rows reached by players in this race are underlaid with the player's colour gradient */
-void draw_top10_list(int x, int y)
+void draw_top10_list(i16 x, i16 y)
 {
     signed char i, k;
     signed char pos;
     uchar color;
-    int row_y;
+    i16 row_y;
     Top10Entry *e;
 
     g_font_shadow_color = palette_find_nearest(20, 20, 20, g_cur_palette);

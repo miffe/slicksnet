@@ -25,7 +25,7 @@
 
 /* 2971:0000  Load a sprite file into *dest (allocated if *dest is NULL or flags&SPR_ALLOC).
  * Returns 0 on success, 1 if the file is missing or not a sprite. Out of memory is fatal. */
-int sprite_load(const char *filename, void **dest, uchar flags)
+i16 sprite_load(const char *filename, void **dest, uchar flags)
 {
     byte remap[256];
     byte *plane[4];
@@ -34,8 +34,8 @@ int sprite_load(const char *filename, void **dest, uchar flags)
     FILE *fp;
     byte saved_seq, linear;
     byte b0, b1, b2, hi, mode, esc, value, count;
-    int width, height, pitch;
-    int col_left;           /* pixels left in the current row */
+    i16 width, height, pitch;
+    i16 col_left;           /* pixels left in the current row */
     byte col;               /* running pixel column (only the low 2 bits matter) */
     long remaining;
     uint n, i, ncolors;
@@ -69,12 +69,12 @@ int sprite_load(const char *filename, void **dest, uchar flags)
         width = ((b0 & 1) << 8) + b1;
         height = b2;
     }
-    pitch = (int)(((uint)width + 3) >> 2 << 2);
+    pitch = (i16)(((uint)width + 3) >> 2 << 2);
 
     if (!(flags & SPR_ALLOC))
         buf = (byte *)*dest;
     if (buf == NULL) {
-        buf = (byte *)malloc((uint)(pitch * height + 3));
+        buf = (byte *)malloc((uint)(pitch * height + 3));     /* 16-bit size, wraps */
         *dest = buf;
     }
     if (buf == NULL)
@@ -83,7 +83,7 @@ int sprite_load(const char *filename, void **dest, uchar flags)
     buf[0] = (byte)((uint)pitch >> 2);
     buf[1] = (byte)height;
     for (i = 0; i < 4; i++)
-        plane[i] = PBM_DATA(buf) + (int)buf[0] * (int)buf[1] * (int)i;
+        plane[i] = PBM_DATA(buf) + (uint)((int)buf[0] * (int)buf[1] * (int)i);
     lin = PBM_DATA(buf);
     col = 0;
     col_left = width;
@@ -137,7 +137,7 @@ int sprite_load(const char *filename, void **dest, uchar flags)
     }
 
     /* trailing byte: number of padding columns */
-    buf[pitch * height + 2] = (byte)((byte)pitch - (byte)width);
+    buf[(uint)(pitch * height + 2)] = (byte)((byte)pitch - (byte)width);
 
     if ((mode & SPR_MODE_PALETTE) && g_sprite_remap_palette != NULL) {
         /* (entries beyond ncolors stay uninitialised, as in the original) */
@@ -174,7 +174,7 @@ void *sprite_load_alloc(const char *filename, uchar flags)
 /* 29e6:000e  Load 'count' consecutive sprites: the first from 'filename', the following
  * ones from the next archive entries (empty name = sequential). If clear_first is set, the
  * first byte of every existing buffer is cleared first. Returns 0 = ok, 1 = error. */
-int sprite_load_multi(const char *filename, void **dests, int count, uchar flags,
+i16 sprite_load_multi(const char *filename, void **dests, i16 count, uchar flags,
                       char clear_first)
 {
     int i;
@@ -195,21 +195,22 @@ int sprite_load_multi(const char *filename, void **dests, int count, uchar flags
 /* 2aa3:0005  Rotate a sprite into dst: mode&3 = 1: 90 degrees, 2: 180, 3: 270, 0: copy. */
 void sprite_transform(uchar *src, uchar *dst, uchar mode)
 {
-    int pitch = (int)src[0] * 4;
-    int height = src[1];
-    int size = pitch * height;
-    int width = pitch - (int)src[size + 2];     /* real pixel width */
-    int new_div4 = (height + 3) / 4;            /* rotated: old height is the new width */
-    int new_pad = new_div4 * 4 - height;
-    int x, y, dx, dy;
+    i16 pitch = (i16)src[0] * 4;
+    i16 height = src[1];
+    i16 size = (i16)(pitch * height);           /* 16-bit int: may be negative */
+    i16 width = pitch - (i16)src[(uint)(size + 2)];   /* real pixel width */
+    i16 new_div4 = (height + 3) / 4;            /* rotated: old height is the new width */
+    i16 new_pad = new_div4 * 4 - height;
+    i16 new_size = (i16)(new_div4 * 4 * width); /* rotated pixel count, 16-bit int */
+    i16 x, y, dx, dy;
 
     switch (mode & 3) {
     case 1:     /* 90 degrees */
-        if (new_div4 * 4 * width + 2 > 0)
-            memset(dst, 0, new_div4 * 4 * width + 2);
+        if ((i16)(new_size + 2) > 0)            /* signed 16-bit test, as in the original */
+            memset(dst, 0, (uint)(new_size + 2));
         dst[0] = (uchar)new_div4;
         dst[1] = (uchar)width;
-        dst[new_div4 * 4 * width + 2] = (uchar)new_pad;
+        dst[(uint)(new_size + 2)] = (uchar)new_pad;
         dx = height;
         for (y = 0; y < height; y++) {
             dx--;
@@ -232,16 +233,16 @@ void sprite_transform(uchar *src, uchar *dst, uchar mode)
             for (x = width; x < (int)src[0] * 4; x++)
                 sprite_set_pixel(x, dy, 0, dst);
         }
-        size = (int)src[0] * 4 * (int)src[1];
-        dst[size + 2] = src[size + 2];
+        size = (i16)((int)src[0] * 4 * (int)src[1]);
+        dst[(uint)(size + 2)] = src[(uint)(size + 2)];
         break;
 
     case 3:     /* 270 degrees */
-        if (new_div4 * 4 * width + 3 > 0)
-            memset(dst, 0, new_div4 * 4 * width + 3);
+        if ((i16)(new_size + 3) > 0)
+            memset(dst, 0, (uint)(new_size + 3));
         dst[0] = (uchar)new_div4;
         dst[1] = (uchar)width;
-        dst[new_div4 * 4 * width + 2] = (uchar)new_pad;
+        dst[(uint)(new_size + 2)] = (uchar)new_pad;
         for (y = 0; y < height; y++) {
             dy = width;
             for (x = 0; x < width; x++) {
@@ -260,13 +261,13 @@ void sprite_transform(uchar *src, uchar *dst, uchar mode)
 /* 2acb:000c  Draw a sprite pixel by pixel (x_put_pix), rotated by rotation&3 * 90 degrees
  * and shrunk by sampling every step-th pixel. Colour 0 is transparent. Note that the
  * unrotated case starts at (x+1, y+1), as in the original. */
-void draw_sprite_rotated_scaled(int x, int y, uchar *sprite, uchar rotation, uchar step,
+void draw_sprite_rotated_scaled(i16 x, i16 y, uchar *sprite, uchar rotation, uchar step,
                                 uint page)
 {
-    int pitch = (int)sprite[0] * 4;
-    int height = sprite[1];
-    int width = pitch - (int)sprite[pitch * height + 2];
-    int sx, sy, px, py;
+    i16 pitch = (i16)sprite[0] * 4;
+    i16 height = sprite[1];
+    i16 width = pitch - (i16)sprite[(uint)(pitch * height + 2)];
+    i16 sx, sy, px, py;
     uchar color;
 
     if (step == 0)
@@ -331,18 +332,19 @@ void draw_sprite_rotated_scaled(int x, int y, uchar *sprite, uchar rotation, uch
     }
 }
 
-/* Offset of pixel (x,y) in a planar sprite (16-bit arithmetic like the original). */
+/* Offset of pixel (x,y) in a planar sprite: 16-bit offset arithmetic like the original
+ * (far pointer + int wraps at 64 KB). */
 #define PBM_PIXEL_OFS(s, x, y) \
-    ((int)(s)[0] * (int)(s)[1] * ((x) & 3) + ((x) >> 2) + (y) * (int)(s)[0] + 2)
+    ((uint)((int)(s)[0] * (int)(s)[1] * ((x) & 3) + ((x) >> 2) + (y) * (int)(s)[0] + 2))
 
 /* 2af5:000b  Read pixel (x,y) of a planar sprite (no bounds check). */
-uchar sprite_get_pixel(int x, int y, uchar *sprite)
+uchar sprite_get_pixel(i16 x, i16 y, uchar *sprite)
 {
     return sprite[PBM_PIXEL_OFS(sprite, x, y)];
 }
 
 /* 2af5:0048  Write pixel (x,y) of a planar sprite (no bounds check). */
-void sprite_set_pixel(int x, int y, uchar color, uchar *sprite)
+void sprite_set_pixel(i16 x, i16 y, uchar color, uchar *sprite)
 {
     sprite[PBM_PIXEL_OFS(sprite, x, y)] = color;
 }
