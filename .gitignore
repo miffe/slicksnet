@@ -6,3 +6,4 @@
 src/og/build/
 re/export/
 src/djgpp/build/
+src/sdl/build/

@@ -182,6 +182,31 @@ and function names. Porting rules: `re/port/DJGPP_INSTRUCTIONS.md`; per-package 
   Crash triage: the page-fault screen lists EIPs; map them with
   `i386-pc-msdosdjgpp-nm -n build/release/SLICKS.exe` (last symbol ≤ EIP).
 
+## SDL3 port (`src/sdl/`)
+
+The DJGPP source on **SDL3**, one source tree for three targets: DOS (DJGPP + SDL3's DOS backend), the Linux
+host and 64-bit Windows (x86_64-w64-mingw32-gcc). Rules: `re/port/SDL_INSTRUCTIONS.md`; notes: `src/sdl/notes/*.md`
+(start with `integration.md`).
+
+- **Emulated PC hardware**: `plat.h` is the contract. The game code keeps its port I/O (`outp/inp` → VGA
+  registers/DAC/3DAh retrace, PIT, PIC, keyboard), interrupt handlers (`plat_isr_install`, vectors 8/9 only,
+  run synchronously inside `plat_poll()`), `int86` (INT 10h/16h/33h subset), BIOS data area, text screen +
+  Borland conio, findfirst/fopen (case-insensitive, `\`). VGA memory is planar and only reachable through
+  `vga_wr/vga_rd/vga_fill/vga_write_block/VGA_PLANE`. Sound = the game's own SB mixer feeding an SDL stream.
+- **Every busy-wait loop on interrupt-updated state must call `plat_idle()`** (nothing changes otherwise).
+- 16-bit int = `i16/u16`, the original long = `i32/u32` (never `long`: 64-bit on Linux).
+- Build: CMake presets `host_*`, `djgpp_*`, `mingw_*` (release/debug); `src/sdl/build.sh [host|djgpp|mingw] [debug]`,
+  `./check.sh MOD...` (compile-only on all three compilers, ninja-free). `USE_PLATFORM_SDL` (ON on Linux, OFF
+  otherwise): OFF downloads SDL3 (pinned commit on SDL main – the DOS backend isn't in a release yet,
+  `SLICKS_SDL_GIT_TAG`) into `src/sdl/build/_sdl3-src` and links it statically.
+- Run: `./play.sh --sdl` / `--sdl-dos` (DOSBox-X) / `--sdl-win` (Wine); `src/sdl/run.sh`, `shot.sh` take
+  `--host/--djgpp/--mingw/--og`. `SLICKS_DEBUG=1` → `SLICKS.LOG`.
+- DOS video: INDEX8 window surface in the picture's own mode (the surface needs an explicitly created
+  palette); `SLICKS_NO_INDEX8=1` → renderer path. VGA memory is interleaved (`vga_mem`, `VGA_PLANE(p,a)`)
+  so presenting Mode X is a row copy. `SLICKS_EXIT_AFTER=secs`, `-DSLICKS_PROFILE=ON` (gprof) for profiling.
+- Headless DOSBox-X runs: kill Xvfb first (DOSBox-X then exits cleanly and flushes files); `kill -9` loses
+  the program's file output, and SIGTERM is ignored.
+
 ## History
 
 1. Unpacked `data/SLICKS.EXE` (PKLITE) → `ghidra/SLICKS_UNPACKED.EXE`, imported + auto-analysed.
@@ -202,6 +227,9 @@ and function names. Porting rules: `re/port/DJGPP_INSTRUCTIONS.md`; per-package 
    flow repaired. 519 functions; FUN_/DAT_3108 references in decompiled code 593 → 312.
 8. DJGPP port (src/djgpp) by 9 subagents + dosx layer + CMake. Runs intro, title, menus, tuning shop and races
    in DOSBox-X like the original (after fixing two NULL-page accesses inherited from the original).
+
+9. SDL3 port (src/sdl) by 6 subagents (plat core, plat video, xlib, sound, system, front) on an emulated-
+   hardware platform layer; builds for DOS/Linux/Windows; runs menus, shop and races on all three.
 
 ## Open items / ideas
 

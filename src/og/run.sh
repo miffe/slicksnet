@@ -32,6 +32,10 @@ for f in "$OG"/*; do
         *) cp "$f" "$RUN/" ;;
     esac
 done
+# local extras (repo-root extra/, e.g. SLICKS.REK registration file) override the game data
+for f in "$HERE/../../extra"/*; do
+    [ -f "$f" ] && cp "$f" "$RUN/"
+done
 
 if [ "$USE_OG" = 1 ]; then
     cp "$OG/SLICKS.EXE" "$OG/SETSOUND.EXE" "$RUN/"
