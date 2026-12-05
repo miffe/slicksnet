@@ -2,7 +2,7 @@
 
 Modules: `font`, `palette`, `spriteio`, `image`, `vesa`, `screenshot`. All six compile cleanly with
 `./build.sh check font palette spriteio image vesa screenshot` (no errors, no warnings).
-The notes for the 16-bit Watcom port (`src/og/notes/gfx.md`) still apply: the deviations,
+The notes for the 16-bit Watcom port (`src/watcom/notes/gfx.md`) still apply: the deviations,
 the preserved quirks and the signature changes there were carried over unchanged.
 
 ## Mechanical conversion

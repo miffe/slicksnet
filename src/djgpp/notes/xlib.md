@@ -3,13 +3,13 @@
 `./build.sh check xlib cpu` compiles with zero errors and zero warnings (-Wall). **Untested at runtime**
 (compile-only so far; it needs the rest of the game to link).
 
-The behaviour notes of the Watcom port (`src/og/notes/xlib.md`) still apply: the argument order, the
+The behaviour notes of the Watcom port (`src/watcom/notes/xlib.md`) still apply: the argument order, the
 game additions and all the kept original bugs are the same. That includes the x_shift_rect argument
 mix-up, the x_put_masked_pbm_behind Read Map value, the x_get_pbm pixel width and pad byte, the
 x_set_splitscreen PhysicalStart* values and the missing negative-line clamp, the "−3 per column" step in
 x_flip_pbm, and the wasted multiply in x_put_pbm_region.
 
-## xlib.c: C rewrite of src/og/xlib/*.asm
+## xlib.c: C rewrite of src/watcom/xlib/*.asm
 
 Each of the 34 asm routines is now one C function, translated instruction by instruction from the
 byte-verified asm. It uses `VGA_MEM` and `outportb`/`outportw`/`inportb`. There is no inline asm. The

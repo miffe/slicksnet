@@ -122,7 +122,7 @@ What worked well: export decompiled C to files once, let parallel subagents anal
 for naming, by domain for structs), have them write JSON, validate/merge, then apply in one headless run.
 Always test apply scripts on a copy of `ghidra/sns.gpr`+`ghidra/sns.rep` first and keep a backup.
 
-## Source reconstruction (`src/og/`)
+## Source reconstruction (`src/watcom/`)
 
 Goal: C/asm source that builds with **Open Watcom v2** (`/opt/watcom`) into a DOS EXE that behaves like the
 original and runs with the original data files. Not byte-identical.
@@ -152,7 +152,7 @@ original and runs with the original data files. Not byte-identical.
     referenced mid-string become named arrays); other globals/tables live in the module that owns them, with
     `extern`s in that module's header. Shared structs/enums go in `slicks.h`.
   - Keep shareware/registered behaviour faithful to the original unless told otherwise.
-- Module status / per-module notes (deviations, kept original bugs, signature changes): `src/og/notes/*.md`.
+- Module status / per-module notes (deviations, kept original bugs, signature changes): `src/watcom/notes/*.md`.
 - Layout-dependent bugs: the original sometimes overran buffers into harmless neighbours; with Watcom's
   different data layout these can clobber other globals (e.g. the busy-icon buffer overrunning
   `g_cur_palette`). If something looks corrupted, check the map file (`build/slicks.map`) for the neighbours.
@@ -244,7 +244,7 @@ shared with the Go server).
 3. Pass 2: 27 structs (204 fields), 333 globals typed/named, 36 params + 5 returns retyped, 39 DX:AX return fixes.
    Raw `DAT_3108_*` refs in decompiled code dropped from 2659 to 515.
 4. Reorganised: original game files → `og/` (later renamed to `data/`), Ghidra project + unpacked EXE → `ghidra/`, analysis data → `re/`.
-5. Open Watcom build skeleton in `src/og/` (makefile, build/run scripts, DOSBox-X config), verified end to end
+5. Open Watcom build skeleton in `src/watcom/` (makefile, build/run scripts, DOSBox-X config), verified end to end
    with a smoke-test `main.c` running headless in DOSBox-X.
 6. Full port by 9 parallel subagents (xlib, sound, gfx, engine, system, ui, front, gameA, gameB) plus
    coordinator integration (bcompat heap, startup.c for Borland #pragma startup/exit, signed char).

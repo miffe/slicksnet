@@ -1,12 +1,12 @@
 /* xlib.c - XLIB Mode X library as used by Slicks 'N' Slide, DJGPP C version.
  *
- * C reimplementation of the asm files in src/og/xlib (the game's customised XLIB 06:
+ * C reimplementation of the asm files in src/watcom/xlib (the game's customised XLIB 06:
  * segments 25ee xmain, 2579 xrect, 25b9 xpbitmap, 25b0 xpbmbhnd, 256c xpbmregn,
  * 25e1 xplanes, 25e8 xpoint, and the non-XLIB helper 2f7a vgaretr).
  *
  * Based on XLIB (public domain) by Themie Gouthas et al.; rectangle code after
  * M. Abrash (DDJ); x_shift_rect by Matthew MacKenzie; triple buffering by
- * Tore Jahn Bastiansen. See notes/xlib.md (src/og and src/djgpp).
+ * Tore Jahn Bastiansen. See notes/xlib.md (src/watcom and src/djgpp).
  *
  * 16-bit semantics kept on purpose:
  *  - all video memory offsets are u16 and wrap at 64 KB like DI/SI did

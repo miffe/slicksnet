@@ -2,7 +2,7 @@
 # Ghidra lock files (present only while the project is open)
 *.lock
 *.lock~
-src/og/build/
+src/watcom/build/
 re/export/
 src/djgpp/build/
 src/sdl/build/

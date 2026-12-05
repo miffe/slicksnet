@@ -1,7 +1,7 @@
 # Package `ui` (DJGPP) – modules help, ui, lang
 
 `./build.sh check help ui lang`: compiles with zero errors and zero warnings (-Wall).
-The behaviour notes of the Watcom port (`src/og/notes/ui.md`) still apply unchanged – markup
+The behaviour notes of the Watcom port (`src/watcom/notes/ui.md`) still apply unchanged – markup
 parsing, the help key handling, dialogs and all kept original quirks are untouched.
 
 ## Mechanical conversion

@@ -2,7 +2,7 @@
 
 `./build.sh check sprite xms xmsimg`: compiles, no warnings. Not run-tested yet (needs xlib etc.).
 For the history of the 16-bit port (quirks kept from the original, Ghidra findings) see
-`src/og/notes/engine.md`; everything listed there is still preserved unless stated below.
+`src/watcom/notes/engine.md`; everything listed there is still preserved unless stated below.
 
 ## xms.c – XMS emulated with ordinary memory
 There is no point calling the real-mode XMS driver from protected mode, so the EMBs are plain

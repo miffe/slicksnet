@@ -3,14 +3,14 @@
 Read `/home/miffe/ai/Slicks n Slide/AGENTS.md` first. Repo root = `/home/miffe/ai/Slicks n Slide`.
 
 ## Goal
-`src/og/` is a working, faithful 16-bit Open Watcom reconstruction of the DOS game Slicks 'N' Slide 1.30D
+`src/watcom/` is a working, faithful 16-bit Open Watcom reconstruction of the DOS game Slicks 'N' Slide 1.30D
 (large model, runs identically to the original). Port it to **DJGPP** (i386-pc-msdosdjgpp-gcc 14, 32-bit
 protected mode under a DPMI host – CWSDPMI) in `src/djgpp/`, so that the DJGPP build **behaves exactly like the
 original game** with the original data files. Keep the code clean and readable, same module structure,
 same function names. Behaviour must not change: same game logic, timing, file formats, sound, graphics.
 
 ## Starting point
-`src/djgpp/` already contains copies of all `src/og/*.c/*.h`, unmodified except:
+`src/djgpp/` already contains copies of all `src/watcom/*.c/*.h`, unmodified except:
 - `types.h`: fixed-width types. **`i16`/`u16` = the original's 16-bit int/unsigned**; `uint`/`word` are now
   16-bit `uint16_t`; `long`/`ulong` 32-bit as before. Struct fields converted to `i16`. `#pragma pack(push,1)`.
 - all module headers: mechanically converted `int` → `i16`, `unsigned` → `u16`; `isr_t` → `DosxIsr`.
@@ -22,7 +22,7 @@ same function names. Behaviour must not change: same game logic, timing, file fo
   DJGPP's libc already has Borland-compatible conio (gotoxy, clrscr, textattr, cputs, putch, getch, kbhit,
   wherex), dos.h (getdate/gettime/struct date/time, sound/nosound/delay, int86 for register-only calls,
   enable/disable) and dir.h (findfirst/findnext/ffblk), pc.h (inportb/outportb).
-- `xlib.c` is a placeholder; `src/og/xlib/*.asm` must be rewritten (see xlib package).
+- `xlib.c` is a placeholder; `src/watcom/xlib/*.asm` must be rewritten (see xlib package).
 - `startup.c` is converted by the coordinator.
 
 ## Rules
@@ -30,7 +30,7 @@ same function names. Behaviour must not change: same game logic, timing, file fo
    your prompt). Don't edit other modules, `dosx.*`, `types.h`, `slicks.h`, `CMakeLists.txt`. If you need
    something there, write it in your notes file as a request (or add a static helper in your module).
 2. **Integer widths – the most important rule.** The original's `int` was 16-bit; DJGPP's is 32-bit.
-   - Every variable/global/parameter/return/field that was `int`/`unsigned` in src/og becomes `i16`/`u16`
+   - Every variable/global/parameter/return/field that was `int`/`unsigned` in src/watcom becomes `i16`/`u16`
      (or `int` only where it's clearly a small local counter/index whose range never exceeds 16 bits AND
      no overflow/wrap/truncation behaviour depends on it). `long` stays `long` (32-bit).
    - **Expressions**: in 16-bit code, `a * b`, `a + b`, `a << n` on ints wrapped at 16 bits *before* being
@@ -61,7 +61,7 @@ same function names. Behaviour must not change: same game logic, timing, file fo
    `dosx_dos_alloc()`.
 7. **Inline asm**: Watcom `_asm {}` / `#pragma aux` → GCC inline asm (AT&T syntax) or plain C. Prefer plain C
    where the asm only did port I/O or memory moves. Keep exact port I/O sequences.
-8. **Strings/data/initialisers, names, comments**: keep as in src/og (original addresses in comments).
+8. **Strings/data/initialisers, names, comments**: keep as in src/watcom (original addresses in comments).
 9. **Compile**: `cd src/djgpp && ./build.sh check M1 M2 ...` (compile-only per module, -Wall). Zero errors;
    fix warnings unless harmless. Other modules may not compile yet – that's fine, only yours must.
 10. **Notes**: write `src/djgpp/notes/<package>.md`: what changed beyond mechanical conversion, every place

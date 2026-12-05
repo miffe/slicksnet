@@ -5,7 +5,7 @@ Repo root below = `/home/miffe/ai/Slicks n Slide`.
 
 ## Goal
 Recreate the original game's source as clean, readable **C89 for Open Watcom v2** (16-bit DOS, large model) in
-`src/og/`, so that all modules together build into a SLICKS.EXE that **behaves exactly like the original**
+`src/watcom/`, so that all modules together build into a SLICKS.EXE that **behaves exactly like the original**
 (same game logic, file formats, timing, hardware handling) when run with the original data files.
 It does not need to be byte-identical, but it must be faithful: no simplifications, no "improvements",
 no dropped features (keep shareware/registered logic, version checks, error messages).
@@ -32,7 +32,7 @@ no dropped features (keep shareware/registered logic, version checks, error mess
 Do NOT open or modify the Ghidra project. Do not edit files outside your own modules except where stated.
 
 ## Files you own
-For each module `M` in your package: `src/og/M.c` (you create it) and `src/og/M.h` (generated stub – you own it
+For each module `M` in your package: `src/watcom/M.c` (you create it) and `src/watcom/M.h` (generated stub – you own it
 and should fix it up). Everything includes `"slicks.h"` (umbrella: Watcom CRT headers, `types.h`,
 `bcompat.h`, all module headers). Shared files you must NOT edit: `slicks.h`, `types.h`, `bcompat.[ch]`,
 `makefile` (exception: the XLIB package edits `ASM_OBJS`), other packages' modules.
@@ -81,12 +81,12 @@ and should fix it up). Everything includes `"slicks.h"` (umbrella: Watcom CRT he
 10. **Quality**: readable C – meaningful local names, `for`/`switch` instead of goto spaghetti, named constants
     (`#define`/`enum` at the top of your .c, or in your header if shared) for magic numbers you understand.
     No decompiler artifacts (`CONCAT22`, `extraout_`, `unaff_`, `in_DX`, `(char *)0x31080782` …) may remain.
-11. **Compile**: every .c you write must compile cleanly: `cd src/og && ./cc.sh M.c` (zero errors; fix warnings
+11. **Compile**: every .c you write must compile cleanly: `cd src/watcom && ./cc.sh M.c` (zero errors; fix warnings
     unless they're genuinely harmless). Unresolved calls into other modules are fine at this stage (no link).
     Compile often while working.
 
 ## Notes file (required)
-Write `src/og/notes/<package>.md` with:
+Write `src/watcom/notes/<package>.md` with:
 - status per function (done / partial / TODO and why), anything you could not port faithfully,
 - signature changes of functions other modules call, new/renamed/resized shared globals,
 - requests for other modules / bcompat (missing functions, wrong prototypes you noticed in their headers),

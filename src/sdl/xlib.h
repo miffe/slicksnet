@@ -1,5 +1,5 @@
 /* xlib.h - XLIB Mode X library as used by Slicks 'N' Slide (SDL: xlib.c, a C version of the
- * original asm files in src/og/xlib).
+ * original asm files in src/watcom/xlib).
  *
  * Based on XLIB (public domain) by Themie Gouthas et al.; the game's variant
  * passes bitmap/colour arguments BEFORE the page offset. All routines are

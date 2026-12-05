@@ -1,6 +1,6 @@
 # DJGPP port – package "front": tracklist, profiles, mainmenu, config, tuning
 
-Ported from `src/og` (see `src/og/notes/front.md` for the reconstruction notes: undiscovered
+Ported from `src/watcom` (see `src/watcom/notes/front.md` for the reconstruction notes: undiscovered
 functions, kept/fixed original bugs, file formats). `./build.sh check tracklist profiles mainmenu
 config tuning` compiles with **no errors and no warnings**. Nothing was run yet (other packages are
 not finished), so everything below is **untested at runtime**.
@@ -64,7 +64,7 @@ not finished), so everything below is **untested at runtime**.
 - None of the shared signatures changed compared with the Watcom port, apart from the `int`→`i16`
   already done in the headers. `keys_config_dialog(i16, i16)` (for hud) and `g_lang_strings` are
   declared in config.h.
-- The `GameOption.min` layout question from `src/og/notes/front.md` still applies. The code
+- The `GameOption.min` layout question from `src/watcom/notes/front.md` still applies. The code
   reads the high byte through `OPTION_MIN()`, which is endian-identical on x86.
 
 ## Risky / untested

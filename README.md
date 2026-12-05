@@ -10,7 +10,7 @@ it on modern systems and add network multiplayer.
 
 | Path | What |
 |---|---|
-| `src/og/` | C/asm source that builds with **Open Watcom v2** into a 16-bit DOS EXE behaving like the original |
+| `src/watcom/` | C/asm source that builds with **Open Watcom v2** into a 16-bit DOS EXE behaving like the original |
 | `src/djgpp/` | The same source as a 32-bit protected-mode DOS program (**DJGPP** + CWSDPMI) |
 | `src/sdl/` | **SDL3** port on an emulated-hardware layer: Linux, Windows, DOS and the web (Emscripten) from one tree |
 | `src/sdlnet/` | The SDL3 port with **network multiplayer** (deterministic lockstep) plus the Go master server (`src/sdlnet/server/`) that runs slicks.miffe.org |

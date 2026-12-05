@@ -1,4 +1,4 @@
-"""Function -> source module mapping for the Open Watcom port (src/og/).
+"""Function -> source module mapping for the Open Watcom port (src/watcom/).
 
 Run:  python3 -I re/scripts/port_modules.py   (from repo root)
 Writes re/port/modules.tsv  (entry, name, module, agent)

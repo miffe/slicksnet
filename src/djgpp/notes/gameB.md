@@ -1,6 +1,6 @@
 # Package gameB (DJGPP): race.c, ai.c, weapons.c, hud.c
 
-Ported from `src/og/` (see `src/og/notes/gameB.md` for the reconstruction notes, kept-on-purpose
+Ported from `src/watcom/` (see `src/watcom/notes/gameB.md` for the reconstruction notes, kept-on-purpose
 original bugs and signature changes – all still apply unchanged). `./build.sh check race ai weapons hud`
 compiles with zero warnings.
 

@@ -1,7 +1,7 @@
 # gameA (DJGPP): main, controls, loadgfx, track, top10, savegame
 
 All six modules compile with `./build.sh check main controls loadgfx track top10 savegame` and give no
-errors or warnings (-Wall). Nothing has been run yet. Read `src/og/notes/gameA.md` too: every
+errors or warnings (-Wall). Nothing has been run yet. Read `src/watcom/notes/gameA.md` too: every
 deviation and kept bug listed there still applies.
 
 ## Mechanical conversion
@@ -52,12 +52,12 @@ deviation and kept bug listed there still applies.
     table and return 0.
   - `load_track` then calls `fatal_error(path)` as before.
 - **SLICKS.REK name buffer:** the original read up to 60 name bytes into DS:05cf, a 60-byte
-  buffer. In the port `g_registered` is a single `byte` (tuning.c), so the src/og port overran it.
+  buffer. In the port `g_registered` is a single `byte` (tuning.c), so the src/watcom port overran it.
   - The name is now read into a local `char[61]` buffer (zeroed, so a name without a NUL cannot
     run off the end).
   - After validation and uppercasing, `g_registered = name[0]`. Nothing else reads the name
     (checked with grep), so the behaviour is the same.
-  - The src/og (Watcom) port still has this overrun: `src/og/main.c` writes up to 60 bytes into
+  - The src/watcom (Watcom) port still has this overrun: `src/watcom/main.c` writes up to 60 bytes into
     the 1-byte `g_registered`.
 - **Coloured exit text:** the BIOS `con_putch_attr` emulation was removed. It used Watcom's
   `bc_textattr`, which no longer exists. The port now uses DJGPP conio, which honours `textattr`

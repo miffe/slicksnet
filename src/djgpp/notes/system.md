@@ -2,7 +2,7 @@
 
 Modules: `kbd`, `joymouse`, `timer`, `syslib`, `mathutil`, `resfile`. All compile with
 `./build.sh check kbd joymouse timer syslib mathutil resfile`: 0 errors, 0 warnings.
-Not run-tested yet (needs the full link). See `src/og/notes/system.md` for the original-port notes; the
+Not run-tested yet (needs the full link). See `src/watcom/notes/system.md` for the original-port notes; the
 kept original bugs listed there are still kept.
 
 ## Interrupt handlers (kbd, timer)

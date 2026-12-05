@@ -12,7 +12,7 @@ endif()
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
-# Game modules (same layout as src/og; see re/port/modules.tsv). xlib is C here (no 16-bit asm).
+# Game modules (same layout as src/watcom; see re/port/modules.tsv). xlib is C here (no 16-bit asm).
 set(SLICKS_SOURCES
     dosx.c startup.c cpu.c xlib.c
     main.c controls.c loadgfx.c track.c top10.c savegame.c

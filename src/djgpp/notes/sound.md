@@ -1,7 +1,7 @@
 # DJGPP port – package "sound": sound.c (2793), music.c (2aee), blaster.c (2703)
 
 `./build.sh check sound music blaster`: compiles with no errors or warnings.
-The original-bug list and the signature changes in `src/og/notes/sound.md` still apply. They are
+The original-bug list and the signature changes in `src/watcom/notes/sound.md` still apply. They are
 kept unchanged here.
 
 ## Integer widths

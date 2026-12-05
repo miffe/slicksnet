@@ -2,9 +2,9 @@
 
 Inputs : re/export/{protos.tsv,dsrefs.tsv,c/*.c}, re/data/structs/*.json, re/port/modules.tsv
 Outputs: re/port/globals.tsv           every DS global used by game code, with owner module
-         src/og/types.h                typedefs + game structs (from re/data/structs)
-         src/og/<module>.h             prototypes + externs of the module's owned globals
-         src/og/slicks.h               umbrella header (types.h, bcompat.h, all module headers)
+         src/watcom/types.h                typedefs + game structs (from re/data/structs)
+         src/watcom/<module>.h             prototypes + externs of the module's owned globals
+         src/watcom/slicks.h               umbrella header (types.h, bcompat.h, all module headers)
 
 Module headers are only (re)generated when they don't exist yet, unless --force-headers is given,
 because porting agents edit them afterwards.
@@ -15,7 +15,7 @@ import glob, json, os, re, struct, sys
 from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, 'src/og')
+SRC = os.path.join(ROOT, 'src/watcom')
 EXP = os.path.join(ROOT, 're/export')
 RTL_STRUCTS = {'FILE', 'ffblk', 'date', 'dostime', 'VIDEOREC', 'FarHeapBlock'}
 BASE_SIZE = {'void': 0, 'char': 1, 'uchar': 1, 'byte': 1, 'short': 2, 'ushort': 2, 'int': 2, 'uint': 2,

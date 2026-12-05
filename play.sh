@@ -1,6 +1,6 @@
 #!/bin/sh
 # Play Slicks 'N' Slide.
-#   ./play.sh              Open Watcom build (src/og, 16-bit real mode) in DOSBox-X, built first if needed
+#   ./play.sh              Open Watcom build (src/watcom, 16-bit real mode) in DOSBox-X, built first if needed
 #   ./play.sh --djgpp      DJGPP build (src/djgpp, 32-bit protected mode + CWSDPMI) in DOSBox-X
 #   ./play.sh --sdl        SDL3 build for this machine (src/sdl, native window)
 #   ./play.sh --sdl-dos    SDL3 build for DOS (src/sdl, DJGPP + SDL3's DOS backend) in DOSBox-X
@@ -12,7 +12,7 @@
 set -e
 cd "$(dirname "$0")"
 
-TREE=og
+TREE=watcom
 MODE=""
 BUILD=""
 case "$1" in

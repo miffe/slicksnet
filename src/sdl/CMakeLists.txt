@@ -54,7 +54,7 @@ else()
 endif()
 
 # ---- game --------------------------------------------------------------------------------------------
-# Game modules (same layout as src/og / src/djgpp; see re/port/modules.tsv) + the platform layer.
+# Game modules (same layout as src/watcom / src/djgpp; see re/port/modules.tsv) + the platform layer.
 set(SLICKS_GAME_SOURCES
     startup.c cpu.c xlib.c
     main.c controls.c loadgfx.c track.c top10.c savegame.c
