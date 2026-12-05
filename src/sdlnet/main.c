@@ -47,6 +47,17 @@ static int bc_rand(void)
 }
 
 /* Borland srand(): low word = seed, high word = 0 */
+/* sdlnet: the full 32-bit RNG state (lockstep races start from an identical one) */
+u32 rng_state_get(void)
+{
+    return s_rand_seed;
+}
+
+void rng_state_set(u32 s)
+{
+    s_rand_seed = s;
+}
+
 static void bc_srand(uint seed)
 {
     s_rand_seed = seed;
@@ -374,6 +385,7 @@ int game_main(int argc, char **argv)
     load_game_graphics();
     load_slicks_dat();
     load_samples();
+    net_init();                     /* sdlnet: lockstep recording / replay (environment) */
     sort_track_names();
     shuffle_start_positions(1);
     memset(g_player_loaded_car, -1, sizeof(g_player_loaded_car));
@@ -398,6 +410,8 @@ int game_main(int argc, char **argv)
     tint_screen_rect(107, 74, 213, 172, 24, 24, 34, 40, g_palette_partii, g_x_visible_page_offs);
     font_set_color(palette_find_nearest(25, 25, 35, g_cur_palette), g_font_main, 0);
     g_447c = xms_save_screen_rect(0, 0, g_x_phys_pixel_width, g_x_phys_height);
+    if (net_replay_active())
+        net_replay_run();           /* sdlnet: replay a lockstep recording, then exit */
     font_print(221, 109, "/", g_font_main, 1, g_x_visible_page_offs);
     g_font_shadow_color = palette_find_nearest(12, 12, 12, g_cur_palette);
     palette_fade(0, 100, 5, g_palette_partii);

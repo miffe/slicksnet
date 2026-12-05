@@ -8,6 +8,7 @@ extern byte g_human_players[4]; /* DS:4453 player index of n-th human */
 
 /* functions (original address) */
 void read_player_joystick(signed char player, signed char dt); /* 1413:00ae */
+void read_local_joystick(signed char player, signed char dt); /* sdlnet: lockstep input sampling */
 void keyboard_to_controls(void); /* 1413:0ef8 */
 
 #endif

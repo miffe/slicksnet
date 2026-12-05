@@ -280,6 +280,49 @@ static void race_init(void)
     }
     g_race_clock = 0;
     g_timer_ticks = 0;
+    if (g_net_lockstep) {
+        /* sdlnet: state the original carried over from the previous race (or never initialised)
+         * must be identical on every machine of a lockstep race */
+        memset(s_fire_held, 0, sizeof s_fire_held);
+        memset(s_smoke_count, 0, sizeof s_smoke_count);
+        memset(s_collided_with, 0, sizeof s_collided_with);
+        memset(s_coasting, 0, sizeof s_coasting);
+        s_tmp = 0;
+        s_step = 0;
+    }
+}
+
+/* sdlnet: hash of the simulation state, compared between machines / platforms (netgame.c) */
+u32 race_state_hash(void)
+{
+    u32 h = 2166136261u, r = rng_state_get();
+    i16 p;
+
+    h = net_hash(h, &r, sizeof r);
+    h = net_hash(h, &g_race_clock, sizeof g_race_clock);
+    h = net_hash(h, g_player_state, sizeof g_player_state);
+    h = net_hash(h, g_player_x, sizeof g_player_x);
+    h = net_hash(h, g_player_y, sizeof g_player_y);
+    h = net_hash(h, g_player_vx, sizeof g_player_vx);
+    h = net_hash(h, g_player_vy, sizeof g_player_vy);
+    h = net_hash(h, g_player_speed, sizeof g_player_speed);
+    h = net_hash(h, g_player_heading, sizeof g_player_heading);
+    h = net_hash(h, g_player_laps, sizeof g_player_laps);
+    h = net_hash(h, g_finish_pos, sizeof g_finish_pos);
+    h = net_hash(h, g_best_lap, sizeof g_best_lap);
+    h = net_hash(h, g_player_weapon, sizeof g_player_weapon);
+    h = net_hash(h, g_player_money, sizeof g_player_money);
+    h = net_hash(h, g_player_points, sizeof g_player_points);
+    h = net_hash(h, g_player_upgrades, sizeof g_player_upgrades);
+    h = net_hash(h, g_2988, sizeof g_2988);
+    h = net_hash(h, g_2a50, sizeof g_2a50);
+    h = net_hash(h, &g_4510, sizeof g_4510);
+    h = net_hash(h, &g_sprite_count, sizeof g_sprite_count);
+    for (p = 0; p < 4; p++) {
+        h = net_hash(h, (const void *)&g_player_controls[p], sizeof(PlayerControls));
+        h = net_hash(h, s_proj[p], sizeof s_proj[p]);
+    }
+    return h;
 }
 
 /* wait for the next timer tick and compute the frame time */
@@ -294,6 +337,7 @@ static void wait_frame(void)
     if (s_dt > MAX_DT)
         s_dt = MAX_DT;
     s_last_ticks = g_timer_ticks;
+    net_frame_begin(&s_dt);         /* sdlnet: lockstep - dt and all humans' controls from the frame */
     g_race_clock += s_dt;
     if (s_total_ticks < 3000000L) {
         s_total_ticks += s_dt;
@@ -1274,6 +1318,11 @@ static void handle_keys(void)
     i16 res;
     char sel;
 
+    if (net_replay_active()) {      /* sdlnet: a replay only follows the recording (Esc quits) */
+        if (key == 0x01)
+            exit(0);
+        return;
+    }
     if (g_03be != 0 && key < 0x80) {
         if (key == 0x57 || key == 0x58) {           /* F11/F12 in demo: show the track maps */
             char layer = (char)(key - 0x57);
@@ -1358,7 +1407,9 @@ void race_main_loop(void)
         draw_cars();
         sprites_update_and_draw(0);
         handle_keys();
+        net_frame_end(&s_race_over);    /* sdlnet: frame events, state hash */
     } while (!s_race_over);
+    net_race_end();
     timer_set_rate(500);
     shuffle_start_positions(1);
 }
@@ -1654,7 +1705,8 @@ static i16 score_race(i16 track_index, const i16 *saved_type)
         draw_top10_list(0x28, 0x37);
         swap_pages();
         x_page_flip(0, 0);
-        wait_key_or_joystick();
+        if (!net_replay_active())   /* sdlnet: a replay doesn't wait for keys */
+            wait_key_or_joystick();
         x_page_flip(0, 0);
     }
     if (record) {
@@ -1686,10 +1738,11 @@ i16 play_race(char * track_name, i16 track_index)
             if (tuning_part_price(p, (char)i) > 0)
                 upgrades_available = 1;
     }
-    if (upgrades_available) {
+    if (upgrades_available && !net_skip_shop()) {
         palette_fade(90, 0, 2, g_cur_palette);
         tuning_shop();
     }
+    net_race_sync(track_name);      /* sdlnet: identical race setup + RNG on every machine */
     for (p = 0; p < 4; p++) {
         PlayerState *ps = &g_player_state[p];
         i32 cap = (i32)g_car_fuel_tank[p] * (i32)g_rule_fuel / 10;
@@ -1776,7 +1829,7 @@ i16 play_race(char * track_name, i16 track_index)
         palette_fade(0, 100, 3, g_palette_main);
 
         if (g_num_players > 0) {
-            if (g_03be == 0)
+            if (g_03be == 0 && !net_replay_active())
                 key = (signed char)wait_key_or_joystick();
             else
                 key = 0x44;
@@ -1834,6 +1887,10 @@ i16 play_race(char * track_name, i16 track_index)
 
     best = score_race(track_index, saved_type);
     setup_race_players(0, -1);
+    if (net_skip_shop()) {          /* sdlnet replay: no intermission / results screens */
+        reset_players_race_state();
+        return 0;
+    }
     if (g_playlist_pos < g_settings.playlist_count - 1 && intermission_menu(best) != 0)
         g_playlist_pos = g_settings.playlist_count;
     if (g_playlist_pos >= g_settings.playlist_count - 1) {

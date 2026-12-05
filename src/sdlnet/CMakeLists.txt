@@ -65,6 +65,7 @@ set(SLICKS_GAME_SOURCES
     sprite.c xms.c xmsimg.c
     kbd.c joymouse.c timer.c syslib.c mathutil.c resfile.c
     help.c ui.c lang.c
+    netgame.c
 )
 set(SLICKS_PLAT_SOURCES
     plat.c plat_vga.c plat_con.c plat_main.c
@@ -130,6 +131,8 @@ if(EMSCRIPTEN)
         -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=33554432 -sEXIT_RUNTIME=1
         # SDL's software framebuffer (used when WebGL is unavailable) calls Browser.createContext
         "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$Browser"
+        # ?env.X= / ?file.X= in web/shell.html (testing)
+        "-sEXPORTED_RUNTIME_METHODS=ENV,FS,addRunDependency,removeRunDependency"
         "SHELL:--shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html\""
         "SHELL:--preload-file \"${SLICKS_WEB_DATA}@/\"")
     # landing page (index.html -> Play -> SLICKS.html), its screenshots and the game's icon

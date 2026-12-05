@@ -18,13 +18,11 @@ static byte s_control_prev[4][4];       /* DS:62b1 previous accel/brake/left/rig
 
 /* 1413:00ae - read a human player's joystick into g_player_controls[player] and update edge flags.
    Firing is signalled by setting both left and right. */
-void read_player_joystick(signed char player, signed char dt)
+static void joystick_to_controls(signed char player, signed char dt, volatile PlayerControls *ctl)
 {
-    volatile PlayerControls *ctl = &g_player_controls[player];
     signed char stick = (signed char)(g_joystick_device[player] - 1);
     signed char jx, jy;   /* g_joy_x/g_joy_y are signed -100..100 */
     byte buttons;
-    int i;
 
     if ((signed char)g_player_type[player] < 0 && stick >= 0) {
         if (stick < GAMEPORT_STICKS) {
@@ -91,6 +89,22 @@ void read_player_joystick(signed char player, signed char dt)
             }
         }
     }
+}
+
+/* sdlnet: in a lockstep race the local joysticks feed g_net_local_ctl (sampled by netgame.c when it
+ * builds a frame); g_player_controls of human slots then only comes from the frames */
+void read_local_joystick(signed char player, signed char dt)
+{
+    joystick_to_controls(player, dt, &g_net_local_ctl[player]);
+}
+
+void read_player_joystick(signed char player, signed char dt)
+{
+    volatile PlayerControls *ctl = &g_player_controls[player];
+    int i;
+
+    if (!g_net_lockstep)
+        joystick_to_controls(player, dt, ctl);
 
     /* key-press edges of accel/brake/left/right */
     for (i = 0; i < 4; i++) {
@@ -113,7 +127,8 @@ void keyboard_to_controls(void)
     for (human = 0; human < 4; human++) {
         for (control = 0; control < 5; control++) {
             if (((byte *)&g_key_bindings[human])[control] == key)
-                ((byte *)&g_player_controls[(signed char)g_human_players[human]])[control] =
+                ((byte *)(g_net_lockstep ? &g_net_local_ctl[(signed char)g_human_players[human]]
+                                         : &g_player_controls[(signed char)g_human_players[human]]))[control] =
                     ((byte)g_last_scancode & 0x80) ^ 0x80;
         }
     }

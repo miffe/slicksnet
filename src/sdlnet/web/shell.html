@@ -27,7 +27,23 @@
     },
     print: function (text) { console.log(text); },
     printErr: function (text) { console.warn(text); },
-    onRuntimeInitialized: function () { canvas.focus(); }
+    onRuntimeInitialized: function () { canvas.focus(); },
+    // debugging/testing: ?env.NAME=value sets an environment variable, ?file.NAME=URL downloads a
+    // file into the in-memory file system before the game starts (e.g. a lockstep recording)
+    preRun: [function () {
+      new URLSearchParams(location.search).forEach(function (value, key) {
+        if (key.indexOf('env.') === 0) {
+          Module.ENV[key.slice(4)] = value;
+        } else if (key.indexOf('file.') === 0) {
+          var name = key.slice(5);
+          Module.addRunDependency('file ' + name);
+          fetch(value).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+            Module.FS.writeFile('/' + name, new Uint8Array(buf));
+            Module.removeRunDependency('file ' + name);
+          });
+        }
+      });
+    }]
   };
   // browsers only start audio after a user gesture: SDL resumes its AudioContext on the first one
   window.addEventListener('pointerdown', function () { canvas.focus(); });

@@ -53,5 +53,6 @@
 #include "xlib.h"
 #include "xms.h"
 #include "xmsimg.h"
+#include "netgame.h"
 
 #endif
