@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"embed"
 	"encoding/json"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/pion/webrtc/v4"
@@ -170,12 +172,33 @@ func serveFile(w http.ResponseWriter, r *http.Request, site fs.FS, started time.
 	if mod.IsZero() {
 		mod = started
 	}
-	if strings.HasSuffix(name, ".html") {
-		w.Header().Set("Cache-Control", "no-cache")
-	} else {
-		w.Header().Set("Cache-Control", "public, max-age=3600")
+	// Always revalidate (304 when unchanged): a cached SLICKS.js/.wasm from an older deployment would
+	// run old game code against the new server (e.g. other track checksums).
+	w.Header().Set("Cache-Control", "no-cache")
+	if tag := etagFor(name, st, rs); tag != "" {
+		w.Header().Set("ETag", tag)
 	}
 	http.ServeContent(w, r, name, mod, rs)
+}
+
+// content-hash ETags, computed once per file version (name, size, mod time)
+var etags sync.Map
+
+func etagFor(name string, st fs.FileInfo, rs io.ReadSeeker) string {
+	key := fmt.Sprintf("%s|%d|%d", name, st.Size(), st.ModTime().UnixNano())
+	if t, ok := etags.Load(key); ok {
+		return t.(string)
+	}
+	h := sha256.New()
+	if _, err := io.Copy(h, rs); err != nil {
+		return ""
+	}
+	if _, err := rs.Seek(0, io.SeekStart); err != nil {
+		return ""
+	}
+	t := fmt.Sprintf("\"%x\"", h.Sum(nil)[:12])
+	etags.Store(key, t)
+	return t
 }
 
 // GameJSON is the JSON form of a listed game.
