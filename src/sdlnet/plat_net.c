@@ -10,7 +10,6 @@
 #include "plat_net.h"
 
 static char s_err[128];
-static int s_inited;
 
 const char *plat_net_error(void)
 {
@@ -86,6 +85,7 @@ typedef int sock_t;
 #endif
 
 #define MAX_SOCKS 8
+static int s_inited;
 static sock_t s_socks[MAX_SOCKS];
 static int s_used[MAX_SOCKS];
 
