@@ -23,7 +23,8 @@ data is `data.txt`: CRC32 of `SLICKS.000`, `SLICKS.DAT` and every `data/*.SS` tr
 | `-http` | `:8080` | HTTP (site, `/api/games`, `POST /api/rtc`); plain HTTP, meant behind a reverse proxy |
 | `-udp` | `:27651` | the single UDP port: game protocol (0x53), STUN (0x00-0x03) and WebRTC ICE/DTLS (0x14-0x3F) |
 | `-name` | `Slicks master server` | name reported by the API |
-| `-public-ip` | | public IPv4 advertised in WebRTC ICE candidates when the host is behind NAT/port forward |
+| `-public-ip` | | public IPv4 **or host name** advertised in WebRTC ICE candidates when the host is behind NAT/port forward; a host name (e.g. dynamic DNS) is resolved at start and every `-public-ip-refresh` |
+| `-public-ip-refresh` | `5m` | how often a `-public-ip` host name is resolved again (new browser connections use the new address) |
 | `-www DIR` | | serve the site from a directory instead of the embedded one (development) |
 | `-v` | | debug logging |
 
@@ -64,7 +65,7 @@ Description=Slicks 'N' Slide master server
 After=network.target
 
 [Service]
-ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -name "My Slicks server" -public-ip 203.0.113.7
+ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -name "My Slicks server" -public-ip slicks.miffe.org
 DynamicUser=yes
 Restart=on-failure
 NoNewPrivileges=yes

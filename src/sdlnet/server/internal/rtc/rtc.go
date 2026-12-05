@@ -36,7 +36,7 @@ type Config struct {
 
 // Bridge accepts SDP offers and bridges the resulting connections.
 type Bridge struct {
-	api *webrtc.API
+	api atomic.Pointer[webrtc.API] // rebuilt by SetPublicIP; existing connections keep theirs
 	cfg Config
 	log *slog.Logger
 	seq atomic.Uint64
@@ -47,15 +47,23 @@ func New(cfg Config) (*Bridge, error) {
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
 	}
+	b := &Bridge{cfg: cfg, log: cfg.Logger}
+	b.SetPublicIP(cfg.PublicIP)
+	return b, nil
+}
+
+// SetPublicIP sets the IPv4 address advertised in ICE host candidates ("" = the interfaces' own).
+// Connections created afterwards use it; existing ones are not affected.
+func (b *Bridge) SetPublicIP(ip string) {
 	se := webrtc.SettingEngine{}
-	se.SetICEUDPMux(cfg.Mux)
+	se.SetICEUDPMux(b.cfg.Mux)
 	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
 	se.SetICEMulticastDNSMode(0) // disabled
-	se.SetIncludeLoopbackCandidate(cfg.Loopback)
-	if cfg.PublicIP != "" {
-		se.SetNAT1To1IPs([]string{cfg.PublicIP}, webrtc.ICECandidateTypeHost)
+	se.SetIncludeLoopbackCandidate(b.cfg.Loopback)
+	if ip != "" {
+		se.SetNAT1To1IPs([]string{ip}, webrtc.ICECandidateTypeHost)
 	}
-	return &Bridge{api: webrtc.NewAPI(webrtc.WithSettingEngine(se)), cfg: cfg, log: cfg.Logger}, nil
+	b.api.Store(webrtc.NewAPI(webrtc.WithSettingEngine(se)))
 }
 
 // endpoint is a WebRTC peer as seen by the protocol layer.
@@ -108,7 +116,7 @@ func (e *endpoint) writer() {
 
 // Offer handles one non-trickle SDP offer and returns the answer once ICE gathering is complete.
 func (b *Bridge) Offer(ctx context.Context, offer webrtc.SessionDescription) (*webrtc.SessionDescription, error) {
-	pc, err := b.api.NewPeerConnection(webrtc.Configuration{})
+	pc, err := b.api.Load().NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
 		return nil, err
 	}

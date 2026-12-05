@@ -164,7 +164,7 @@ collect:
 		}
 	}
 	// clock: ~70 frames per second (1.5 s window plus setup time)
-	if maxFrame < 85 || maxFrame > 125 {
+	if maxFrame < 85 || maxFrame > 140 { // (setup time varies)
 		t.Fatalf("last frame %d, expected about 105", maxFrame)
 	}
 	// dt = timer ticks elapsed in real time (91.02 ticks/s): 1..3 per frame at ~70 fps

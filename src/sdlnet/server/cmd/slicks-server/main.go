@@ -6,7 +6,9 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -22,7 +24,8 @@ func main() {
 	httpAddr := flag.String("http", ":8080", "HTTP listen address (behind a reverse proxy)")
 	udpAddr := flag.String("udp", ":27651", "UDP listen address (game protocol, STUN and WebRTC)")
 	name := flag.String("name", "Slicks master server", "server name")
-	publicIP := flag.String("public-ip", "", "public IPv4 to advertise in WebRTC ICE candidates (behind NAT)")
+	publicIP := flag.String("public-ip", "", "public IPv4 or host name to advertise in WebRTC ICE candidates (behind NAT); a host name is resolved periodically")
+	refresh := flag.Duration("public-ip-refresh", 5*time.Minute, "how often a -public-ip host name is resolved again")
 	www := flag.String("www", "", "serve the site from this directory instead of the embedded one")
 	verbose := flag.Bool("v", false, "debug logging")
 	flag.Parse()
@@ -32,15 +35,29 @@ func main() {
 		lvl = slog.LevelDebug
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: lvl}))
-	if err := run(log, *httpAddr, *udpAddr, *name, *publicIP, *www); err != nil {
+	if err := run(log, *httpAddr, *udpAddr, *name, *publicIP, *refresh, *www); err != nil {
 		log.Error("fatal", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(log *slog.Logger, httpAddr, udpAddr, name, publicIP, www string) error {
+func run(log *slog.Logger, httpAddr, udpAddr, name, publicIP string, refresh time.Duration, www string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// -public-ip may be a host name (e.g. a dynamic DNS name): resolve it now and again periodically
+	publicHost := ""
+	if publicIP != "" && net.ParseIP(publicIP) == nil {
+		publicHost = publicIP
+		ip, err := resolveIPv4(ctx, publicHost)
+		if err != nil {
+			log.Warn("can't resolve -public-ip; WebRTC advertises the local addresses until it resolves",
+				"host", publicHost, "err", err)
+		} else {
+			log.Info("public ip", "host", publicHost, "ip", ip)
+		}
+		publicIP = ip
+	}
 
 	data := web.EmbeddedData()
 	if !data.Valid {
@@ -56,6 +73,31 @@ func run(log *slog.Logger, httpAddr, udpAddr, name, publicIP, www string) error 
 	}
 	hs := &http.Server{Addr: httpAddr, ReadHeaderTimeout: 10 * time.Second, Handler: web.Handler(web.Config{
 		Site: site, Name: name, Games: srv.Lobby, RTC: srv.RTC, Logger: log})}
+
+	if publicHost != "" && refresh > 0 {
+		go func() {
+			current := publicIP
+			t := time.NewTicker(refresh)
+			defer t.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+				ip, err := resolveIPv4(ctx, publicHost)
+				if err != nil {
+					log.Warn("can't resolve -public-ip, keeping the old address", "host", publicHost, "err", err)
+					continue
+				}
+				if ip != current {
+					log.Info("public ip changed", "host", publicHost, "old", current, "new", ip)
+					srv.RTC.SetPublicIP(ip)
+					current = ip
+				}
+			}
+		}()
+	}
 
 	done := make(chan struct{})
 	go func() { srv.Run(ctx); close(done) }()
@@ -78,4 +120,18 @@ func run(log *slog.Logger, httpAddr, udpAddr, name, publicIP, www string) error 
 	}
 	<-done
 	return nil
+}
+
+// resolveIPv4 returns the first IPv4 address of host.
+func resolveIPv4(ctx context.Context, host string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	ips, err := net.DefaultResolver.LookupIP(ctx, "ip4", host)
+	if err != nil {
+		return "", err
+	}
+	if len(ips) == 0 {
+		return "", fmt.Errorf("no IPv4 address for %s", host)
+	}
+	return ips[0].String(), nil
 }
