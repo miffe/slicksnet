@@ -185,7 +185,8 @@ and function names. Porting rules: `re/port/DJGPP_INSTRUCTIONS.md`; per-package 
 ## SDL3 port (`src/sdl/`)
 
 The DJGPP source on **SDL3**, one source tree for four targets: DOS (DJGPP + SDL3's DOS backend), the Linux
-host, 64-bit Windows (x86_64-w64-mingw32-gcc) and the web (Emscripten, ASYNCIFY, data preloaded to MEMFS). Rules: `re/port/SDL_INSTRUCTIONS.md`; notes: `src/sdl/notes/*.md`
+host, 64-bit Windows (x86_64-w64-mingw32-gcc) and the web (Emscripten, ASYNCIFY, data preloaded to MEMFS;
+the deployable site is `src/sdl/build/web_release/www/`). Rules: `re/port/SDL_INSTRUCTIONS.md`; notes: `src/sdl/notes/*.md`
 (start with `integration.md`).
 
 - **Emulated PC hardware**: `plat.h` is the contract. The game code keeps its port I/O (`outp/inp` → VGA

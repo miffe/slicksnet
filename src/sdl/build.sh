@@ -4,7 +4,7 @@
 #       host  -> build/host_release/SLICKS          (system SDL3, USE_PLATFORM_SDL=ON)
 #       djgpp -> build/djgpp_release/SLICKS.exe     (+ CWSDPMI.EXE; SDL3 downloaded, static)
 #       mingw -> build/mingw_release/SLICKS.exe     (SDL3 downloaded, static)
-#       web   -> build/web_release/SLICKS.html (+ .js .wasm .data; Emscripten, SDL3 downloaded)
+#       web   -> build/web_release/www/ (everything for a web server, nothing else; Emscripten, SDL3 downloaded)
 #   ./build.sh [TARGET] check M...   compile only the given modules (e.g. ./build.sh check xlib plat)
 #   ./build.sh clean                 remove all build directories (keeps the SDL download)
 set -e

@@ -3,7 +3,7 @@
 #   ./run.sh [TARGET] [OPTIONS] [-- ARGS]
 #   TARGET:  --host (default; build/host_release/SLICKS), --djgpp (DOSBox-X, build/djgpp_release/SLICKS.exe
 #            + CWSDPMI), --mingw (Wine, build/mingw_release/SLICKS.exe), --og (original data/SLICKS.EXE in DOSBox-X),
-#            --web (serves build/web_release on http://localhost:$PORT/, default port 8000;
+#            --web (serves build/web_release/www on http://localhost:$PORT/, default port 8000;
 #            the game data is inside SLICKS.data, build/run is not used)
 #   --debug          use the *_debug build
 #   --headless       no window/audio (SDL dummy drivers / DOSBox-X without window); prints stdout
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ $T = web ]; then
-    W="build/web_$B"
+    W="build/web_$B/www"
     [ -f "$W/SLICKS.html" ] || { echo "$W/SLICKS.html missing - run ./build.sh web first" >&2; exit 1; }
     [ "$PREPARE" = 1 ] && exit 0
     PORT=${PORT:-8000}

@@ -121,6 +121,9 @@ if(EMSCRIPTEN)
     endforeach()
     add_custom_target(slicks_web_data DEPENDS ${_staged})
     add_dependencies(slicks slicks_web_data)
+    # Everything to put on a web server, and nothing else, ends up in <build dir>/www
+    set(SLICKS_WEB_OUT "${CMAKE_CURRENT_BINARY_DIR}/www")
+    set_target_properties(slicks PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${SLICKS_WEB_OUT}")
     set_target_properties(slicks PROPERTIES SUFFIX ".html" LINK_DEPENDS "${_staged};${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html")
     target_link_options(slicks PRIVATE
         -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1048576
@@ -132,15 +135,15 @@ if(EMSCRIPTEN)
     # landing page (index.html -> Play -> SLICKS.html), its screenshots and the game's icon
     set(_page "")
     foreach(f index.html title.webp race.webp)
-        add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${f}"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/web/${f}" "${CMAKE_CURRENT_BINARY_DIR}/${f}"
+        add_custom_command(OUTPUT "${SLICKS_WEB_OUT}/${f}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/web/${f}" "${SLICKS_WEB_OUT}/${f}"
             DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/${f}" VERBATIM)
-        list(APPEND _page "${CMAKE_CURRENT_BINARY_DIR}/${f}")
+        list(APPEND _page "${SLICKS_WEB_OUT}/${f}")
     endforeach()
-    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/favicon.ico"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../../data/SLICKS.ICO" "${CMAKE_CURRENT_BINARY_DIR}/favicon.ico"
+    add_custom_command(OUTPUT "${SLICKS_WEB_OUT}/favicon.ico"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../../data/SLICKS.ICO" "${SLICKS_WEB_OUT}/favicon.ico"
         DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../data/SLICKS.ICO" VERBATIM)
-    add_custom_target(slicks_web_page ALL DEPENDS ${_page} "${CMAKE_CURRENT_BINARY_DIR}/favicon.ico")
+    add_custom_target(slicks_web_page ALL DEPENDS ${_page} "${SLICKS_WEB_OUT}/favicon.ico")
 endif()
 
 if(DJGPP)

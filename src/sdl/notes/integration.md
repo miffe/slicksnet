@@ -54,7 +54,7 @@ Porting rules given to the agents: `re/port/SDL_INSTRUCTIONS.md`.
 
 ## Web (Emscripten)
 - Preset `web_release`/`web_debug` (`cmake/toolchain-emscripten.cmake` wraps Emscripten's own toolchain
-  file, found next to `emcc`); `./build.sh web` → `build/web_release/SLICKS.{html,js,wasm,data}`. SDL3 is
+  file, found next to `emcc`); `./build.sh web` → `build/web_release/www/`: exactly the files for a web server (index.html, title.webp, race.webp, favicon.ico, SLICKS.{html,js,wasm,data}), nothing else. SDL3 is
   downloaded like for DOS/Windows. `./run.sh --web` / `./play.sh --sdl-web` serve it on localhost:8000.
 - The game stays one blocking program: `-sASYNCIFY`; `plat_idle()` sleeps through SDL_DelayNS (→
   emscripten_sleep) and `plat_poll()` yields at least every 10 ms (tight `inp(0x3DA)` loops).
