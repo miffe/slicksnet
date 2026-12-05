@@ -35,6 +35,9 @@
 - Pad keys read as held for at least 100 ms (`PAD_KEY_MIN_DOWN_NS`) instead of the keyboard's
   150 ms: kbd_get_key repeats a key held for 2 BIOS ticks (110 ms+), so 150 ms made one quick
   button press count twice. Text input (profile names) still needs a keyboard.
+- `kbd_get_key` (kbd.c) waits `KBD_REPEAT_DELAY_TICKS` (6 ticks, ~330 ms) before the first repeat
+  of a held menu key, then repeats at the caller's rate; the original repeated after 2 ticks, so
+  normal taps (keyboard or pad) often moved two steps.
 
 ## Testing
 `SLICKS_TEST_PADS=N` attaches N SDL virtual gamepads (in-process only) and

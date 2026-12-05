@@ -74,6 +74,8 @@ static void kbd_isr(void)
     }
 }
 
+#define KBD_REPEAT_DELAY_TICKS 6     /* sdlnet: ~330 ms before a held menu key repeats */
+
 /* 2e14:000c - auto-repeating key poll for menus: returns the scancode of the key held down
  * (0 if none, or a release code); after the first report the same key is reported again
  * only every repeat_ticks BIOS ticks. */
@@ -85,9 +87,14 @@ char kbd_get_key(uchar repeat_ticks)
         return 0;
     }
     if (g_kbd_repeating) {
-        if ((i32)(g_kbd_repeat_ticks + repeat_ticks) >= (i32)BIOS_TICKS)
+        /* sdlnet: the first repeat only after KBD_REPEAT_DELAY_TICKS (the original repeated after
+         * 2 ticks, so a normal tap - which the platform holds for at least 100-150 ms - often
+         * counted twice) */
+        if ((i32)(g_kbd_repeat_ticks + (g_kbd_repeating == 1 ? KBD_REPEAT_DELAY_TICKS : repeat_ticks)) >=
+            (i32)BIOS_TICKS)
             return 0;
         g_kbd_repeat_ticks = BIOS_TICKS;
+        g_kbd_repeating = 2;
     } else {
         g_kbd_repeating = 1;
     }
