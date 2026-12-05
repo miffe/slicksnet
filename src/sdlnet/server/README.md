@@ -86,7 +86,7 @@ WantedBy=multi-user.target
 - `RELAY`: client -> server carries the host's game id. Server -> in-game host carries a per-client
   token (allocated by the server) instead; the host answers with the same token. Server -> client
   carries the game id again.
-- Relayed owner messages (MATCH, RACE_SETUP, NEXT) and SHOP_DONE go to every peer except the sender;
+- Relayed owner messages (MATCH, RACE_SETUP, NEXT) and SHOP_DONE go to every peer, the sender included (the game waits for its own copy);
   CHAT goes to everybody. A rejected MATCH (unknown track / CRC) is answered to the owner with a CHAT
   "server: ...". When the owner of a server-hosted session leaves, the others receive REFUSE
   ("the host left").

@@ -24,8 +24,25 @@ int  netclient_discover_start(void);
 int  netclient_discover_poll(NetHostInfo *out, int max, uint32_t now);
 void netclient_discover_stop(void);
 
-int  netclient_connect(const PlatAddr *host, int nlocal, uint8_t players[][NETP_PLAYER_SIZE],
+/* connect to an authority: an in-game host (session 0) or a session on the master server */
+int  netclient_connect(const PlatAddr *host, uint8_t session, int nlocal, uint8_t players[][NETP_PLAYER_SIZE],
                        uint32_t crc000, uint32_t crcdat, uint32_t now);
+
+/* master server (same socket as the game, so its NAT mapping is the one introduced to hosts) */
+typedef struct NetGameInfo {
+    uint32_t id;
+    char name[25];
+    uint8_t humans, max, state, kind;   /* kind 0 server-hosted, 1 in-game host */
+    PlatAddr addr;
+} NetGameInfo;
+int  netclient_master(const PlatAddr *master);      /* opens the socket; 0 = ok */
+void netclient_list_request(uint32_t now);
+int  netclient_list(NetGameInfo *out, int max);      /* games of the newest LISTED */
+void netclient_create(const char *name);
+void netclient_connect_game(uint32_t game_id);       /* CONNECT: answered by CREATED / INTRODUCE */
+int  netclient_created(void);                        /* session from CREATED: -1 none yet, 0 refused */
+int  netclient_introduced(PlatAddr *host);           /* 1 = INTRODUCE received (host's public address) */
+void netclient_use_relay(uint32_t game_id);          /* reach the in-game host through the master */
 void netclient_close(void);                 /* sends LEAVE */
 void netclient_poll(uint32_t now);
 int  netclient_state(void);

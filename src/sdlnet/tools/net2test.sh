@@ -4,6 +4,9 @@
 # screenshots OUTDIR/A*.png / B*.png, frame hashes OUTDIR/hashA.txt / hashB.txt (compared at the end).
 # Silent (no audio). Needs the host build and the client's build.
 #   tools/net2test.sh [CLIENT] [OUTDIR]
+# Environment: A_AUTO / B_AUTO override SLICKS_NETAUTO of the host side / the client
+# (default host:2 / join), MASTER=host:port sets SLICKS_MASTER for both (B_MASTER for the client,
+# e.g. 10.0.2.2:port from inside DOSBox-X).
 set -e
 cd "$(dirname "$0")/.."
 G=$(pwd)
@@ -25,17 +28,17 @@ Xvfb :91 -screen 0 1024x768x24 >/dev/null 2>&1 & XA=$!
 Xvfb :92 -screen 0 1024x768x24 >/dev/null 2>&1 & XB=$!
 sleep 1
 (cd "$OUT/runA" && env -u WAYLAND_DISPLAY DISPLAY=:91 SDL_VIDEO_DRIVER=x11 SDL_AUDIO_DRIVER=dummy SLICKS_NOAUDIO=1 \
-    SLICKS_DEBUG=1 SLICKS_NETAUTO=host:2 SLICKS_NETHASH="$OUT/hashA.txt" ./SLICKS > "$OUT/outA.txt" 2>&1) & PA=$!
+    SLICKS_DEBUG=1 SLICKS_NETAUTO=${A_AUTO:-host:2} SLICKS_MASTER=${MASTER:-} SLICKS_NETHASH="$OUT/hashA.txt" ./SLICKS > "$OUT/outA.txt" 2>&1) & PA=$!
 sleep 3
 cd "$OUT/runB"
 case $CL in
     host)  env -u WAYLAND_DISPLAY DISPLAY=:92 SDL_VIDEO_DRIVER=x11 SDL_AUDIO_DRIVER=dummy SLICKS_NOAUDIO=1 SLICKS_DEBUG=1 \
-               SLICKS_NETAUTO=join SLICKS_NETHASH="$OUT/hashB.txt" ./SLICKS > "$OUT/outB.txt" 2>&1 & ;;
-    mingw) env -u WAYLAND_DISPLAY DISPLAY=:92 WINEDEBUG=-all SLICKS_NOAUDIO=1 SLICKS_DEBUG=1 SLICKS_NETAUTO=join \
+               SLICKS_NETAUTO=${B_AUTO:-join} SLICKS_MASTER=${B_MASTER:-${MASTER:-}} ${FORCE_RELAY:+SLICKS_FORCE_RELAY=1} SLICKS_NETHASH="$OUT/hashB.txt" ./SLICKS > "$OUT/outB.txt" 2>&1 & ;;
+    mingw) env -u WAYLAND_DISPLAY DISPLAY=:92 WINEDEBUG=-all SLICKS_NOAUDIO=1 SLICKS_DEBUG=1 SLICKS_NETAUTO=${B_AUTO:-join} SLICKS_MASTER=${B_MASTER:-${MASTER:-}} \
                SLICKS_NETHASH=HASH.TXT wine ./SLICKS.EXE > "$OUT/outB.txt" 2>&1 & ;;
     djgpp) env -u WAYLAND_DISPLAY DISPLAY=:92 SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy dosbox-x -conf "$G/dosbox.conf" -nomenu \
                -set "mixer nosound=true" -set "midi mididevice=none" -fastlaunch -c "mount c \"$OUT/runB\"" -c "c:" \
-               -c "NE2000.COM 0x60 3 0x300 > NUL" -c "set SLICKS_DEBUG=1" -c "set SLICKS_NETAUTO=join:10.0.2.2" \
+               -c "NE2000.COM 0x60 3 0x300 > NUL" -c "set SLICKS_DEBUG=1" -c "set SLICKS_NETAUTO=${B_AUTO:-join:10.0.2.2}" -c "set SLICKS_MASTER=${B_MASTER:-}" \
                -c "set SLICKS_NETHASH=HASH.TXT" -c "set SLICKS_EXIT_AFTER=$((WAIT + 25))" -c "SLICKS.EXE > OUT.TXT" >/dev/null 2>&1 & ;;
 esac
 PB=$!

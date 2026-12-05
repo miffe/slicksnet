@@ -5,10 +5,12 @@
 #define NETAUTH_H
 
 #include <stdint.h>
+#include "plat_net.h"
 
 int  netauth_start(const char *name, uint16_t port);  /* 0 = ok */
 void netauth_stop(void);
 int  netauth_running(void);
+void netauth_set_master(const PlatAddr *master);   /* list the game there (REGISTER), accept INTRODUCE/RELAY */
 void netauth_poll(uint32_t now_ms);
 const char *netauth_error(void);
 

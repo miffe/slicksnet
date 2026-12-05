@@ -5,6 +5,7 @@
 #include "slicks.h"
 #include "netproto.h"
 #include "netclient.h"
+#include "netauth.h"
 
 #define KEY_ESC     0x01
 #define KEY_ENTER   0x1c
@@ -155,6 +156,7 @@ static void lobby(void)
         }
         if ((key == KEY_ENTER || key == KEY_SPACE) && st == NC_JOINED && net_is_owner())
             net_send_match();
+        net_join_check_relay();
         if (s_auto_start && st == NC_JOINED && net_is_owner() && l.state == 0) {
             i16 s, humans = 0;
             for (s = 0; s < 4; s++)
@@ -216,7 +218,103 @@ static void browse_lan(void)
     netclient_discover_stop();
 }
 
-/* ---- test automation: SLICKS_NETAUTO=host:N | join ---------------------------------------------- */
+/* NET.CFG: line 1 the last "join by address" host, line 2 the master server */
+static void netcfg(char *addr, int addr_size, char *master, int master_size, int write)
+{
+    FILE *fp = fopen("NET.CFG", write ? "w" : "r");
+
+    if (!fp)
+        return;
+    if (write) {
+        fprintf(fp, "%s\n%s\n", addr, master);
+    } else {
+        if (fgets(addr, addr_size, fp))
+            addr[strcspn(addr, "\r\n")] = 0;
+        if (fgets(master, master_size, fp))
+            master[strcspn(master, "\r\n")] = 0;
+    }
+    fclose(fp);
+}
+
+/* ---- Internet games (master server) ------------------------------------------------------------- */
+static void internet_games(void)
+{
+    NetGameInfo games[16];
+    i16 n = 0, sel = 0;
+    u32 t_list = 0;
+
+    screen_begin("INTERNET GAMES");
+    line(90, "CONTACTING THE SERVER...", s_col_dim);
+    screen_end();
+    if (net_master_resolve() != 0) {
+        show_message(net_status());
+        return;
+    }
+    for (;;) {
+        i16 i, key;
+        char text[56];
+        if (t_list == 0 || plat_ticks_ms() - t_list > 2000) {
+            netclient_list_request(plat_ticks_ms());
+            t_list = plat_ticks_ms();
+        }
+        netclient_poll(plat_ticks_ms());
+        n = (i16)netclient_list(games, 8);
+        if (sel > n)
+            sel = n;
+        screen_begin("INTERNET GAMES");
+        snprintf(text, sizeof text, "SERVER: %.40s", net_master_name());
+        line(PANEL_Y1 + 22, text, s_col_dim);
+        for (i = 0; i <= n; i++) {
+            if (i == 0)
+                snprintf(text, sizeof text, "CREATE A GAME ON THE SERVER");
+            else
+                snprintf(text, sizeof text, "%.24s  %d/4%s%s", games[i - 1].name, games[i - 1].humans,
+                         games[i - 1].kind ? "" : "  (SERVER)", games[i - 1].state ? "  (PLAYING)" : "");
+            if (i == sel)
+                draw_bevel_panel(50, 66 + i * 12 - 3, 220, 12, 50, 10, 10, g_x_hidden_page_offs);
+            line(66 + i * 12, text, i == sel ? s_col_hi : s_col_text);
+        }
+        line(PANEL_Y2 - 12, "ENTER: JOIN / CREATE   ESC: BACK", s_col_dim);
+        screen_end();
+        plat_idle();
+        key = kbd_get_key(2);
+        if (key == KEY_UP && sel > 0)
+            sel--;
+        else if (key == KEY_DOWN && sel < n)
+            sel++;
+        else if (key == KEY_ESC)
+            return;
+        else if (key == KEY_ENTER || key == KEY_SPACE) {
+            u32 ip;
+            u16 port;
+            int rc = sel == 0 ? net_create_server_game()
+                              : net_join_listed(games[sel - 1].id, games[sel - 1].kind, &ip, &port);
+            if (rc != 0)
+                show_message(net_status());
+            else
+                lobby();
+            return;
+        }
+    }
+}
+
+static void master_address(void)
+{
+    char addr[40] = "", master[64];
+
+    strcpy(master, net_master_name());
+    netcfg(addr, sizeof addr, master, sizeof master, 0);
+    screen_begin("MASTER SERVER");
+    line(70, "INTERNET GAMES SERVER:", s_col_text);
+    screen_end();
+    x_page_flip(0, 0);
+    if (text_input_dialog(70, 90, "", master, 40, g_font_main, TI_KEEP_TEXT) < 0 || !master[0])
+        return;
+    netcfg(addr, sizeof addr, master, sizeof master, 1);
+    net_master_reset();
+}
+
+/* ---- test automation: SLICKS_NETAUTO=host:N | join | join:ADDR | server-create:N | inet-join ----- */
 void net_auto(void)
 {
     const char *a = getenv("SLICKS_NETAUTO");
@@ -226,6 +324,32 @@ void net_auto(void)
     if (strncmp(a, "host", 4) == 0) {
         s_auto_start = (i16)(a[4] == ':' ? atoi(a + 5) : 2);
         if (net_start_host() != 0)
+            fatal_error(net_status());
+        lobby();
+    } else if (strncmp(a, "server-create", 13) == 0) {
+        s_auto_start = (i16)(a[13] == ':' ? atoi(a + 14) : 2);
+        if (net_create_server_game() != 0)
+            fatal_error(net_status());
+        lobby();
+    } else if (strcmp(a, "inet-join") == 0) {
+        NetGameInfo g;
+        u32 t0 = plat_ticks_ms(), tl = 0, ip;
+        u16 port;
+        if (net_master_resolve() != 0)
+            fatal_error(net_status());
+        for (;;) {
+            if (plat_ticks_ms() - tl > 1000) {
+                netclient_list_request(plat_ticks_ms());
+                tl = plat_ticks_ms();
+            }
+            netclient_poll(plat_ticks_ms());
+            if (netclient_list(&g, 1) == 1)
+                break;
+            if (plat_ticks_ms() - t0 > 15000)
+                fatal_error("SLICKS_NETAUTO: no Internet game listed");
+            plat_idle();
+        }
+        if (net_join_listed(g.id, g.kind, &ip, &port) != 0)
             fatal_error(net_status());
         lobby();
     } else if (strncmp(a, "join:", 5) == 0) {
@@ -255,24 +379,19 @@ void net_auto(void)
 static void join_address(void)
 {
     static char addr[40];
+    char master[64] = "";
     FILE *fp;
     u32 ip;
 
-    if (!addr[0] && (fp = fopen("NET.CFG", "r")) != NULL) {
-        if (fgets(addr, sizeof addr, fp))
-            addr[strcspn(addr, "\r\n")] = 0;
-        fclose(fp);
-    }
+    netcfg(addr, sizeof addr, master, sizeof master, 0);
     screen_begin("JOIN BY ADDRESS");
     line(70, "HOST NAME OR IP ADDRESS:", s_col_text);
     screen_end();
     x_page_flip(0, 0);              /* the input is drawn on the visible page */
     if (text_input_dialog(70, 90, "", addr, 32, g_font_main, TI_KEEP_TEXT) < 0 || !addr[0])
         return;
-    if ((fp = fopen("NET.CFG", "w")) != NULL) {
-        fprintf(fp, "%s\n", addr);
-        fclose(fp);
-    }
+    (void)fp;
+    netcfg(addr, sizeof addr, master, sizeof master, 1);
     if (plat_net_init() != 0 || plat_net_resolve(addr, &ip) != 0) {
         show_message(plat_net_error());
         return;
@@ -285,13 +404,22 @@ static void join_address(void)
 
 void net_menu(void)
 {
-    static const char *items[] = { "HOST A GAME", "JOIN A LAN GAME", "JOIN BY ADDRESS", "BACK" };
+    static const char *items[] = { "HOST A GAME", "JOIN A LAN GAME", "INTERNET GAMES", "JOIN BY ADDRESS",
+                                   "MASTER SERVER", "BACK" };
     i16 sel = 0;
 
     for (;;) {
-        sel = menu("NETWORK GAME", items, 4, sel);
-        if (sel < 0 || sel == 3)
+        sel = menu("NETWORK GAME", items, 6, sel);
+        if (sel < 0 || sel == 5)
             return;
+        if (sel == 2) {
+            internet_games();
+            continue;
+        }
+        if (sel == 4) {
+            master_address();
+            continue;
+        }
         if (sel == 0) {
             if (net_start_host() != 0)
                 show_message(net_status());

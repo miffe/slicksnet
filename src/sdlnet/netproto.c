@@ -122,6 +122,18 @@ void netconn_init(NetConn *c, int sock, const PlatAddr *addr, uint8_t session, u
 int netconn_raw(NetConn *c, const void *pkt, uint32_t len, uint32_t now)
 {
     c->last_tx_ms = now;
+    if (c->relay_id) {
+        /* through the master server: RELAY(id, packet) */
+        uint8_t out[NETP_MAX + NETP_RELAY_HDR];
+        NetBuf b;
+        nb_init(&b, out, sizeof out);
+        nb_header(&b, NETP_RELAY, 0);
+        nb_put32(&b, c->relay_id);
+        nb_putn(&b, pkt, len);
+        if (b.err || b.n > NETP_MAX)
+            return -1;
+        return plat_udp_send(c->sock, &c->relay_via, out, (int)b.n);
+    }
     return plat_udp_send(c->sock, &c->addr, pkt, (int)len);
 }
 

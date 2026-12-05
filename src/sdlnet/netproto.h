@@ -12,6 +12,8 @@
 #define NETP_PORT           27651
 #define NETP_HDR            4
 #define NETP_MAX            PLAT_NET_MAX_PACKET
+#define NETP_RELAY_HDR      (NETP_HDR + 4)      /* RELAY header + u32 id around a packet */
+#define NETP_MAX_INNER      (NETP_MAX - NETP_RELAY_HDR)
 
 /* unreliable types */
 #define NETP_DISCOVER       0x01
@@ -98,6 +100,8 @@ typedef struct NetConn {
     PlatAddr addr;
     uint8_t session;
     uint8_t active;
+    uint32_t relay_id;                  /* != 0: every packet goes RELAY(relay_id, packet) via relay_via */
+    PlatAddr relay_via;                 /* the master server */
     uint16_t tx_seq;                    /* seq of the next new message */
     uint16_t tx_base;                   /* oldest unacked seq */
     uint16_t rx_expected;

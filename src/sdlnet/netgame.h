@@ -64,6 +64,12 @@ void net_shop_begin(void);                  /* before the shop: identical RNG fo
 void net_owner_event(byte events);          /* owner pressed F9/F10 during a race */
 byte net_intermission(void);                /* after a race: 1 = end the match */
 const char *net_status(void);               /* last error / abort reason */
+const char *net_master_name(void);         /* SLICKS_MASTER / NET.CFG line 2 / slicks.miffe.org */
+int  net_master_resolve(void);              /* 0 = the master server is known */
+void net_master_reset(void);                /* its name changed */
+int  net_create_server_game(void);          /* a game hosted on the master server; 0 = joining */
+int  net_join_listed(u32 game_id, byte kind, u32 *ip, u16 *port);
+void net_join_check_relay(void);            /* lobby: relay fallback for in-game hosts */
 void net_menu(void);                        /* netui.c: the main menu's NETWORK item */
 void net_auto(void);                        /* netui.c: SLICKS_NETAUTO test automation */
 

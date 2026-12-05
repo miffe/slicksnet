@@ -53,7 +53,16 @@ or the Go master server); see the phases in the commit history.
 - `tools/net2test.sh [host|djgpp|mingw] [OUTDIR]`: Linux host + client, screenshots, hash comparison.
 - **Verified**: Linux host with a Linux (1354 frames), DOS/DOSBox-X (289, paced by the slower DOS
   machine) and Windows/Wine (1343) client: identical frame hashes.
-- Still to do: master-server client side (Internet games, NAT punching/relay; default server
-  slicks.miffe.org), web client (Phase 5), robustness/docs (Phase 6). protocol.md: GAMEINFO is 38 bytes
+- Master server client (Internet games): NETWORK → INTERNET GAMES lists the master's games (and
+  "CREATE A GAME ON THE SERVER"); MASTER SERVER sets its address (NET.CFG line 2; default
+  slicks.miffe.org; `SLICKS_MASTER=host[:port]` overrides). In-game hosts also REGISTER there and punch on
+  INTRODUCE; clients punch, HELLO directly and fall back to RELAY after 3 s (`SLICKS_FORCE_RELAY` tests
+  it). Relaying is inside NetConn (relay_id/relay_via), relayed peers have the address {0, token}. The
+  client uses one socket for the master and the game (its NAT mapping is the introduced one).
+- Track CRCs: the track list stores names without ".SS" – the CRC paths now append it.
+- **Verified** (Go server on 127.0.0.1:27700): server-hosted game Linux+Linux (1358 frames) and
+  Linux+DOS (287), in-game host listed on the master + direct join (1351) and forced relay (1354), all
+  with identical frame hashes.
+- Still to do: web client (Phase 5), robustness/docs (Phase 6). protocol.md: GAMEINFO is 38 bytes
   (the Go server implements 38; IPv4 bytes in network order), RELAY carries a per-client token (see
   server/README.md).

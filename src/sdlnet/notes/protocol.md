@@ -110,11 +110,11 @@ Same UDP port demultiplexed by first byte; HTTP for the web site and `/api`.
 | 0x42 | REGISTER | in-game host → server | `char name[24], u8 humans, u8 state` – every 5 s while hosting on the internet |
 | 0x43 | CREATE | client → server | `char name[24]` – a server-hosted session; reply WELCOME-less: client then sends HELLO with `session = returned id` via 0x44 |
 | 0x44 | CREATED | server → client | `u8 session` |
-| 0x45 | CONNECT | client → server | `u32 game_id` – join an in-game host: server sends INTRODUCE to both |
-| 0x46 | INTRODUCE | server → both | `u32 ip, u16 port` (the other side's public address): both send PUNCH; if no packet from the other side within 3 s, the client uses RELAY |
-| 0x47 | RELAY | client ↔ server | `u32 game_id, …protocol packet` – the server forwards to/from the in-game host |
+| 0x45 | CONNECT | client → server | `u32 game_id` – in-game host (id ≥ 256): server sends INTRODUCE to both; server-hosted (id = session 1..255): answered by CREATED{session} (0 = gone) |
+| 0x46 | INTRODUCE | server → both | `u8 ip[4] (network order), u16 port` (the other side's public address): both send PUNCH; if the host doesn't answer HELLO within 3 s, the client uses RELAY |
+| 0x47 | RELAY | client ↔ server ↔ host | `u32 id, …protocol packet` – client→server and server→client: id = the host's game id; server↔host: id = a per-client token chosen by the server (the host answers with the same token) |
 
-`GAMEINFO` (36 bytes): `u32 game_id, char name[24], u8 humans, u8 max, u8 state, u8 kind (0 server-hosted, 1 in-game host), u32 ip, u16 port`
+`GAMEINFO` (38 bytes): `u32 game_id, char name[24], u8 humans, u8 max, u8 state, u8 kind (0 server-hosted, 1 in-game host), u8 ip[4] (network order, a.b.c.d), u16 port`
 
 - **STUN**: RFC 5389 Binding requests on the same port are answered (XOR-MAPPED-ADDRESS) – clients learn
   their public address; WebRTC (browsers) uses it too.

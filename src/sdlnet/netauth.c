@@ -62,6 +62,31 @@ static struct {
 } A;
 
 const char *netauth_error(void) { return A.err; }
+
+/* ---- master server: registration, NAT punching, relayed peers ----------------------------------
+ * A relayed peer has the virtual address {0, token}: its packets come wrapped in RELAY(token) from
+ * the master server and go back the same way (NetConn.relay_id). */
+static PlatAddr s_master;
+static uint8_t s_have_master;
+static uint32_t s_register_ms;
+static uint32_t s_cur_relay;        /* token of the packet being handled (0 = direct) */
+#define PUNCHES 4
+static struct { PlatAddr to; uint32_t until_ms, next_ms; } s_punch[PUNCHES];
+
+static void relay_conn(NetConn *c)
+{
+    if (s_cur_relay) {
+        c->relay_id = s_cur_relay;
+        c->relay_via = s_master;
+    }
+}
+
+void netauth_set_master(const PlatAddr *master)
+{
+    s_master = *master;
+    s_have_master = master->ip != 0;
+    s_register_ms = 0;
+}
 int netauth_running(void) { return A.running; }
 
 static void relay_all(uint8_t mtype, const void *body, uint32_t len, uint32_t now, int except)
@@ -194,6 +219,7 @@ static void handle_hello(const PlatAddr *from, NetBuf *b, uint32_t now)
         NetConn tmp;
         char reason[64];
         netconn_init(&tmp, A.sock, from, A.session, now);
+        relay_conn(&tmp);
         memset(reason, 0, sizeof reason);
         strncpy(reason, refuse, sizeof reason - 1);
         netconn_send(&tmp, NETM_REFUSE, reason, sizeof reason, now);
@@ -203,6 +229,7 @@ static void handle_hello(const PlatAddr *from, NetBuf *b, uint32_t now)
     A.peers[p].used = 1;
     A.peers[p].nlocal = nlocal;
     netconn_init(&A.peers[p].conn, A.sock, from, A.session, now);
+    relay_conn(&A.peers[p].conn);
     if (A.owner == 0xFF) {
         A.owner = (uint8_t)p;
         A.crc000 = c000;
@@ -421,6 +448,121 @@ static void handle_msg(int p, uint8_t mtype, const uint8_t *body, uint32_t len, 
     }
 }
 
+static void handle_packet(const PlatAddr *from_in, uint8_t *pkt, int n, uint32_t now)
+{
+    PlatAddr from = *from_in;
+    NetBuf b;
+    uint8_t session;
+    int type, p;
+
+    nb_init(&b, pkt, (uint32_t)n);
+    type = nb_parse_header(&b, &session);
+    if (type < 0)
+        return;
+    if (s_have_master && from.ip == s_master.ip && from.port == s_master.port) {
+        if (type == NETP_INTRODUCE) {
+            /* a client wants to join: punch a hole towards its public address */
+            int k;
+            uint8_t ip[4];
+            nb_getn(&b, ip, 4);
+            for (k = 0; k < PUNCHES && (int32_t)(now - s_punch[k].until_ms) < 0; k++)
+                ;
+            if (k < PUNCHES && !b.err) {
+                s_punch[k].to.ip = ((uint32_t)ip[0] << 24) | ((uint32_t)ip[1] << 16) | ((uint32_t)ip[2] << 8) | ip[3];
+                s_punch[k].to.port = (uint16_t)nb_get16(&b);
+                s_punch[k].until_ms = now + 3000;
+                s_punch[k].next_ms = now;
+            }
+        } else if (type == NETP_RELAY && n > NETP_RELAY_HDR) {
+            /* a relayed client: process the inner packet as coming from {0, token} */
+            uint32_t token = nb_get32(&b);
+            PlatAddr v;
+            v.ip = 0;
+            v.port = (uint16_t)token;
+            s_cur_relay = token;
+            handle_packet(&v, pkt + NETP_RELAY_HDR, n - NETP_RELAY_HDR, now);
+            s_cur_relay = 0;
+        }
+        return;
+    }
+    if (type == NETP_PUNCH)
+        return;
+    if (type == NETP_DISCOVER) {
+        uint8_t out[48];
+        NetBuf o;
+        int s, humans = 0;
+        uint32_t nonce = nb_get32(&b);
+        if (A.state != 0)
+            return;
+        for (s = 0; s < 4; s++)
+            if (A.slots[s].type == NETP_SLOT_HUMAN)
+                humans++;
+        nb_init(&o, out, sizeof out);
+        nb_header(&o, NETP_ANNOUNCE, 0);
+        nb_put32(&o, nonce);
+        nb_putn(&o, A.name, 24);
+        nb_put8(&o, (uint32_t)humans);
+        nb_put8(&o, 4);
+        nb_put8(&o, A.state);
+        nb_put16(&o, NETP_PORT);
+        plat_udp_send(A.sock, &from, out, (int)o.n);
+        return;
+    }
+    p = find_peer(&from);
+    if (type == NETP_REL && p < 0) {
+        /* a new peer: only HELLO (seq 0) is accepted */
+        uint16_t seq = (uint16_t)nb_get16(&b);
+        if (seq == 0 && nb_get8(&b) == NETM_HELLO)
+            handle_hello(&from, &b, now);
+        p = find_peer(&from);
+        if (p >= 0) {
+            /* HELLO consumed: acknowledge it */
+            uint8_t ack[8];
+            NetBuf o;
+            A.peers[p].conn.rx_expected = 1;
+            nb_init(&o, ack, sizeof ack);
+            nb_header(&o, NETP_ACK, A.session);
+            nb_put16(&o, 1);
+            netconn_raw(&A.peers[p].conn, ack, o.n, now);
+        }
+        return;
+    }
+    if (p < 0)
+        return;
+    if (type == NETP_INPUT) {
+        uint32_t seq = nb_get32(&b), race = nb_get32(&b), have = nb_get32(&b), done = nb_get32(&b);
+        uint32_t cnt = nb_get8(&b), k;
+        A.peers[p].conn.last_rx_ms = now;
+        if ((int32_t)(seq - A.peers[p].input_seq) <= 0 && A.peers[p].input_seq != 0)
+            return;
+        A.peers[p].input_seq = seq;
+        if (!b.err && race == A.race && have > A.peers[p].have && have <= A.frame) {
+            A.peers[p].have = have;
+            A.peers[p].have_ms = now;
+        }
+        if (!b.err && race == A.race && done > A.peers[p].done)
+            A.peers[p].done = done < A.frame ? done : A.frame;
+        for (k = 0; k < cnt && k < 4; k++) {
+            uint8_t slot = (uint8_t)nb_get8(&b), ctl = (uint8_t)nb_get8(&b);
+            if (!b.err && slot < 4 && A.slots[slot].type == NETP_SLOT_HUMAN && A.slots[slot].peer == p)
+                A.slots[slot].ctl = ctl;
+        }
+        return;
+    }
+    if (type == NETP_HASH) {
+        A.peers[p].conn.last_rx_ms = now;
+        handle_hash(p, &b, now);
+        return;
+    }
+    {
+        uint8_t mtype;
+        const uint8_t *body;
+        uint32_t len;
+        if (netconn_receive(&A.peers[p].conn, type, &b, &mtype, &body, &len, now))
+            handle_msg(p, mtype, body, len, now);
+    }
+}
+
 void netauth_poll(uint32_t now)
 {
     uint8_t pkt[NETP_MAX];
@@ -430,90 +572,38 @@ void netauth_poll(uint32_t now)
     if (!A.running)
         return;
     while ((n = plat_udp_recv(A.sock, &from, pkt, sizeof pkt)) > 0) {
-        NetBuf b;
-        uint8_t session;
-        int type, p;
-
-        nb_init(&b, pkt, (uint32_t)n);
-        type = nb_parse_header(&b, &session);
-        if (type < 0)
-            continue;
-        if (type == NETP_DISCOVER) {
-            uint8_t out[48];
-            NetBuf o;
-            int s, humans = 0;
-            uint32_t nonce = nb_get32(&b);
-            if (A.state != 0)
-                continue;
-            for (s = 0; s < 4; s++)
-                if (A.slots[s].type == NETP_SLOT_HUMAN)
-                    humans++;
-            nb_init(&o, out, sizeof out);
-            nb_header(&o, NETP_ANNOUNCE, 0);
-            nb_put32(&o, nonce);
-            nb_putn(&o, A.name, 24);
-            nb_put8(&o, (uint32_t)humans);
-            nb_put8(&o, 4);
-            nb_put8(&o, A.state);
-            nb_put16(&o, NETP_PORT);
-            plat_udp_send(A.sock, &from, out, (int)o.n);
-            continue;
-        }
-        p = find_peer(&from);
-        if (type == NETP_REL && p < 0) {
-            /* a new peer: only HELLO (seq 0) is accepted */
-            uint16_t seq = (uint16_t)nb_get16(&b);
-            if (seq == 0 && nb_get8(&b) == NETM_HELLO)
-                handle_hello(&from, &b, now);
-            p = find_peer(&from);
-            if (p >= 0) {
-                /* HELLO consumed: acknowledge it */
-                uint8_t ack[8];
-                NetBuf o;
-                A.peers[p].conn.rx_expected = 1;
-                nb_init(&o, ack, sizeof ack);
-                nb_header(&o, NETP_ACK, A.session);
-                nb_put16(&o, 1);
-                netconn_raw(&A.peers[p].conn, ack, o.n, now);
-            }
-            continue;
-        }
-        if (p < 0)
-            continue;
-        if (type == NETP_INPUT) {
-            uint32_t seq = nb_get32(&b), race = nb_get32(&b), have = nb_get32(&b), done = nb_get32(&b);
-            uint32_t cnt = nb_get8(&b), k;
-            A.peers[p].conn.last_rx_ms = now;
-            if ((int32_t)(seq - A.peers[p].input_seq) <= 0 && A.peers[p].input_seq != 0)
-                continue;
-            A.peers[p].input_seq = seq;
-            if (!b.err && race == A.race && have > A.peers[p].have && have <= A.frame) {
-                A.peers[p].have = have;
-                A.peers[p].have_ms = now;
-            }
-            if (!b.err && race == A.race && done > A.peers[p].done)
-                A.peers[p].done = done < A.frame ? done : A.frame;
-            for (k = 0; k < cnt && k < 4; k++) {
-                uint8_t slot = (uint8_t)nb_get8(&b), ctl = (uint8_t)nb_get8(&b);
-                if (!b.err && slot < 4 && A.slots[slot].type == NETP_SLOT_HUMAN && A.slots[slot].peer == p)
-                    A.slots[slot].ctl = ctl;
-            }
-            continue;
-        }
-        if (type == NETP_HASH) {
-            A.peers[p].conn.last_rx_ms = now;
-            handle_hash(p, &b, now);
-            continue;
-        }
-        {
-            uint8_t mtype;
-            const uint8_t *body;
-            uint32_t len;
-            if (netconn_receive(&A.peers[p].conn, type, &b, &mtype, &body, &len, now))
-                handle_msg(p, mtype, body, len, now);
-        }
+        handle_packet(&from, pkt, n, now);
         if (!A.running)
             return;
+    }
+    if (s_have_master) {
+        /* listed on the master server: REGISTER every 5 s; punch towards introduced clients */
+        if (s_register_ms == 0 || now - s_register_ms >= 5000) {
+            uint8_t out[40];
+            NetBuf o;
+            int sl, humans = 0;
+            for (sl = 0; sl < 4; sl++)
+                if (A.slots[sl].type == NETP_SLOT_HUMAN)
+                    humans++;
+            nb_init(&o, out, sizeof out);
+            nb_header(&o, NETP_REGISTER, 0);
+            nb_putn(&o, A.name, 24);
+            nb_put8(&o, (uint32_t)humans);
+            nb_put8(&o, A.state);
+            plat_udp_send(A.sock, &s_master, out, (int)o.n);
+            s_register_ms = now ? now : 1;
+        }
+        for (i = 0; i < PUNCHES; i++) {
+            if ((int32_t)(now - s_punch[i].until_ms) < 0 && (int32_t)(now - s_punch[i].next_ms) >= 0) {
+                uint8_t out[8];
+                NetBuf o;
+                nb_init(&o, out, sizeof out);
+                nb_header(&o, NETP_PUNCH, 0);
+                nb_put32(&o, now);
+                plat_udp_send(A.sock, &s_punch[i].to, out, (int)o.n);
+                s_punch[i].next_ms = now + 300;
+            }
+        }
     }
     for (i = 0; i < MAX_PEERS && A.running; i++)
         if (A.peers[i].used && netconn_tick(&A.peers[i].conn, now) < 0)

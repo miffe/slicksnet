@@ -400,7 +400,7 @@ func (m *Manager) message(p *peer, mt byte, body []byte, now time.Time) {
 				return
 			}
 		}
-		m.broadcast(s, p, proto.MShopDone, body, now)
+		m.broadcast(s, nil, proto.MShopDone, body, now)
 	case proto.MRaceSet:
 		rs, err := proto.ParseRaceSetup(body)
 		if !owner || err != nil || s.state != stateMatch || s.phase != phaseIdle {
@@ -416,7 +416,7 @@ func (m *Manager) message(p *peer, mt byte, body []byte, now time.Time) {
 		for _, q := range s.peers {
 			q.ready, q.hasIn = false, false
 		}
-		m.broadcast(s, p, proto.MRaceSet, body, now)
+		m.broadcast(s, nil, proto.MRaceSet, body, now)
 	case proto.MReady:
 		race, err := proto.ParseRace(body)
 		if err != nil || s.phase != phaseLoading || race != s.race {
@@ -443,7 +443,7 @@ func (m *Manager) message(p *peer, mt byte, body []byte, now time.Time) {
 		}
 	case proto.MNext:
 		if owner && s.phase == phaseIdle && len(body) >= 1 {
-			m.broadcast(s, p, proto.MNext, body, now)
+			m.broadcast(s, nil, proto.MNext, body, now)
 			if body[0] == 1 {
 				m.endMatch(s, now)
 			}
@@ -488,7 +488,7 @@ func (m *Manager) onMatch(s *session, p *peer, body []byte, now time.Time) {
 		}
 	}
 	m.log.Info("match started", "session", s.id, "tracks", len(mt.Tracks), "tick_hz_x100", mt.TickHz)
-	m.broadcast(s, p, proto.MMatch, body, now)
+	m.broadcast(s, nil, proto.MMatch, body, now)
 	m.sendLobby(s, now)
 }
 

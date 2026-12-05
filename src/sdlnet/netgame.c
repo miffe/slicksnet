@@ -419,6 +419,8 @@ static u32 s_input_seq;
 static char s_status[80];
 static byte s_hosting;
 static u32 s_crc000, s_crcdat;
+static u32 s_relay_gid, s_join_ms;  /* joining an in-game host listed on the master server */
+int net_master(PlatAddr *out);
 
 const char *net_status(void) { return s_status; }
 
@@ -489,7 +491,7 @@ static void data_crcs(void)
     }
 }
 
-static int connect_to(u32 ip, u16 port)
+static int connect_to(u32 ip, u16 port, byte session)
 {
     byte players[4][NETP_PLAYER_SIZE];
     PlatAddr a;
@@ -502,7 +504,7 @@ static int connect_to(u32 ip, u16 port)
     data_crcs();
     a.ip = ip;
     a.port = port;
-    if (netclient_connect(&a, n, players, s_crc000, s_crcdat, plat_ticks_ms()) != 0) {
+    if (netclient_connect(&a, session, n, players, s_crc000, s_crcdat, plat_ticks_ms()) != 0) {
         snprintf(s_status, sizeof s_status, "%s", netclient_reason());
         return -1;
     }
@@ -532,7 +534,14 @@ int net_start_host(void)
         return -1;
     }
     s_hosting = 1;
-    if (connect_to(0x7F000001u, NETP_PORT) != 0) {
+    {
+        /* also list the game on the master server (if it can be reached) */
+        PlatAddr m;
+        if (net_master(&m) == 0)
+            netauth_set_master(&m);
+        s_status[0] = 0;
+    }
+    if (connect_to(0x7F000001u, NETP_PORT, 0) != 0) {
         netauth_stop();
         s_hosting = 0;
         return -1;
@@ -546,7 +555,150 @@ int net_join(u32 ip, u16 port)
         snprintf(s_status, sizeof s_status, "%s", plat_net_error());
         return -1;
     }
-    return connect_to(ip, port);
+    s_relay_gid = 0;
+    return connect_to(ip, port, 0);
+}
+
+/* ---- master server ---------------------------------------------------------------------------- */
+#define NET_DEFAULT_MASTER "slicks.miffe.org"
+
+/* the master server's name: SLICKS_MASTER, else line 2 of NET.CFG, else the default */
+const char *net_master_name(void)
+{
+    static char name[64];
+    const char *e = getenv("SLICKS_MASTER");
+    FILE *fp;
+
+    if (e && e[0])
+        return e;
+    if (!name[0]) {
+        strcpy(name, NET_DEFAULT_MASTER);
+        if ((fp = fopen("NET.CFG", "r")) != NULL) {
+            char line[64];
+            if (fgets(line, sizeof line, fp) && fgets(line, sizeof line, fp)) {
+                line[strcspn(line, "\r\n")] = 0;
+                if (line[0])
+                    strcpy(name, line);
+            }
+            fclose(fp);
+        }
+    }
+    return name;
+}
+
+static char s_master_resolved[64];
+
+void net_master_reset(void)
+{
+    s_master_resolved[0] = 0;
+}
+
+int net_master_resolve(void)
+{
+    PlatAddr m;
+    return net_master(&m);
+}
+
+/* resolve the master server once; 0 = ok */
+int net_master(PlatAddr *out)
+{
+    static PlatAddr m;
+    char *resolved = s_master_resolved;
+    const char *name = net_master_name();
+
+    if (plat_net_init() != 0) {
+        snprintf(s_status, sizeof s_status, "%s", plat_net_error());
+        return -1;
+    }
+    if (strcmp(resolved, name) != 0) {
+        char host[64];
+        const char *colon = strchr(name, ':');      /* "host" or "host:port" */
+        snprintf(host, sizeof host, "%.*s", colon ? (int)(colon - name) : (int)strlen(name), name);
+        if (plat_net_resolve(host, &m.ip) != 0) {
+            snprintf(s_status, sizeof s_status, "Can't find the server %.40s", name);
+            return -1;
+        }
+        m.port = colon ? (u16)atoi(colon + 1) : NETP_PORT;
+        strncpy(resolved, name, sizeof s_master_resolved - 1);
+    }
+    *out = m;
+    netclient_master(&m);
+    return 0;
+}
+
+/* join a game from the master server's list: a server-hosted session or an in-game host */
+int net_join_listed(u32 game_id, byte kind, u32 *ip, u16 *port)
+{
+    PlatAddr m, h;
+    u32 t0;
+
+    if (net_master(&m) != 0)
+        return -1;
+    netclient_connect_game(game_id);
+    for (t0 = plat_ticks_ms(); plat_ticks_ms() - t0 < 3000; plat_idle()) {
+        netclient_poll(plat_ticks_ms());
+        if (kind == 0 && netclient_created() >= 0) {
+            int session = netclient_created();
+            if (session == 0) {
+                snprintf(s_status, sizeof s_status, "That game doesn't exist any more");
+                return -1;
+            }
+            s_relay_gid = 0;
+            return connect_to(m.ip, m.port, (byte)session);
+        }
+        if (kind == 1 && netclient_introduced(&h)) {
+            *ip = h.ip;
+            *port = h.port;
+            s_relay_gid = game_id;          /* the lobby switches to the relay if punching fails */
+            s_join_ms = plat_ticks_ms();
+            if (getenv("SLICKS_FORCE_RELAY")) {     /* testing: no direct packets at all */
+                netclient_use_relay(game_id);
+                s_relay_gid = 0;
+            }
+            return connect_to(h.ip, h.port, 0);
+        }
+    }
+    snprintf(s_status, sizeof s_status, "No answer from the server");
+    return -1;
+}
+
+/* create a server-hosted game and join it */
+int net_create_server_game(void)
+{
+    byte players[4][NETP_PLAYER_SIZE];
+    char name[24];
+    PlatAddr m;
+    u32 t0;
+
+    if (net_master(&m) != 0)
+        return -1;
+    if (net_local_players(players) == 0) {
+        snprintf(s_status, sizeof s_status, "No human players: set them up in PLAYERS first");
+        return -1;
+    }
+    snprintf(name, sizeof name, "%.15s'S GAME", (const char *)players[0]);
+    netclient_create(name);
+    for (t0 = plat_ticks_ms(); plat_ticks_ms() - t0 < 3000; plat_idle()) {
+        netclient_poll(plat_ticks_ms());
+        if (netclient_created() > 0) {
+            s_relay_gid = 0;
+            return connect_to(m.ip, m.port, (byte)netclient_created());
+        }
+        if (netclient_created() == 0)
+            break;
+    }
+    snprintf(s_status, sizeof s_status, "The server can't create a game now");
+    return -1;
+}
+
+/* lobby: switch to the master's relay if the in-game host didn't answer directly (NAT) */
+void net_join_check_relay(void)
+{
+    if (s_relay_gid && netclient_state() == NC_JOINING && plat_ticks_ms() - s_join_ms > 3000) {
+        plat_log("net: no direct answer, using the relay");
+        netclient_use_relay(s_relay_gid);
+        s_relay_gid = 0;
+    }
 }
 
 void net_leave(void)
@@ -931,7 +1083,7 @@ void net_send_match(void)
         char path[90];
         const char *name = file_list_entry(g_track_names, g_playlist[i]);
         nb_putn(&b, name, TRACK_NAME_LEN);
-        snprintf(path, sizeof path, "%s%.9s", g_track_dir, name);
+        snprintf(path, sizeof path, "%s%.8s.SS", g_track_dir, name);   /* names are stored without .SS */
         nb_put32(&b, net_file_crc32(path));
     }
     /* slots: the lobby's humans, the remaining slots get this machine's computer drivers */
@@ -988,7 +1140,7 @@ void net_match_run(const byte *match, u32 len)
         for (t = 0; t < g_track_count; t++)
             if (strnicmp(file_list_entry(g_track_names, t), name, TRACK_NAME_LEN) == 0)
                 break;
-        snprintf(path, sizeof path, "%s%.9s", g_track_dir, name);
+        snprintf(path, sizeof path, "%s%.8s.SS", g_track_dir, name);   /* names are stored without .SS */
         if (t == g_track_count || net_file_crc32(path) != crc) {
             snprintf(bad, sizeof bad, "%s", name);
             break;

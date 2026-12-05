@@ -30,6 +30,21 @@ static struct {
     uint8_t ring[FRAME_RING][NETP_FRAME_SIZE];
 } C = { -1 };
 
+static uint32_t s_pending_relay;    /* use_relay before connect: the first HELLO goes via the relay */
+
+/* master server */
+#define MAX_GAMES 32
+static struct {
+    PlatAddr addr;
+    uint8_t have;
+    uint32_t nonce;
+    int ngames;
+    NetGameInfo games[MAX_GAMES];
+    int created;                    /* -1 none, else session (0 = refused) */
+    uint8_t introduced;
+    PlatAddr intro;
+} M = { { 0, 0 }, 0, 0, 0, { { 0 } }, -1, 0, { 0, 0 } };
+
 static struct {
     int sock;
     uint32_t nonce, last_ms;
@@ -113,23 +128,41 @@ int netclient_discover_poll(NetHostInfo *out, int max, uint32_t now)
 }
 
 /* ---- connection ------------------------------------------------------------------------------- */
-int netclient_connect(const PlatAddr *host, int nlocal, uint8_t players[][NETP_PLAYER_SIZE],
+static int open_socket(void)
+{
+    if (C.sock >= 0)
+        return 0;
+    C.sock = plat_udp_open(0);
+    if (C.sock < 0) {
+        snprintf(C.reason, sizeof C.reason, "%s", plat_net_error());
+        return -1;
+    }
+    return 0;
+}
+
+int netclient_connect(const PlatAddr *host, uint8_t session, int nlocal, uint8_t players[][NETP_PLAYER_SIZE],
                       uint32_t crc000, uint32_t crcdat, uint32_t now)
 {
     uint8_t body[2 + 4 * NETP_PLAYER_SIZE + 8];
     NetBuf b;
-    int i;
+    int i, sock;
 
-    netclient_close();
+    if (C.state != NC_NONE)
+        netclient_close();
+    sock = C.sock;                  /* keep the socket of the master queries (its NAT mapping) */
     memset(&C, 0, sizeof C);
-    C.sock = plat_udp_open(0);
-    if (C.sock < 0) {
-        snprintf(C.reason, sizeof C.reason, "%s", plat_net_error());
+    C.sock = sock;
+    if (open_socket() != 0) {
         C.state = NC_REFUSED;
         return -1;
     }
     C.now = now;
-    netconn_init(&C.conn, C.sock, host, 0, now);
+    netconn_init(&C.conn, C.sock, host, session, now);
+    if (s_pending_relay) {
+        C.conn.relay_id = s_pending_relay;
+        C.conn.relay_via = M.addr;
+        s_pending_relay = 0;
+    }
     nb_init(&b, body, sizeof body);
     nb_put8(&b, NETP_VERSION);
     nb_put8(&b, (uint32_t)nlocal);
@@ -151,6 +184,149 @@ void netclient_close(void)
     plat_udp_close(C.sock);
     C.sock = -1;
     C.state = NC_NONE;
+    M.created = -1;
+    M.introduced = 0;
+}
+
+/* ---- master server ------------------------------------------------------------------------------ */
+static void master_send(uint8_t type, const void *body, uint32_t len)
+{
+    uint8_t pkt[64];
+    NetBuf b;
+
+    if (!M.have || open_socket() != 0)
+        return;
+    nb_init(&b, pkt, sizeof pkt);
+    nb_header(&b, type, 0);
+    nb_putn(&b, body, len);
+    plat_udp_send(C.sock, &M.addr, pkt, (int)b.n);
+}
+
+int netclient_master(const PlatAddr *master)
+{
+    M.addr = *master;
+    M.have = 1;
+    M.created = -1;
+    M.introduced = 0;
+    return open_socket();
+}
+
+void netclient_list_request(uint32_t now)
+{
+    uint8_t body[4];
+    NetBuf b;
+
+    M.nonce = now ^ 0x5113c5u;
+    M.ngames = 0;
+    nb_init(&b, body, sizeof body);
+    nb_put32(&b, M.nonce);
+    master_send(NETP_LIST, body, b.n);
+}
+
+int netclient_list(NetGameInfo *out, int max)
+{
+    int i;
+    for (i = 0; i < M.ngames && i < max; i++)
+        out[i] = M.games[i];
+    return i;
+}
+
+void netclient_create(const char *name)
+{
+    char n[24];
+    memset(n, 0, sizeof n);
+    strncpy(n, name, sizeof n - 1);
+    M.created = -1;
+    master_send(NETP_CREATE, n, sizeof n);
+}
+
+void netclient_connect_game(uint32_t game_id)
+{
+    uint8_t body[4];
+    NetBuf b;
+
+    M.created = -1;
+    M.introduced = 0;
+    nb_init(&b, body, sizeof body);
+    nb_put32(&b, game_id);
+    master_send(NETP_CONNECT, body, b.n);
+}
+
+int netclient_created(void) { return M.created; }
+
+int netclient_introduced(PlatAddr *host)
+{
+    if (M.introduced)
+        *host = M.intro;
+    return M.introduced;
+}
+
+void netclient_use_relay(uint32_t game_id)
+{
+    if (C.state == NC_NONE) {
+        s_pending_relay = game_id;
+        return;
+    }
+    C.conn.relay_id = game_id;
+    C.conn.relay_via = M.addr;
+    C.conn.last_resend_ms = 0;      /* resend at once, now through the relay */
+}
+
+static uint32_t get_ip(NetBuf *b)
+{
+    uint8_t ip[4];
+    nb_getn(b, ip, 4);              /* network order on the wire */
+    return ((uint32_t)ip[0] << 24) | ((uint32_t)ip[1] << 16) | ((uint32_t)ip[2] << 8) | ip[3];
+}
+
+static void master_packet(int type, NetBuf *b)
+{
+    switch (type) {
+    case NETP_LISTED: {
+        uint32_t nonce = nb_get32(b), n = nb_get8(b), k;
+        if (b->err || nonce != M.nonce)
+            return;
+        if (M.ngames >= MAX_GAMES || n == 0)
+            M.ngames = 0;           /* (a new list: LISTED packets of one request follow each other) */
+        for (k = 0; k < n && M.ngames < MAX_GAMES; k++) {
+            NetGameInfo *g = &M.games[M.ngames];
+            memset(g, 0, sizeof *g);
+            g->id = nb_get32(b);
+            nb_getn(b, g->name, 24);
+            g->humans = (uint8_t)nb_get8(b);
+            g->max = (uint8_t)nb_get8(b);
+            g->state = (uint8_t)nb_get8(b);
+            g->kind = (uint8_t)nb_get8(b);
+            g->addr.ip = get_ip(b);
+            g->addr.port = (uint16_t)nb_get16(b);
+            if (b->err)
+                break;
+            M.ngames++;
+        }
+        break;
+    }
+    case NETP_CREATED:
+        M.created = (int)nb_get8(b);
+        break;
+    case NETP_INTRODUCE:
+        M.intro.ip = get_ip(b);
+        M.intro.port = (uint16_t)nb_get16(b);
+        if (!b->err) {
+            M.introduced = 1;
+            /* punch towards the host (its side punches towards us) */
+            {
+                uint8_t pkt[8];
+                NetBuf o;
+                nb_init(&o, pkt, sizeof pkt);
+                nb_header(&o, NETP_PUNCH, 0);
+                nb_put32(&o, 0);
+                plat_udp_send(C.sock, &M.intro, pkt, (int)o.n);
+            }
+        }
+        break;
+    default:
+        break;
+    }
 }
 
 int netclient_state(void) { return C.state; }
@@ -242,52 +418,72 @@ static void deliver(uint8_t mtype, const uint8_t *body, uint32_t len)
     }
 }
 
+/* a packet from the authority (directly or unwrapped from RELAY) */
+static void game_packet(uint8_t *pkt, int n, uint32_t now)
+{
+    NetBuf b;
+    uint8_t session;
+    int type;
+
+    nb_init(&b, pkt, (uint32_t)n);
+    type = nb_parse_header(&b, &session);
+    if (type < 0 || type == NETP_PUNCH)
+        return;
+    if (type == NETP_FRAMES) {
+        uint32_t race = nb_get32(&b), first = nb_get32(&b), cnt = nb_get8(&b), f;
+        C.conn.last_rx_ms = now;
+        if (b.err || race != C.race)
+            return;
+        for (f = first; f < first + cnt; f++) {
+            uint8_t fr[NETP_FRAME_SIZE];
+            nb_getn(&b, fr, NETP_FRAME_SIZE);
+            if (b.err)
+                break;
+            if (f == C.have && f < C.have + FRAME_RING) {
+                memcpy(C.ring[f % FRAME_RING], fr, NETP_FRAME_SIZE);
+                C.have++;
+            }
+        }
+        return;
+    }
+    {
+        uint8_t mtype;
+        const uint8_t *body;
+        uint32_t len;
+        if (netconn_receive(&C.conn, type, &b, &mtype, &body, &len, now))
+            deliver(mtype, body, len);
+    }
+}
+
 void netclient_poll(uint32_t now)
 {
     uint8_t pkt[NETP_MAX];
     PlatAddr from;
     int n;
 
-    if (C.sock < 0 || C.state == NC_NONE)
+    if (C.sock < 0)
         return;
     C.now = now;
     while ((n = plat_udp_recv(C.sock, &from, pkt, sizeof pkt)) > 0) {
-        NetBuf b;
-        uint8_t session;
-        int type;
-
-        if (from.ip != C.conn.addr.ip || from.port != C.conn.addr.port)
-            continue;
-        nb_init(&b, pkt, (uint32_t)n);
-        type = nb_parse_header(&b, &session);
-        if (type < 0)
-            continue;
-        if (type == NETP_FRAMES) {
-            uint32_t race = nb_get32(&b), first = nb_get32(&b), cnt = nb_get8(&b), f;
-            C.conn.last_rx_ms = now;
-            if (b.err || race != C.race)
-                continue;
-            for (f = first; f < first + cnt; f++) {
-                uint8_t fr[NETP_FRAME_SIZE];
-                nb_getn(&b, fr, NETP_FRAME_SIZE);
-                if (b.err)
-                    break;
-                if (f == C.have && f < C.have + FRAME_RING) {
-                    memcpy(C.ring[f % FRAME_RING], fr, NETP_FRAME_SIZE);
-                    C.have++;
-                }
-            }
+        if (M.have && from.ip == M.addr.ip && from.port == M.addr.port &&
+            !(C.state != NC_NONE && C.conn.session != 0 && !C.conn.relay_id)) {
+            /* the master server: lobby answers, or RELAY around a packet of the in-game host */
+            NetBuf b;
+            uint8_t session;
+            int type;
+            nb_init(&b, pkt, (uint32_t)n);
+            type = nb_parse_header(&b, &session);
+            if (type == NETP_RELAY && C.conn.relay_id && n > NETP_RELAY_HDR)
+                game_packet(pkt + NETP_RELAY_HDR, n - NETP_RELAY_HDR, now);
+            else if (type >= 0)
+                master_packet(type, &b);
             continue;
         }
-        {
-            uint8_t mtype;
-            const uint8_t *body;
-            uint32_t len;
-            if (netconn_receive(&C.conn, type, &b, &mtype, &body, &len, now))
-                deliver(mtype, body, len);
-        }
+        if (C.state == NC_NONE || from.ip != C.conn.addr.ip || from.port != C.conn.addr.port)
+            continue;
+        game_packet(pkt, n, now);
     }
-    if (netconn_tick(&C.conn, now) < 0 && C.state != NC_REFUSED) {
+    if (C.state != NC_NONE && netconn_tick(&C.conn, now) < 0 && C.state != NC_REFUSED) {
         snprintf(C.reason, sizeof C.reason, "Connection lost");
         C.state = NC_LOST;
     }
