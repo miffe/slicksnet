@@ -9,10 +9,12 @@
  *    the half just filled and software-mixes up to 16 channels into the other half.
  *  - AdLib: only a raw register write helper (used by the engine-sound code).
  *
- * SDL port: there is no sound hardware. The Sound Blaster software mixer is kept unchanged
- * (same block size, same mixing math); sb_irq_handler is now "mix one block" and is called
- * from the audio callback (sb_audio_fill) which feeds plat_audio_open()'s stream (unsigned
- * 8-bit mono, as the DMA buffer was). All DSP/DMA/PIC port programming, the DMA buffer in
+ * SDL port: there is no sound hardware. The Sound Blaster software mixer is kept (same block
+ * size, same resampling); sb_irq_handler is now "mix one block" and is called from the audio
+ * callback (sb_audio_fill) which feeds plat_audio_open()'s stream. It mixes at 16 bit instead
+ * of 8 (samples stored as value << 8, 32-bit accumulators, 16-bit output) and the master volume
+ * is a gain on the SDL stream: the original's 8-bit volume table and 8-bit load-time music
+ * volume made everything below 100 % sound bit-crushed. At 100 % the output is the original's. All DSP/DMA/PIC port programming, the DMA buffer in
  * conventional memory, the SB IRQ vector and the detection loops are gone. The GUS is never
  * detected (its functions stay, unreachable: every one is guarded by g_gus_present == 0).
  * The audio callback is mutually exclusive with disable()/enable() (plat_disable), which
@@ -141,12 +143,18 @@ u32 g_gus_loop_end;                   /* DS:65e0 */
 
 /* SB mixer state. The per-channel arrays are indexed by the 1-based channel number
  * (entry 0 unused), as in the original. */
-char *g_sb_dma_buf[2];                  /* DS:65e4 the two DMA halves (8-bit unsigned) */
-static i16 *g_sb_mix_buf;               /* DS:65ec 16-bit mix accumulators */
-static byte *g_fifo_ptr;                /* SDL port: unread rest of the last mixed block */
+char *g_sb_dma_buf[2];                  /* DS:65e4 the two DMA halves (8-bit unsigned; SDL port: only
+                                           kept for race.c's F3 waveform view) */
+/* SDL port: 16-bit mixing. Samples are stored as signed 16-bit (the original 8-bit value << 8,
+ * with a load volume applied at full precision), mixed into 32-bit accumulators and output as
+ * signed 16-bit; the master volume is a float gain on the SDL stream. At 100 % volumes the
+ * output equals the original's 8-bit data; lower volumes no longer lose resolution. */
+static i32 *g_sb_mix_buf;               /* DS:65ec mix accumulators (16-bit in the original) */
+static i16 g_sb_out16[2][SB_HALF_SAMPLES];  /* SDL port: the 16-bit output of each half */
+static i16 *g_fifo_ptr;                 /* SDL port: unread rest of the last mixed block */
 static u32 g_fifo_left;
 static byte g_audio_open;               /* SDL port: plat_audio_open succeeded */
-static char *g_sb_chan_pos[SB_MAX_CHANNELS + 1];        /* DS:65f4 sample data start */
+static i16 *g_sb_chan_pos[SB_MAX_CHANNELS + 1];         /* DS:65f4 sample data start */
 static u16 g_sb_chan_length[SB_MAX_CHANNELS + 1];      /* DS:6636 sample length in bytes */
 static u16 g_sb_chan_out_total[SB_MAX_CHANNELS + 1];   /* DS:6656 output samples for the whole sample */
 static u16 g_sb_chan_src_pos[SB_MAX_CHANNELS + 1];     /* DS:6676 current source byte offset */
@@ -446,13 +454,14 @@ void sb_irq_handler(void)
     u16 count;
     u16 step_acc;
     u16 ratio;
-    char *src;
-    i16 *mix;
+    i16 *src;
+    i32 *mix;
     byte *out;
+    i16 *out16;
     int i;
 
     g_sb_dma_half ^= 1;
-    memset(g_sb_mix_buf, 0, SB_HALF_SAMPLES * sizeof(i16));
+    memset(g_sb_mix_buf, 0, SB_HALF_SAMPLES * sizeof(i32));
 
     for (voice = 0; voice < g_snd_num_channels; voice++) {
         if (g_snd_channel_priority[voice] == SND_PRIO_FREE)
@@ -496,26 +505,28 @@ void sb_irq_handler(void)
         }
     }
 
-    /* clip to 8 bit unsigned and apply the master volume table */
+    /* clip to 16 bit (the original: to 8 bit unsigned, then the master volume table). SDL port:
+     * the original's clip let a sum of exactly +0x80 wrap to 0x00 (a full-scale click); here it
+     * clips like every other value. The 8-bit copy feeds race.c's F3 waveform view. */
     out = (byte *)g_sb_dma_buf[g_sb_dma_half];
+    out16 = g_sb_out16[g_sb_dma_half];
     mix = g_sb_mix_buf;
     for (i = SB_HALF_SAMPLES - 1; i >= 0; i--) {
-        if (*mix < -0x80)
-            *out = 0x00;
-        else if (*mix > 0x80)
-            *out = 0xff;
-        else
-            *out = (byte)(*mix + 0x80);         /* +0x80 wraps to 0x00 (sic) */
-        *out = g_sb_volume_table[*out];
-        out++;
-        mix++;
+        i32 v = *mix++;
+
+        if (v < -0x8000)
+            v = -0x8000;
+        else if (v > 0x7fff)
+            v = 0x7fff;
+        *out16++ = (i16)v;
+        *out++ = (byte)((v >> 8) + 0x80);
     }
 
 }
 
 /* SDL port: audio callback. Runs the mixer one block at a time into a small FIFO (the block
  * just mixed, SB_DMA_PLAY bytes) and copies exactly len bytes out of it. */
-static void sb_audio_fill(u8 *buf, u32 len)
+static void sb_audio_fill(i16 *buf, u32 len)
 {
     while (len > 0) {
         u32 n;
@@ -524,15 +535,15 @@ static void sb_audio_fill(u8 *buf, u32 len)
             if (g_sb_enabled && g_sb_mix_buf != NULL && g_sb_volume_table != NULL
                 && g_sb_dma_buf[0] != NULL) {
                 sb_irq_handler();
-                g_fifo_ptr = (byte *)g_sb_dma_buf[g_sb_dma_half];
+                g_fifo_ptr = g_sb_out16[g_sb_dma_half];
                 g_fifo_left = SB_DMA_PLAY;
             } else {
-                memset(buf, 0x80, len);         /* silence */
+                memset(buf, 0, len * sizeof(i16));      /* silence */
                 return;
             }
         }
         n = len < g_fifo_left ? len : g_fifo_left;
-        memcpy(buf, g_fifo_ptr, n);
+        memcpy(buf, g_fifo_ptr, n * sizeof(i16));
         g_fifo_ptr += n;
         g_fifo_left -= n;
         buf += n;
@@ -633,7 +644,11 @@ void sb_parse_blaster_env(void)
     /* (the original's "irq already in use" PIC check practically never triggered: dropped) */
 }
 
-/* 2793:147e  set the master volume 0..100 and rebuild the SB volume table */
+/* 2793:147e  set the master volume 0..100 and rebuild the SB volume table.
+ * SDL port: the original scaled the clipped 8-bit mix through this table, which at low volumes
+ * leaves only a few dozen amplitude levels - audibly bit-crushed (on a real SB too). The table is
+ * kept at 100 % (identity) and the volume is applied as a float gain on the SDL stream instead:
+ * same loudness, full resolution. */
 void snd_set_master_volume(byte volume)
 {
     int i;
@@ -644,9 +659,10 @@ void snd_set_master_volume(byte volume)
     if (g_sb_enabled) {
         disable();      /* SDL port: the mixer reads the table from the audio thread */
         for (i = 0; i < 0x100; i++)
-            g_sb_volume_table[i] = (byte)((i16)(i - 0x80) * (i16)volume / 100 + 0x80);
+            g_sb_volume_table[i] = (byte)i;
         enable();
     }
+    plat_audio_set_volume(volume);
 }
 
 /* 2793:14c2  initialise the sound hardware: GUS or SB (buffers, IRQ, DSP, test transfer).
@@ -662,7 +678,7 @@ void sb_init(void)
         if (g_sb_volume_table == NULL) {
             g_sb_samples = calloc(SND_MAX_SAMPLES + 4, sizeof(SbSample *));
             g_sb_volume_table = malloc(0x100);
-            g_sb_mix_buf = malloc(SB_DMA_ALLOC);
+            g_sb_mix_buf = malloc(SB_HALF_SAMPLES * sizeof(i32));
             /* SDL port: the two "DMA halves" are ordinary memory, still allocated as one block */
             g_sb_dma_buf[0] = malloc(SB_DMA_ALLOC);
             if (g_sb_dma_buf[0] == NULL || g_sb_mix_buf == NULL || g_sb_samples == NULL
@@ -720,9 +736,9 @@ byte snd_init(u16 mix_rate)
 i16 snd_load_sample_data(FILE *fp, u32 length, i16 rate, byte flags, byte volume)
 {
     SbSample *smp;
-    char *dst;
+    i16 *dst;
     i32 count;
-    i16 value;
+    i32 value;
 
     if (flags & 1)
         length = (u32)((i32)length / 2);
@@ -739,21 +755,23 @@ i16 snd_load_sample_data(FILE *fp, u32 length, i16 rate, byte flags, byte volume
     if (g_snd_sample_count < SND_MAX_SAMPLES) {
         /* sic: unsigned wrap - also allocates when length exceeds the free memory */
         if (farcoreleft() - length > 20000UL)
-            smp = malloc(length + 12);    /* flat heap: no 64K limit */
+            smp = malloc(length * sizeof(i16) + 12);  /* flat heap; SDL port: 16-bit samples */
         g_sb_samples[g_snd_sample_count + 1] = smp;
     }
     if (smp == NULL)
         return -2;
 
     smp->length = length;
-    dst = (char *)smp + sizeof(SbSample);
+    dst = (i16 *)((char *)smp + sizeof(SbSample));
     for (count = 0; count < (i32)length; count++) {
         if (flags & 1)
             fgetc(fp);
-        value = fgetc(fp) - 0x80;
+        value = (fgetc(fp) - 0x80) * 256;
+        /* the original scaled the 8-bit value (value * volume / 0xff, losing resolution at low
+         * music volumes); SDL port: the same scale at 16-bit precision */
         if (volume != 0xff)
-            value = value * (i16)volume / 0xff;
-        *dst++ = (char)value;       /* (the original renormalised dst every 4K here) */
+            value = value * (i32)volume / 0xff;
+        *dst++ = (i16)value;        /* (the original renormalised dst every 4K here) */
     }
     g_snd_sample_count++;
     g_sample_rate[g_snd_sample_count] = rate;
@@ -1031,7 +1049,7 @@ char snd_play_sample(i16 sample, byte flags, char priority)
         gus_start_voice(sample, channel - 1, priority, (flags & SND_PLAY_LOOP) ? 8 : 0);
     } else if (g_sb_enabled) {
         smp = g_sb_samples[sample];
-        g_sb_chan_pos[channel] = (char *)smp + sizeof(SbSample);
+        g_sb_chan_pos[channel] = (i16 *)((char *)smp + sizeof(SbSample));
         g_sb_chan_length[channel] = (u16)smp->length;   /* 16-bit: > 64K samples wrap */
         g_sb_chan_src_pos[channel] = 0;
         snd_set_channel_freq(channel, g_snd_next_rate);

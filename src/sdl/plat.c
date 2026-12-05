@@ -1503,29 +1503,41 @@ int plat_int86(int intno, union REGS *in, union REGS *out)
  *  Audio: game stream (U8 mono) and PC speaker
  * ====================================================================================================== */
 
-static void (*s_fill)(u8 *, u32);
+static void (*s_fill)(i16 *, u32);
 
 static void SDLCALL audio_cb(void *ud, SDL_AudioStream *st, int additional, int total)
 {
-    u8 buf[2048];
+    i16 buf[1024];
 
     (void)ud; (void)total;
+    additional &= ~1;                       /* whole 16-bit samples */
     while (additional > 0) {
         int n = additional > (int)sizeof buf ? (int)sizeof buf : additional;
 
-        s_fill(buf, (u32)n);
+        s_fill(buf, (u32)n / 2);
         SDL_PutAudioStreamData(st, buf, n);
         additional -= n;
     }
 }
 
-int plat_audio_open(u32 rate, void (*fill)(u8 *buf, u32 len))
+static float s_audio_gain = 1.0f;          /* plat_audio_set_volume */
+
+void plat_audio_set_volume(int percent)
+{
+    if (percent < 0) percent = 0;
+    if (percent > 100) percent = 100;
+    s_audio_gain = (float)percent / 100.0f;
+    if (s_astream)
+        SDL_SetAudioStreamGain(s_astream, s_audio_gain);
+}
+
+int plat_audio_open(u32 rate, void (*fill)(i16 *buf, u32 n))
 {
     SDL_AudioSpec spec;
 
     if (s_astream)
         plat_audio_close();
-    spec.format = SDL_AUDIO_U8;
+    spec.format = SDL_AUDIO_S16;
     spec.channels = 1;
     spec.freq = (int)rate;
     s_fill = fill;
@@ -1534,6 +1546,7 @@ int plat_audio_open(u32 rate, void (*fill)(u8 *buf, u32 len))
         plat_log("plat: audio open failed: %s", SDL_GetError());
         return -1;
     }
+    SDL_SetAudioStreamGain(s_astream, s_audio_gain);
     if (s_disable_count > 0) {
         SDL_LockAudioStream(s_astream);
         s_astream_locked = 1;

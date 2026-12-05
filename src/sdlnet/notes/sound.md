@@ -47,3 +47,16 @@ None needed in these files. (Other modules that wait for a sound to finish must 
 ## Requests
 - None. startup.c must still call `snd_load_blaster_cfg`, `sb_init` and register `snd_shutdown` with atexit
   (after plat_init, which opens SDL audio).
+
+## 16-bit mixing and stream-gain master volume (fix for bit-crushed sound)
+- The original scaled the clipped 8-bit mix through a 256-entry master volume table (at 20 % only ~50
+  levels left) and scaled the music sample's 8-bit data by the music volume at load time. Both made
+  everything below 100 % sound bit-crushed (on a real SB too).
+- Now: samples are stored as signed 16-bit (`value << 8`, the load volume applied at 16-bit precision),
+  mixed into 32-bit accumulators, clipped to 16 bit and sent to SDL as S16
+  (`plat_audio_open(rate, fill(i16 *, n))`). The master volume is `plat_audio_set_volume()` = a float
+  gain on the SDL stream; the old table is the identity. At 100 % volumes the output equals the
+  original's 8-bit data.
+- The original's clip let a mix sum of exactly +0x80 wrap to 0x00 (a full-scale click); fixed.
+- `g_sb_dma_buf` still gets an 8-bit copy of each block for race.c's F3 waveform view.
+- Verified with SDL's disk audio driver: same level at 100 % as before, exact 10 % level at 10 %.

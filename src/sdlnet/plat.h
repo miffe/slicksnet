@@ -178,12 +178,15 @@ typedef struct date date;
 typedef struct time dostime;
 
 /* ---- sound -------------------------------------------------------------------------------------- */
-/* Open the game's output stream: unsigned 8-bit mono at rate Hz. fill(buf, len) must produce len
- * bytes; it runs on the audio thread (desktop) or at SDL yield points (DOS) and is excluded by
+/* Open the game's output stream: signed 16-bit mono at rate Hz. fill(buf, n) must produce n
+ * samples; it runs on the audio thread (desktop) or at SDL yield points (DOS) and is excluded by
  * plat_disable(). Returns 0 on success. */
-int  plat_audio_open(u32 rate, void (*fill)(u8 *buf, u32 len));
+int  plat_audio_open(u32 rate, void (*fill)(i16 *buf, u32 n));
 void plat_audio_close(void);
 void plat_audio_pause(int pause);
+/* output volume 0..100 % as a float gain on the stream (applied after the 8-bit data is converted,
+ * so lowering it doesn't lose resolution); kept across plat_audio_open/close */
+void plat_audio_set_volume(int percent);
 /* PC speaker square wave (Borland sound()/nosound()); 0 Hz = off */
 void plat_speaker(u32 hz);
 
