@@ -33,6 +33,6 @@ if [ "$MODE" != "--og" ]; then
     src/$TREE/build.sh $BUILD >/dev/null || { echo "build failed - run src/$TREE/build.sh $BUILD to see the errors" >&2; exit 1; }
 fi
 if [ "$TREE" = sdl ] || [ "$TREE" = sdlnet ]; then
-    exec src/sdl/run.sh $MODE -- "$@"
+    exec src/$TREE/run.sh $MODE -- "$@"
 fi
 exec src/$TREE/run.sh $MODE "$@"
