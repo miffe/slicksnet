@@ -2,6 +2,8 @@
  * netui.c - network game menus (sdlnet): NETWORK menu, LAN host list, lobby.
  * Drawn on the main-menu background like the other menus; the match itself runs in netgame.c.
  */
+#include <string.h>
+#include <stdio.h>
 #include "slicks.h"
 #include "netproto.h"
 #include "netclient.h"
@@ -47,8 +49,18 @@ static void screen_end(void)
 
 static void show_message(const char *text)
 {
+    char buf[96], *nl;
+
     screen_begin("NETWORK GAME");
-    line(100, text, s_col_text);
+    snprintf(buf, sizeof buf, "%s", text);
+    nl = strchr(buf, '\n');            /* one line break allowed */
+    if (nl) {
+        *nl = 0;
+        line(94, buf, s_col_text);
+        line(106, nl + 1, s_col_text);
+    } else {
+        line(100, buf, s_col_text);
+    }
     line(PANEL_Y2 - 12, "PRESS A KEY", s_col_dim);
     screen_end();
     kbd_wait_key(0);

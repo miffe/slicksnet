@@ -1133,7 +1133,7 @@ void net_match_run(const byte *match, u32 len)
     i16 saved_count = g_settings.playlist_count, i, s, n;
     NetBuf b;
     GameOption *opt = &g_settings.laps;
-    char bad[40] = "";
+    char bad[80] = "";
 
     memcpy(saved_slots, g_slot_profile, sizeof saved_slots);
     memcpy(saved_playlist, g_playlist, sizeof(i16) * (saved_count > 0 ? saved_count : 0));
@@ -1155,8 +1155,13 @@ void net_match_run(const byte *match, u32 len)
             if (strnicmp(file_list_entry(g_track_names, t), name, TRACK_NAME_LEN) == 0)
                 break;
         snprintf(path, sizeof path, "%s%.8s.SS", g_track_dir, name);   /* names are stored without .SS */
-        if (t == g_track_count || net_track_crc32(path) != crc) {
-            snprintf(bad, sizeof bad, "%s", name);
+        if (t == g_track_count) {
+            snprintf(bad, sizeof bad, "Track %s is missing here", name);
+            break;
+        }
+        if (net_track_crc32(path) != crc) {
+            snprintf(bad, sizeof bad, "Track %s differs from the host's\nhere %08lX, host %08lX", name,
+                     (unsigned long)net_track_crc32(path), (unsigned long)crc);
             break;
         }
         g_playlist[g_settings.playlist_count++] = t;
@@ -1177,7 +1182,8 @@ void net_match_run(const byte *match, u32 len)
         g_player_car[s] = pl[29] < g_car_count ? pl[29] : 0;
     }
     if (b.err || bad[0]) {
-        snprintf(s_status, sizeof s_status, bad[0] ? "Track %s differs or is missing" : "Bad MATCH", bad);
+        snprintf(s_status, sizeof s_status, "%s", bad[0] ? bad : "Bad MATCH");
+        plat_log("net: %s (track dir \"%s\")", s_status, g_track_dir);
         net_leave();
     } else {
         /* the player tables as setup_race_players would build them (without profile lookups) */

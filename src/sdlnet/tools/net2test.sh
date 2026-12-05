@@ -7,6 +7,7 @@
 # Environment: A_AUTO / B_AUTO override SLICKS_NETAUTO of the host side / the client
 # (default host:2 / join), MASTER=host:port sets SLICKS_MASTER for both (B_MASTER for the client,
 # e.g. 10.0.2.2:port from inside DOSBox-X).
+# B_TAMPER=1 changes every track of the client outside the TOP 10 part (the match must be refused).
 set -e
 cd "$(dirname "$0")/.."
 G=$(pwd)
@@ -23,6 +24,10 @@ case $CL in
     djgpp) ./run.sh --djgpp --prepare-only; cp -r build/run "$OUT/runB" ;;
     mingw) ./run.sh --mingw --prepare-only; cp -r build/run "$OUT/runB" ;;
 esac
+# B_TAMPER=1: change a byte after the TOP 10 part of B's tracks -> the match must be refused
+if [ "${B_TAMPER:-0}" = 1 ]; then
+    for f in "$OUT/runB"/*.SS; do printf '\377' | dd of="$f" bs=1 seek=400 conv=notrunc status=none; done
+fi
 
 Xvfb :91 -screen 0 1024x768x24 >/dev/null 2>&1 & XA=$!
 Xvfb :92 -screen 0 1024x768x24 >/dev/null 2>&1 & XB=$!
