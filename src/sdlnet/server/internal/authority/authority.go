@@ -4,6 +4,7 @@
 package authority
 
 import (
+	"fmt"
 	"log/slog"
 	"sort"
 	"strings"
@@ -470,8 +471,14 @@ func (m *Manager) onMatch(s *session, p *peer, body []byte, now time.Time) {
 	}
 	if d := m.cfg.Data.Tracks; len(d) > 0 {
 		for _, t := range mt.Tracks {
-			if crc, ok := d[strings.ToUpper(t.Name)]; !ok || crc != t.CRC {
-				reject("unknown or modified track " + t.Name)
+			crc, ok := d[strings.ToUpper(t.Name)]
+			if !ok {
+				reject("unknown track " + t.Name)
+				return
+			}
+			if crc != t.CRC {
+				// the CRCs tell an old client/server (whole-file CRC) from a really different track
+				reject(fmt.Sprintf("track %s: %08X, server %08X", t.Name, t.CRC, crc))
 				return
 			}
 		}

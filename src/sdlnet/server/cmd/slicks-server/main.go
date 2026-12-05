@@ -20,6 +20,9 @@ import (
 	"slicksnet/internal/web"
 )
 
+// version is set by build.sh (-ldflags -X main.version=...).
+var version = "dev (not built with build.sh)"
+
 func main() {
 	httpAddr := flag.String("http", ":8080", "HTTP listen address (behind a reverse proxy)")
 	udpAddr := flag.String("udp", ":27651", "UDP listen address (game protocol, STUN and WebRTC)")
@@ -28,7 +31,12 @@ func main() {
 	refresh := flag.Duration("public-ip-refresh", 5*time.Minute, "how often a -public-ip host name is resolved again")
 	www := flag.String("www", "", "serve the site from this directory instead of the embedded one")
 	verbose := flag.Bool("v", false, "debug logging")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println("slicks-server", version)
+		return
+	}
 
 	lvl := slog.LevelInfo
 	if *verbose {
@@ -103,7 +111,7 @@ func run(log *slog.Logger, httpAddr, udpAddr, name, publicIP string, refresh tim
 	go func() { srv.Run(ctx); close(done) }()
 	errc := make(chan error, 1)
 	go func() { errc <- hs.ListenAndServe() }()
-	log.Info("slicks-server running", "name", name, "http", httpAddr, "udp", srv.Addr().String())
+	log.Info("slicks-server running", "version", version, "name", name, "http", httpAddr, "udp", srv.Addr().String())
 
 	select {
 	case <-ctx.Done():

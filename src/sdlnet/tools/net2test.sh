@@ -7,7 +7,7 @@
 # Environment: A_AUTO / B_AUTO override SLICKS_NETAUTO of the host side / the client
 # (default host:2 / join), MASTER=host:port sets SLICKS_MASTER for both (B_MASTER for the client,
 # e.g. 10.0.2.2:port from inside DOSBox-X).
-# B_TAMPER=1 changes every track of the client outside the TOP 10 part (the match must be refused).
+# RACED=1 rewrites both machines' TOP 10 parts differently (must still match), B_TAMPER=1 changes every track of the client outside the TOP 10 part (the match must be refused).
 set -e
 cd "$(dirname "$0")/.."
 G=$(pwd)
@@ -24,6 +24,26 @@ case $CL in
     djgpp) ./run.sh --djgpp --prepare-only; cp -r build/run "$OUT/runB" ;;
     mingw) ./run.sh --mingw --prepare-only; cp -r build/run "$OUT/runB" ;;
 esac
+# RACED=1: rewrite the TOP 10 part of both machines' tracks like a race does (valid checksums, random
+# names and race count) -> the tracks must still match
+if [ "${RACED:-0}" = 1 ]; then
+    python3 -I - "$OUT"/runA/*.SS "$OUT"/runB/*.SS <<'PY'
+import sys, random
+for p in sys.argv[1:]:
+    d = bytearray(open(p, 'rb').read())
+    if d[5] != 2:
+        continue
+    table = 0
+    for i in range(11):
+        o = 8 + 32 * i
+        d[o:o + 19] = bytes(random.choice(b'ABCDEFGHIJ ') for _ in range(19))
+        s = sum((b ^ 0x7B) + 3 for b in d[o:o + 29]) & 0xffff
+        d[o + 29:o + 31] = s.to_bytes(2, 'big'); d[o + 31] = (s + 0x66) & 0xff
+        table = (table + ((s | 0x24) ^ 100)) & 0xffff
+    d[0x168:0x16a] = random.randrange(65536).to_bytes(2, 'big'); d[0x16a] = table & 0xff
+    open(p, 'wb').write(d)
+PY
+fi
 # B_TAMPER=1: change a byte after the TOP 10 part of B's tracks -> the match must be refused
 if [ "${B_TAMPER:-0}" = 1 ]; then
     for f in "$OUT/runB"/*.SS; do printf '\377' | dd of="$f" bs=1 seek=400 conv=notrunc status=none; done

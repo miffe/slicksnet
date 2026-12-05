@@ -27,5 +27,7 @@ for p in sorted(glob.glob(os.path.join(d, "*.SS"))):
     print("TRACK %s %08x" % (os.path.splitext(os.path.basename(p))[0].upper(), zlib.crc32(t) & 0xffffffff))
 PY
 
-go build -trimpath -ldflags "-s -w" -o slicks-server ./cmd/slicks-server
+# version = git commit (+ -dirty) and build date; shown by -version and in the startup log
+VERSION="$(git describe --always --dirty 2>/dev/null || echo unknown) $(date -u +%Y-%m-%dT%H:%MZ)"
+go build -trimpath -ldflags "-s -w -X 'main.version=$VERSION'" -o slicks-server ./cmd/slicks-server
 ls -l slicks-server

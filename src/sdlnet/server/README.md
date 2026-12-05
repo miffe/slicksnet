@@ -25,6 +25,7 @@ data is `data.txt`: CRC32 of `SLICKS.000`, `SLICKS.DAT` and every `data/*.SS` tr
 | `-name` | `Slicks master server` | name reported by the API |
 | `-public-ip` | | public IPv4 **or host name** advertised in WebRTC ICE candidates when the host is behind NAT/port forward; a host name (e.g. dynamic DNS) is resolved at start and every `-public-ip-refresh` |
 | `-public-ip-refresh` | `5m` | how often a `-public-ip` host name is resolved again (new browser connections use the new address) |
+| `-version` | | print the build version (git commit + build date, set by `build.sh`) and exit; also in the startup log |
 | `-www DIR` | | serve the site from a directory instead of the embedded one (development) |
 | `-v` | | debug logging |
 
