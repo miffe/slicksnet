@@ -27,7 +27,9 @@ i16 g_car_count;                            /* DS:4512 number of car types (was 
 /* 1fcc:13d5 - copy all profile data from slot src to slot dst. strcpy (not a fixed-size copy)
  * on purpose: the bytes after the NUL end up in SLICKS.PLR. Callers never pass dst == src. */
 #pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wrestrict"
+#ifndef __clang__
+#pragma GCC diagnostic ignored "-Wrestrict"    /* GCC only */
+#endif
 void profile_copy(i16 dst, i16 src)
 {
     i16 i;

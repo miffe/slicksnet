@@ -2,7 +2,9 @@
 # Run the SDL3 port with the original data files (copied to build/run).
 #   ./run.sh [TARGET] [OPTIONS] [-- ARGS]
 #   TARGET:  --host (default; build/host_release/SLICKS), --djgpp (DOSBox-X, build/djgpp_release/SLICKS.exe
-#            + CWSDPMI), --mingw (Wine, build/mingw_release/SLICKS.exe), --og (original data/SLICKS.EXE in DOSBox-X)
+#            + CWSDPMI), --mingw (Wine, build/mingw_release/SLICKS.exe), --og (original data/SLICKS.EXE in DOSBox-X),
+#            --web (serves build/web_release on http://localhost:$PORT/SLICKS.html, default port 8000;
+#            the game data is inside SLICKS.data, build/run is not used)
 #   --debug          use the *_debug build
 #   --headless       no window/audio (SDL dummy drivers / DOSBox-X without window); prints stdout
 #   --prepare-only   only set up build/run
@@ -15,7 +17,7 @@ RUN="$HERE/build/run"
 T=host; B=release; HEADLESS=0; PREPARE=0
 while [ $# -gt 0 ]; do
     case "$1" in
-        --host) T=host ;; --djgpp) T=djgpp ;; --mingw) T=mingw ;; --og) T=og ;;
+        --host) T=host ;; --djgpp) T=djgpp ;; --mingw) T=mingw ;; --og) T=og ;; --web) T=web ;;
         --debug) B=debug ;;
         --headless) HEADLESS=1 ;;
         --prepare-only) PREPARE=1 ;;
@@ -24,6 +26,15 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
+
+if [ $T = web ]; then
+    W="build/web_$B"
+    [ -f "$W/SLICKS.html" ] || { echo "$W/SLICKS.html missing - run ./build.sh web first" >&2; exit 1; }
+    [ "$PREPARE" = 1 ] && exit 0
+    PORT=${PORT:-8000}
+    echo "Slicks 'N' Slide: http://localhost:$PORT/SLICKS.html  (Ctrl+C stops the server)"
+    exec python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$W"
+fi
 
 rm -rf "$RUN"
 mkdir -p "$RUN"
@@ -62,8 +73,8 @@ case $T in
     og|djgpp)
         if [ "$HEADLESS" = 1 ]; then
             # WAYLAND_DISPLAY must be unset or DOSBox-X still tries to open a window
-            env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
-            dosbox-x -conf "$HERE/dosbox.conf" -nomenu -fastlaunch \
+            env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
+            dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -fastlaunch \
                 -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $* > OUT.TXT" -c "exit" >/dev/null 2>&1 || true
             tr -d '\r' < OUT.TXT
         else

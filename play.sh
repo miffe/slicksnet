@@ -5,6 +5,7 @@
 #   ./play.sh --sdl        SDL3 build for this machine (src/sdl, native window)
 #   ./play.sh --sdl-dos    SDL3 build for DOS (src/sdl, DJGPP + SDL3's DOS backend) in DOSBox-X
 #   ./play.sh --sdl-win    SDL3 build for Windows (src/sdl, MinGW-w64) under Wine
+#   ./play.sh --sdl-web    SDL3 build for the web (src/sdl, Emscripten): serves http://localhost:8000/SLICKS.html
 #   ./play.sh --og         original data/SLICKS.EXE in DOSBox-X, for comparison
 #   ./play.sh [...] -- ARGS   pass ARGS to SLICKS.EXE (e.g. ./play.sh -- -?)
 set -e
@@ -19,6 +20,7 @@ case "$1" in
     --sdl)     TREE=sdl; BUILD=host; MODE="--host"; shift ;;
     --sdl-dos) TREE=sdl; BUILD=djgpp; MODE="--djgpp"; shift ;;
     --sdl-win) TREE=sdl; BUILD=mingw; MODE="--mingw"; shift ;;
+    --sdl-web) TREE=sdl; BUILD=web; MODE="--web"; shift ;;
 esac
 [ "$1" = "--" ] && shift
 

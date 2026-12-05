@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run the game on a virtual X display (Xvfb) and take screenshots, optionally sending keys.
-#   ./shot.sh [--host|--djgpp|--mingw|--og] OUTDIR "STEP" ...
+#   ./shot.sh [--host|--djgpp|--mingw|--og|--web] OUTDIR "STEP" ...   (--web: Chromium + local HTTP server)
 # Each STEP is "WAIT_SECONDS[:xdotool-keys]", e.g. "8" or "3:Return" or "2:Down Down Return".
 # A key "+Up" presses and holds Up, "-Up" releases it (e.g. "4:+Up" drives for 4 s, then "1:-Up").
 # A screenshot OUTDIR/NN.png is taken after every step. Example:
@@ -9,7 +9,7 @@ set -e
 cd "$(dirname "$0")"
 HERE=$(pwd)
 T=--host
-case "$1" in --host|--djgpp|--mingw|--og) T=$1; shift ;; esac
+case "$1" in --host|--djgpp|--mingw|--og|--web) T=$1; shift ;; esac
 OUT=$1; shift
 mkdir -p "$OUT"
 RUN="$HERE/build/run"
@@ -23,13 +23,22 @@ cd "$RUN"
 case $T in
     --host)  env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_VIDEO_DRIVER=x11 SDL_AUDIO_DRIVER=dummy ./SLICKS >/dev/null 2>&1 & ;;
     --mingw) env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIO_DRIVER=dummy wine ./SLICKS.EXE >/dev/null 2>&1 & ;;
-    *)       env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIODRIVER=dummy \
-                 dosbox-x -conf "$HERE/dosbox.conf" -nomenu -fastlaunch \
+    --web)   PORT=$(( 8100 + $$ % 100 ))
+             PORT=$PORT "$HERE/run.sh" --web >/dev/null 2>&1 &
+             SPID=$!
+             sleep 1
+             PROFILE=$(mktemp -d)
+             env -u WAYLAND_DISPLAY DISPLAY=$DISP chromium --user-data-dir="$PROFILE" --no-first-run \
+                 --no-default-browser-check --mute-audio --autoplay-policy=no-user-gesture-required \
+                 --window-position=0,0 --window-size=1024,768 --app="http://localhost:$PORT/SLICKS.html" \
+                 >/dev/null 2>&1 & ;;
+    *)       env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
+                 dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -fastlaunch \
                  -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE" >/dev/null 2>&1 & ;;
 esac
 GPID=$!
 cd "$HERE"
-trap 'kill $GPID $XPID 2>/dev/null || true' EXIT
+trap 'kill $GPID $XPID ${SPID:-} 2>/dev/null || true; [ -n "${PROFILE:-}" ] && rm -rf "$PROFILE"' EXIT
 
 n=0
 for step in "$@"; do

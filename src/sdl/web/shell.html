@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slicks 'N' Slide</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #aaa; overflow: hidden;
+               font: 14px/1.4 sans-serif; }
+  #canvas { display: block; width: 100vw; height: 100vh; outline: none; }
+  #status { position: fixed; left: 0; right: 0; top: 45%; text-align: center; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+<div id="status">Loading…</div>
+<script>
+  var statusEl = document.getElementById('status');
+  var canvas = document.getElementById('canvas');
+  var Module = {
+    canvas: canvas,
+    setStatus: function (text) {
+      // Emscripten reports download progress here; hide the text once running
+      statusEl.textContent = text;
+      statusEl.style.display = text ? 'block' : 'none';
+    },
+    print: function (text) { console.log(text); },
+    printErr: function (text) { console.warn(text); },
+    onRuntimeInitialized: function () { canvas.focus(); }
+  };
+  // browsers only start audio after a user gesture: SDL resumes its AudioContext on the first one
+  window.addEventListener('pointerdown', function () { canvas.focus(); });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

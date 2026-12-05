@@ -1,10 +1,12 @@
 cmake_minimum_required(VERSION 3.24)
 
 # Slicks 'N' Slide - SDL3 port of the reconstructed source (src/djgpp + an SDL3 platform layer).
-# Targets: DOS (DJGPP + SDL3's DOS backend), the host (Linux) and 64-bit Windows (MinGW-w64).
+# Targets: DOS (DJGPP + SDL3's DOS backend), the host (Linux), 64-bit Windows (MinGW-w64) and the web
+# (Emscripten/WebAssembly).
 #   cmake --preset host_release   && cmake --build --preset host_release     (or ./build.sh)
 #   cmake --preset djgpp_release  && cmake --build --preset djgpp_release    (./build.sh djgpp)
 #   cmake --preset mingw_release  && cmake --build --preset mingw_release    (./build.sh mingw)
+#   cmake --preset web_release    && cmake --build --preset web_release      (./build.sh web)
 project(slicks C)
 
 set(CMAKE_C_STANDARD 99)
@@ -84,7 +86,7 @@ target_compile_options(slicks PRIVATE ${SLICKS_C_FLAGS}
 )
 target_include_directories(slicks PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(slicks PRIVATE ${SLICKS_SDL_TARGET})
-if(NOT DJGPP)
+if(NOT DJGPP AND NOT EMSCRIPTEN)
     target_link_libraries(slicks PRIVATE m)
 endif()
 
@@ -100,6 +102,33 @@ if(WIN32)
     # GUI subsystem (no console window); SDL_main.h provides WinMain. Fully static exe.
     set_target_properties(slicks PROPERTIES WIN32_EXECUTABLE ON)
     target_link_options(slicks PRIVATE -static -static-libgcc)
+endif()
+
+if(EMSCRIPTEN)
+    # The game is one blocking loop with busy-waits: ASYNCIFY lets plat_idle()/plat_poll() yield to the
+    # browser (SDL_DelayNS -> emscripten_sleep). The game data (data/ minus the original executables,
+    # plus extra/) is preloaded into the in-memory file system at /, the working directory.
+    set(SLICKS_WEB_DATA "${CMAKE_CURRENT_BINARY_DIR}/gamedata")
+    file(GLOB _data "${CMAKE_CURRENT_SOURCE_DIR}/../../data/*" "${CMAKE_CURRENT_SOURCE_DIR}/../../extra/*")
+    list(FILTER _data EXCLUDE REGEX "/(SLICKS|SETSOUND)\\.EXE$")
+    set(_staged "")
+    foreach(f ${_data})
+        get_filename_component(n "${f}" NAME)
+        add_custom_command(OUTPUT "${SLICKS_WEB_DATA}/${n}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${f}" "${SLICKS_WEB_DATA}/${n}"
+            DEPENDS "${f}" VERBATIM)
+        list(APPEND _staged "${SLICKS_WEB_DATA}/${n}")
+    endforeach()
+    add_custom_target(slicks_web_data DEPENDS ${_staged})
+    add_dependencies(slicks slicks_web_data)
+    set_target_properties(slicks PROPERTIES SUFFIX ".html" LINK_DEPENDS "${_staged}")
+    target_link_options(slicks PRIVATE
+        -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1048576
+        -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=33554432 -sEXIT_RUNTIME=1
+        # SDL's software framebuffer (used when WebGL is unavailable) calls Browser.createContext
+        "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$Browser"
+        "SHELL:--shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html\""
+        "SHELL:--preload-file \"${SLICKS_WEB_DATA}@/\"")
 endif()
 
 if(DJGPP)

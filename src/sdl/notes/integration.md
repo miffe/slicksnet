@@ -51,3 +51,18 @@ Porting rules given to the agents: `re/port/SDL_INSTRUCTIONS.md`.
 - DOS (DJGPP + SDL DOS backend): title, menu, shop, race in DOSBox-X.
 - Not tested: audio output on any target (only dummy audio drivers in the headless tests), joysticks,
   mouse, real DOS hardware.
+
+## Web (Emscripten)
+- Preset `web_release`/`web_debug` (`cmake/toolchain-emscripten.cmake` wraps Emscripten's own toolchain
+  file, found next to `emcc`); `./build.sh web` → `build/web_release/SLICKS.{html,js,wasm,data}`. SDL3 is
+  downloaded like for DOS/Windows. `./run.sh --web` / `./play.sh --sdl-web` serve it on localhost:8000.
+- The game stays one blocking program: `-sASYNCIFY`; `plat_idle()` sleeps through SDL_DelayNS (→
+  emscripten_sleep) and `plat_poll()` yields at least every 10 ms (tight `inp(0x3DA)` loops).
+- Game data (data/ minus the original EXEs, plus extra/) is preloaded into MEMFS at `/`
+  (`--preload-file`). Writes (SLICKS.CFG/PLR, TOP10 in the .SS files, save games) live in memory only and
+  are lost on reload – no IDBFS persistence yet.
+- `-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$Browser`: SDL's software framebuffer (used without WebGL) needs it.
+- Custom page `web/shell.html` (black, canvas fills the window). Audio starts after the first user gesture
+  (browser autoplay policy; SDL resumes its AudioContext).
+- Tested in Chromium (Xvfb, no WebGL → software renderer): logo, title, menu, shop, race.
+  `./shot.sh --web` drives it.

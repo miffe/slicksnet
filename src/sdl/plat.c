@@ -11,6 +11,9 @@
 #include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
+#ifdef SDL_PLATFORM_EMSCRIPTEN
+#include <emscripten.h>
+#endif
 #ifdef _WIN32
 #include <direct.h>
 #define plat_chdir _chdir
@@ -1133,6 +1136,18 @@ void plat_poll(void)
         }
     }
     vga_poll();
+#ifdef SDL_PLATFORM_EMSCRIPTEN
+    {
+        /* web: the game never returns to the browser, so give it a turn (events, audio, canvas
+         * compositing) at least every 10 ms - also inside tight inp(0x3DA) loops that don't call
+         * plat_idle(). Needs -sASYNCIFY. */
+        static u64 s_last_yield;
+        if (now - s_last_yield >= 10000000ULL) {
+            s_last_yield = now;
+            emscripten_sleep(0);
+        }
+    }
+#endif
     s_in_poll = 0;
 }
 

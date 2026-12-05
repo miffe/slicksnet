@@ -58,6 +58,26 @@
                 "CMAKE_BUILD_TYPE": "Debug"
             },
             "toolchainFile": "${sourceDir}/cmake/toolchain-mingw64.cmake"
+        },
+        {
+            "name": "web_release",
+            "displayName": "Emscripten (web) Release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/web_release",
+            "toolchainFile": "${sourceDir}/cmake/toolchain-emscripten.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "web_debug",
+            "displayName": "Emscripten (web) Debug",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/web_debug",
+            "toolchainFile": "${sourceDir}/cmake/toolchain-emscripten.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
         }
     ],
     "buildPresets": [
@@ -84,6 +104,14 @@
         {
             "name": "mingw_debug",
             "configurePreset": "mingw_debug"
+        },
+        {
+            "name": "web_release",
+            "configurePreset": "web_release"
+        },
+        {
+            "name": "web_debug",
+            "configurePreset": "web_debug"
         }
     ]
 }

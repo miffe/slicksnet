@@ -184,8 +184,8 @@ and function names. Porting rules: `re/port/DJGPP_INSTRUCTIONS.md`; per-package 
 
 ## SDL3 port (`src/sdl/`)
 
-The DJGPP source on **SDL3**, one source tree for three targets: DOS (DJGPP + SDL3's DOS backend), the Linux
-host and 64-bit Windows (x86_64-w64-mingw32-gcc). Rules: `re/port/SDL_INSTRUCTIONS.md`; notes: `src/sdl/notes/*.md`
+The DJGPP source on **SDL3**, one source tree for four targets: DOS (DJGPP + SDL3's DOS backend), the Linux
+host, 64-bit Windows (x86_64-w64-mingw32-gcc) and the web (Emscripten, ASYNCIFY, data preloaded to MEMFS). Rules: `re/port/SDL_INSTRUCTIONS.md`; notes: `src/sdl/notes/*.md`
 (start with `integration.md`).
 
 - **Emulated PC hardware**: `plat.h` is the contract. The game code keeps its port I/O (`outp/inp` → VGA
@@ -195,12 +195,12 @@ host and 64-bit Windows (x86_64-w64-mingw32-gcc). Rules: `re/port/SDL_INSTRUCTIO
   `vga_wr/vga_rd/vga_fill/vga_write_block/VGA_PLANE`. Sound = the game's own SB mixer feeding an SDL stream.
 - **Every busy-wait loop on interrupt-updated state must call `plat_idle()`** (nothing changes otherwise).
 - 16-bit int = `i16/u16`, the original long = `i32/u32` (never `long`: 64-bit on Linux).
-- Build: CMake presets `host_*`, `djgpp_*`, `mingw_*` (release/debug); `src/sdl/build.sh [host|djgpp|mingw] [debug]`,
+- Build: CMake presets `host_*`, `djgpp_*`, `mingw_*`, `web_*` (release/debug); `src/sdl/build.sh [host|djgpp|mingw|web] [debug]`,
   `./check.sh MOD...` (compile-only on all three compilers, ninja-free). `USE_PLATFORM_SDL` (ON on Linux, OFF
   otherwise): OFF downloads SDL3 (pinned commit on SDL main – the DOS backend isn't in a release yet,
   `SLICKS_SDL_GIT_TAG`) into `src/sdl/build/_sdl3-src` and links it statically.
-- Run: `./play.sh --sdl` / `--sdl-dos` (DOSBox-X) / `--sdl-win` (Wine); `src/sdl/run.sh`, `shot.sh` take
-  `--host/--djgpp/--mingw/--og`. `SLICKS_DEBUG=1` → `SLICKS.LOG`.
+- Run: `./play.sh --sdl` / `--sdl-dos` (DOSBox-X) / `--sdl-win` (Wine) / `--sdl-web` (local HTTP server);
+  `src/sdl/run.sh`, `shot.sh` take `--host/--djgpp/--mingw/--web/--og`. `SLICKS_DEBUG=1` → `SLICKS.LOG`.
 - DOS video: INDEX8 window surface in the picture's own mode (the surface needs an explicitly created
   palette); `SLICKS_NO_INDEX8=1` → renderer path. VGA memory is interleaved (`vga_mem`, `VGA_PLANE(p,a)`)
   so presenting Mode X is a row copy. `SLICKS_EXIT_AFTER=secs`, `-DSLICKS_PROFILE=ON` (gprof) for profiling.
