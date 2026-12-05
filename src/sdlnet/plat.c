@@ -595,7 +595,8 @@ static void init_scancode_map(void)
         s_sc_map[t[i].sdl] = t[i].code;
 }
 
-#define KEY_MIN_DOWN_NS 60000000ull   /* min. time a key reads as held (see plat_poll) */
+#define KEY_MIN_DOWN_NS 150000000ull  /* min. time a key reads as held (see plat_poll); a menu loop
+                                         * iteration can take longer than 60 ms */
 /* IRQ1 byte queue (what the keyboard controller would deliver) */
 #define KQ_SIZE 512
 static u8 s_kq[KQ_SIZE];
@@ -1076,6 +1077,13 @@ static void pump_events(void)
     }
 }
 
+static void (*s_poll_hook)(void);
+
+void plat_set_poll_hook(void (*fn)(void))
+{
+    s_poll_hook = fn;
+}
+
 void plat_poll(void)
 {
     static u64 last_pump;
@@ -1136,6 +1144,8 @@ void plat_poll(void)
         }
     }
     vga_poll();
+    if (s_poll_hook)
+        s_poll_hook();              /* e.g. network I/O (runs like an interrupt: no game state) */
 #ifdef SDL_PLATFORM_EMSCRIPTEN
     {
         /* web: the game never returns to the browser, so give it a turn (events, audio, canvas

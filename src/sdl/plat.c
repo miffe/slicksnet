@@ -595,7 +595,8 @@ static void init_scancode_map(void)
         s_sc_map[t[i].sdl] = t[i].code;
 }
 
-#define KEY_MIN_DOWN_NS 60000000ull   /* min. time a key reads as held (see plat_poll) */
+#define KEY_MIN_DOWN_NS 150000000ull  /* min. time a key reads as held (see plat_poll); a menu loop
+                                         * iteration can take longer than 60 ms */
 /* IRQ1 byte queue (what the keyboard controller would deliver) */
 #define KQ_SIZE 512
 static u8 s_kq[KQ_SIZE];

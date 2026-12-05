@@ -16,7 +16,7 @@ Porting rules given to the agents: `re/port/SDL_INSTRUCTIONS.md`.
 - **Keyboard: minimum key-down time** (plat.c, plat_poll): the game polls the *held* key
   (`g_last_scancode`, `kbd_get_key`) instead of reading a queue. A make and break code arriving in the same
   poll (xdotool, very fast taps) were delivered back to back and the key was never seen. A break code is
-  now held back until its make code has been visible for 60 ms – no real keyboard can be faster.
+  now held back until its make code has been visible for 150 ms (a menu loop iteration can take more than 60 ms, so shorter taps could be missed entirely).
 - **DOS video** (plat_vga.c):
   - The INDEX8 window-surface path was black: SDL3 gives the INDEX8 window surface no palette, and the
     DOS backend then keeps its own all-black one. `present_dos` now creates the palette
