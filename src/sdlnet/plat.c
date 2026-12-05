@@ -1742,6 +1742,9 @@ void plat_init(int argc, char **argv)
     g_plat_debug = getenv("SLICKS_DEBUG") != NULL || SDL_getenv("SLICKS_DEBUG") != NULL;
     plat_log("plat: init");
     s_main_tid = SDL_GetCurrentThreadID();
+    /* SLICKS_NOAUDIO=1: no sound output (tests). Our own variable because Wine drops SDL_* ones. */
+    if (getenv("SLICKS_NOAUDIO"))
+        SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         fprintf(stderr, "SDL_Init(video) failed: %s\n", SDL_GetError());
         exit(1);

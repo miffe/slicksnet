@@ -49,7 +49,7 @@ fi
 if [ "$HEADLESS" = 1 ]; then
     # headless: WAYLAND_DISPLAY must be unset or DOSBox-X still tries to open a window
     env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
-    dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -fastlaunch \
+    dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -set "midi mididevice=none" -fastlaunch \
         -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $ARGS > OUT.TXT" -c "exit" >/dev/null 2>&1 || true
     tr -d '\r' < "$RUN/OUT.TXT"
 else

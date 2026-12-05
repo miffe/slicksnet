@@ -66,7 +66,9 @@ case $T in
     host|mingw)
         EXE=./SLICKS; [ $T = mingw ] && EXE="wine ./SLICKS.EXE"
         if [ "$HEADLESS" = 1 ]; then
-            SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy exec $EXE "$@"
+            # Wine drops SDL_* variables: SLICKS_NOAUDIO is the game's own switch
+            SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy SLICKS_NOAUDIO=1 \
+                exec $EXE "$@"
         else
             exec $EXE "$@"
         fi ;;
@@ -74,7 +76,7 @@ case $T in
         if [ "$HEADLESS" = 1 ]; then
             # WAYLAND_DISPLAY must be unset or DOSBox-X still tries to open a window
             env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
-            dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -fastlaunch \
+            dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -set "midi mididevice=none" -fastlaunch \
                 -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $* > OUT.TXT" -c "exit" >/dev/null 2>&1 || true
             tr -d '\r' < OUT.TXT
         else

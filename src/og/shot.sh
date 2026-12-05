@@ -22,7 +22,7 @@ Xvfb $DISP -screen 0 1024x768x24 >/dev/null 2>&1 &
 XPID=$!
 sleep 1
 env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
-    dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -fastlaunch \
+    dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -set "midi mididevice=none" -fastlaunch \
     -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE" >/dev/null 2>&1 &
 DPID=$!
 trap 'kill $DPID $XPID 2>/dev/null || true' EXIT

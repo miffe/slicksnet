@@ -21,8 +21,8 @@ XPID=$!
 sleep 1
 cd "$RUN"
 case $T in
-    --host)  env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_VIDEO_DRIVER=x11 SDL_AUDIO_DRIVER=dummy ./SLICKS >/dev/null 2>&1 & ;;
-    --mingw) env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIO_DRIVER=dummy wine ./SLICKS.EXE >/dev/null 2>&1 & ;;
+    --host)  env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_VIDEO_DRIVER=x11 SDL_AUDIO_DRIVER=dummy SLICKS_NOAUDIO=1 ./SLICKS >/dev/null 2>&1 & ;;
+    --mingw) env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIO_DRIVER=dummy SLICKS_NOAUDIO=1 wine ./SLICKS.EXE >/dev/null 2>&1 & ;;
     --web)   PORT=$(( 8100 + $$ % 100 ))
              PORT=$PORT "$HERE/run.sh" --web >/dev/null 2>&1 &
              SPID=$!
@@ -33,7 +33,7 @@ case $T in
                  --window-position=0,0 --window-size=1024,768 --app="http://localhost:$PORT/SLICKS.html" \
                  >/dev/null 2>&1 & ;;
     *)       env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
-                 dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -fastlaunch \
+                 dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -set "midi mididevice=none" -fastlaunch \
                  -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE" >/dev/null 2>&1 & ;;
 esac
 GPID=$!
