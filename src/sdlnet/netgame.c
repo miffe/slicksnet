@@ -29,6 +29,7 @@ static FILE *s_hashf;               /* SLICKS_NETHASH */
 static u32 s_frame;                 /* frame number within the race */
 static u32 s_race;                  /* race number (recording / replay) */
 static NetFrame s_cur;              /* frame being simulated */
+static byte s_local_frame;          /* s_cur was made up locally (leaving an online race) */
 
 /* ---- race setup -------------------------------------------------------------------------------
  * Everything the simulation depends on that is not in the data files, captured after the shop.
@@ -256,6 +257,7 @@ void net_frame_begin(i16 *dt)
     if (!g_net_lockstep)
         return;
     memset(&s_cur, 0, sizeof s_cur);
+    s_local_frame = 0;
     if (s_mode == NET_ONLINE) {
         online_frame(*dt);
         *dt = s_cur.dt;
@@ -319,7 +321,7 @@ void net_frame_end(char *race_over)
         if (s_cur.events & NET_EV_END_MATCH)
             g_playlist_pos = g_settings.playlist_count;
     }
-    if (s_hashf)
+    if (s_hashf && !s_local_frame)
         fprintf(s_hashf, "%lu %lu %08lx\n", (unsigned long)s_race, (unsigned long)s_frame,
                 (unsigned long)race_state_hash());
     if (s_hashf)
@@ -340,6 +342,8 @@ void net_race_end(void)
         nb_put32(&b, s_frame);
         netclient_send(NETM_RACE_DONE, body, b.n);
         plat_vga_set_fast(0);
+        if (!g_net_online)
+            s_mode = NET_OFF;       /* left during the race */
     } else if (s_mode == NET_RECORD) {
         fputc('E', s_rec);
         fflush(s_rec);
@@ -717,7 +721,8 @@ void net_leave(void)
     s_hosting = 0;
     g_net_online = 0;
     g_net_abort = 1;
-    if (s_mode == NET_ONLINE)
+    /* during a race the online path stays until the race ends (it delivers a final END frame) */
+    if (s_mode == NET_ONLINE && !g_net_lockstep)
         s_mode = NET_OFF;
     plat_set_poll_hook(NULL);
     plat_vga_set_fast(0);
@@ -1007,9 +1012,10 @@ static void online_frame(i16 local_dt)
                 set_abort("The game went out of sync - race aborted");
             else
                 set_abort("Connection lost");
-            /* end the race right here */
+            /* end the race right here (a local frame: not logged, it isn't the authority's) */
             s_cur.dt = 1;
             s_cur.events = NET_EV_END_RACE | NET_EV_END_MATCH;
+            s_local_frame = 1;
             return;
         }
         plat_idle();

@@ -88,6 +88,7 @@ static void lobby(void)
     u32 len;
     byte mtype;
     u32 drawn = 0xffffffffu, t_draw = 0;
+    char chat[72] = "";
 
     for (;;) {
         NetLobby l;
@@ -107,6 +108,8 @@ static void lobby(void)
                 music_stop();
                 net_match_run(buf, len);
                 if (!g_net_online) {
+                    mainmenu_init();        /* the race left the palette faded out */
+                    palette_fade(0, 100, 0, g_palette_partii);
                     show_message(net_status()[0] ? net_status() : "The game has ended");
                     return;
                 }
@@ -114,8 +117,10 @@ static void lobby(void)
                 mainmenu_init();
                 palette_fade(0, 100, 2, g_palette_partii);
                 drawn = 0xffffffffu;
-            } else if (mtype == NETM_DESYNC) {
-                /* (outside a race: ignore) */
+            } else if (mtype == NETM_CHAT) {
+                /* e.g. the master server explaining why it rejected the match */
+                snprintf(chat, sizeof chat, "%.*s", (int)(len < 64 ? len : 64), (const char *)buf);
+                drawn = 0xffffffffu;
             }
         }
         if (ver != drawn || plat_ticks_ms() - t_draw > 500) {
@@ -137,6 +142,14 @@ static void lobby(void)
                         col = s_col_dim;
                     }
                     line(70 + s * 14, text, col);
+                }
+                if (chat[0]) {
+                    char up[72];
+                    i16 k;
+                    for (k = 0; chat[k] && k < 71; k++)
+                        up[k] = (char)toupper((unsigned char)chat[k]);   /* the font is upper case */
+                    up[k] = 0;
+                    line(PANEL_Y2 - 40, up, s_col_text);
                 }
                 if (net_is_owner())
                     line(PANEL_Y2 - 26, "ENTER: START   ESC: LEAVE", s_col_hi);

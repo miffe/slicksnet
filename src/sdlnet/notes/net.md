@@ -75,6 +75,16 @@ or the Go master server); see the phases in the commit history.
 - `tools/netwebtest.sh`: local Go server + Linux player creating a game + Chromium player joining.
 - **Verified**: Linux + browser race, 1246 identical frame hashes.
 - Status line restore: x_get_pbm takes the width in pixels.
-- Still to do: robustness/docs (Phase 6). protocol.md: GAMEINFO is 38 bytes
-  (the Go server implements 38; IPv4 bytes in network order), RELAY carries a per-client token (see
+
+## Phase 6: robustness (done)
+- Full match: F9 (owner) ends a race → results → intermission (owner: ENTER next race / F10 end; the
+  others wait) → shop → next race. Verified (`SCENARIO=match`, 2406 identical frames over two races).
+- Leaving: Esc + Y in a race → the others continue, the slot becomes a computer driver (ai_mask); the
+  leaver gets a locally made END frame (not logged as a hash) and returns to the menu. Verified
+  (`SCENARIO=leave`).
+- The lobby shows CHAT lines (e.g. the master server's reason for rejecting a match).
+- Known limits: no rejoin; save game is local only; car changes between races (original intermission)
+  aren't offered online; a peer silent for 15 s (e.g. a crashed machine) stalls the race until it is
+  dropped.
+
   server/README.md).

@@ -210,9 +210,29 @@ the deployable site is `src/sdl/build/web_release/www/`). Rules: `re/port/SDL_IN
 
 ## SDL3 network port (`src/sdlnet/`)
 
-Clone of `src/sdl` (2026-12-05) as the starting point for networking work; same build/run scripts and
-presets (`src/sdlnet/build.sh [host|djgpp|mingw|web]`, own `build/` incl. its own SDL3 download).
-`src/sdl` stays the plain, faithful SDL port. Notes: `src/sdlnet/notes/` (start with `net.md`).
+Clone of `src/sdl` with **network multiplayer**; same build/run scripts and presets
+(`src/sdlnet/build.sh [host|djgpp|mingw|web]`, own `build/`). `src/sdl` stays the plain, faithful SDL port.
+Notes: `src/sdlnet/notes/net.md` (design, phases, verification), `notes/protocol.md` (the wire protocol,
+shared with the Go server).
+
+- **Deterministic lockstep**: every machine simulates the whole race; only inputs travel. A frame authority
+  (the in-game host's `netauth.c`, or the Go master server) makes frames `{dt, controls, events}`; it paces
+  the slowest machine and dt = timer ticks elapsed in real time. Race setup (settings, players, cars,
+  upgrades, grid, RNG seed) comes from the match owner after the shop. Hash of the simulation state every
+  35 frames → DESYNC on mismatch. Any change to race code must keep the simulation identical on all
+  platforms (no floats, no uninitialised state; check with the record/replay hashes).
+- Game side: `netgame.c` (lockstep path, online match flow, record/replay), `netclient.c`, `netauth.c`,
+  `netproto.c` (wire format, reliable channel, relay), `netui.c` (NETWORK menu, lobby), `plat_net.c`
+  (UDP: sockets / Winsock / **Watt-32** on DOS / **WebRTC** data channels on the web via `web/net.js`).
+- DOS: Watt-32 is fetched and built by CMake (errno tables in `thirdparty/watt32/`), DOSBox-X gets an NE2000
+  on slirp (host = 10.0.2.2), `run.sh --djgpp` loads the Crynwr packet driver (`tools/fetch_pktdrv.sh`).
+- **Go master server** `src/sdlnet/server/` (lobby, server-hosted games, STUN, NAT introduction + relay,
+  WebRTC bridge, serves the embedded web build): one binary, `server/build.sh`; HTTP behind nginx + one UDP
+  port (27651). Default master address in the game: `slicks.miffe.org` (NET.CFG / `SLICKS_MASTER=host:port`).
+- Testing: `SLICKS_NETREC/NETPLAY/NETHASH` (record, replay, per-frame hashes), `SLICKS_NETAUTO=host:N|join|
+  join:ADDR|server-create:N|inet-join`, `SLICKS_FORCE_RELAY`, `tools/net2test.sh [host|djgpp|mingw]`
+  (two machines; `SCENARIO=match|leave`, `A_AUTO/B_AUTO/MASTER`), `tools/netwebtest.sh` (browser player),
+  `tools/nettest.c` (protocol), `cd server && go test ./...`.
 
 ## History
 
@@ -237,6 +257,8 @@ presets (`src/sdlnet/build.sh [host|djgpp|mingw|web]`, own `build/` incl. its ow
 
 9. SDL3 port (src/sdl) by 6 subagents (plat core, plat video, xlib, sound, system, front) on an emulated-
    hardware platform layer; builds for DOS/Linux/Windows; runs menus, shop and races on all three.
+10. Network multiplayer (src/sdlnet): lockstep races between Linux, Windows, DOS (Watt-32) and browsers
+   (WebRTC), in-game hosts (LAN discovery) and the Go master server (src/sdlnet/server).
 
 ## Open items / ideas
 

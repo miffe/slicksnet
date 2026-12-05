@@ -51,6 +51,18 @@ ka key Escape; kb key Escape; sleep 8; shot 2
 ka keydown Caps_Lock; kb keydown Caps_Lock; sleep 4; shot 3
 kb keydown z; sleep 1; kb keyup z; ka keydown x; sleep 1; ka keyup x; sleep 4; shot 4
 ka keyup Caps_Lock; kb keyup Caps_Lock; sleep 1
+case "${SCENARIO:-}" in
+    match)  # the owner ends the race (F9) -> results -> intermission: next race -> shop of race 2
+        ka key F9; sleep 4; shot 5
+        ka key Return; kb key Return; sleep 4; shot 6       # TOP10 / results screens
+        ka key Return; sleep 8; shot 7                      # owner: next race
+        ka key Escape; kb key Escape; sleep 10; shot 8      # shop of race 2 -> race 2
+        ka keydown Caps_Lock; kb keydown Caps_Lock; sleep 5; shot 9
+        ka keyup Caps_Lock; kb keyup Caps_Lock ;;
+    leave)  # the client leaves during the race: a computer drives its car on
+        kb key Escape; sleep 1; kb key y; sleep 6; shot 5
+        sleep 4; shot 6 ;;
+esac
 kill $PA 2>/dev/null || true
 [ "$CL" = djgpp ] && sleep 8          # the DOS game exits by itself (files are only written on close)
 kill $XB; sleep 3; kill -9 $PB 2>/dev/null || true
