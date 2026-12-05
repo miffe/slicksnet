@@ -11,6 +11,10 @@
 #include <stdarg.h>
 #include <string.h>
 #include <ctype.h>
+#ifdef __DJGPP__
+#include <dpmi.h>               /* DOS exit: the text screen back to B800 (plat_cleanup) */
+#include <sys/movedata.h>
+#endif
 #ifdef SDL_PLATFORM_EMSCRIPTEN
 #include <emscripten.h>
 #endif
@@ -1708,6 +1712,19 @@ static void find_data_dir(void)
     if (base && dir_find(base, "SLICKS.000", dummy, sizeof dummy)) {
         if (plat_chdir(base) != 0)
             plat_log("plat: chdir(%s) failed", base);
+        return;
+    }
+    /* without its data the game would only report a missing language file: say what's wrong */
+    {
+        const char *msg = "The game files (SLICKS.000, SLICKS.DAT, the .SS tracks, ...) are missing.\n"
+                          "Run the game in the directory that contains them.";
+#ifdef SDL_PLATFORM_DOS
+        printf("Slicks 'N' Slide: %s\n", msg);
+#else
+        fprintf(stderr, "Slicks 'N' Slide: %s\n", msg);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Slicks 'N' Slide", msg, NULL);
+#endif
+        exit(1);
     }
 }
 
@@ -1739,8 +1756,41 @@ static void plat_cleanup(void)
     plat_audio_close();
     while (s_njoy > 0)
         joy_remove(s_joy[0].id);
-    vga_quit();
-    SDL_Quit();
+    {
+#ifdef __DJGPP__
+        /* DOS: SDL's shutdown sets the text mode again, which clears the screen - put the game's
+         * text screen (exit screen, fatal error messages) back on the real one */
+        /* (the game writes its exit screen straight into the text memory, not through conio) */
+        int text = 0, last_row = -1, i;
+        if (plat_get_video_mode() == 3) {
+            for (i = 0; i < 80 * 25; i++) {
+                u8 ch = (u8)plat_text_mem[i];
+                if (ch != 0 && ch != ' ') {
+                    text = 1;
+                    last_row = i / 80;
+                }
+            }
+        }
+#endif
+        vga_quit();
+        SDL_Quit();
+#ifdef __DJGPP__
+        if (text) {
+            __dpmi_regs r;
+            dosmemput(plat_text_mem, 80 * 25 * 2, 0xB8000);
+            memset(&r, 0, sizeof r);
+            r.h.ah = 0x02;              /* cursor below the text */
+            if (g_con_cursor_y > last_row) {
+                r.h.dh = (unsigned char)(g_con_cursor_y < 24 ? g_con_cursor_y : 24);
+                r.h.dl = (unsigned char)g_con_cursor_x;
+            } else {
+                r.h.dh = (unsigned char)(last_row < 24 ? last_row + 1 : 24);
+                r.h.dl = 0;
+            }
+            __dpmi_int(0x10, &r);
+        }
+#endif
+    }
 }
 
 void plat_init(int argc, char **argv)
