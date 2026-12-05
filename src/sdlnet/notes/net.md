@@ -38,7 +38,7 @@ or the Go master server); see the phases in the commit history.
 - **Verified**: DOS (DOSBox-X, DHCP 10.0.2.15) → Linux listener and back; Windows (Wine) → Linux and back;
   Linux broadcast received by a Linux listener.
 
-## Phase 3: protocol, in-game host, LAN, lobby (in progress)
+## Phase 3: protocol, in-game host, LAN, lobby (done)
 - `notes/protocol.md` (v1), `netproto.c` (buffers, CRC32, reliable channel), `netauth.c` (in-game frame
   authority), `netclient.c` (connection, LAN discovery), `netgame.c` online mode (MATCH, shop exchange,
   owner's RACE_SETUP, READY/GO, frames, INPUT, HASH, EVENT, ai_mask, intermission), `netui.c` (main-menu
@@ -86,5 +86,3 @@ or the Go master server); see the phases in the commit history.
 - Known limits: no rejoin; save game is local only; car changes between races (original intermission)
   aren't offered online; a peer silent for 15 s (e.g. a crashed machine) stalls the race until it is
   dropped.
-
-  server/README.md).
