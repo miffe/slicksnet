@@ -121,7 +121,7 @@ if(EMSCRIPTEN)
     endforeach()
     add_custom_target(slicks_web_data DEPENDS ${_staged})
     add_dependencies(slicks slicks_web_data)
-    set_target_properties(slicks PROPERTIES SUFFIX ".html" LINK_DEPENDS "${_staged}")
+    set_target_properties(slicks PROPERTIES SUFFIX ".html" LINK_DEPENDS "${_staged};${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html")
     target_link_options(slicks PRIVATE
         -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1048576
         -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=33554432 -sEXIT_RUNTIME=1
@@ -129,6 +129,18 @@ if(EMSCRIPTEN)
         "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$Browser"
         "SHELL:--shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html\""
         "SHELL:--preload-file \"${SLICKS_WEB_DATA}@/\"")
+    # landing page (index.html -> Play -> SLICKS.html), its screenshots and the game's icon
+    set(_page "")
+    foreach(f index.html title.webp race.webp)
+        add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/${f}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/web/${f}" "${CMAKE_CURRENT_BINARY_DIR}/${f}"
+            DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/${f}" VERBATIM)
+        list(APPEND _page "${CMAKE_CURRENT_BINARY_DIR}/${f}")
+    endforeach()
+    add_custom_command(OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/favicon.ico"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../../data/SLICKS.ICO" "${CMAKE_CURRENT_BINARY_DIR}/favicon.ico"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../data/SLICKS.ICO" VERBATIM)
+    add_custom_target(slicks_web_page ALL DEPENDS ${_page} "${CMAKE_CURRENT_BINARY_DIR}/favicon.ico")
 endif()
 
 if(DJGPP)

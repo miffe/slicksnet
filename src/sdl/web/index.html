@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slicks 'N' Slide</title>
+<meta name="description" content="Slicks 'N' Slide 1.30D, the 1993-97 DOS top-down racing game, running in the browser.">
+<link rel="icon" href="favicon.ico">
+<style>
+  :root {
+    --bg: #0c0d10;
+    --panel: #16181e;
+    --line: #2a2d36;
+    --text: #d9dbe1;
+    --muted: #9095a3;
+    --gold: #e9c46a;
+    --red: #d1342f;
+    --red-hi: #e8453f;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--text); background: var(--bg);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 920px; margin: 0 auto; padding: 40px 16px 56px; }
+  header { text-align: center; }
+  h1 {
+    margin: 0 0 4px; font-size: clamp(2rem, 6vw, 3.2rem); letter-spacing: .02em; line-height: 1.1;
+    color: var(--gold); text-shadow: 0 2px 0 #7a4b12, 0 6px 18px rgba(233, 196, 106, .18);
+  }
+  .sub { margin: 0; color: var(--muted); }
+  .hero {
+    display: block; width: 100%; height: auto; max-width: 578px; margin: 28px auto 0;
+    border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; background: #000;
+  }
+  .play {
+    display: inline-block; margin: 28px 0 6px; padding: 14px 44px; border-radius: 6px;
+    background: var(--red); color: #fff; font-weight: 700; font-size: 1.25rem; letter-spacing: .04em;
+    text-decoration: none; box-shadow: 0 4px 0 #7d1a17;
+  }
+  .play:hover { background: var(--red-hi); }
+  .play:active { transform: translateY(2px); box-shadow: 0 2px 0 #7d1a17; }
+  .play:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  .hint { margin: 6px 0 0; font-size: .9rem; color: var(--muted); }
+  section { margin-top: 44px; }
+  h2 { margin: 0 0 14px; font-size: 1.15rem; color: var(--gold); letter-spacing: .03em; }
+  p { margin: 0 0 12px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 10px; font-size: 1rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  td { padding: 4px 0; vertical-align: top; }
+  td:first-child { width: 46%; padding-right: 10px; white-space: nowrap; }
+  kbd {
+    display: inline-block; min-width: 1.6em; padding: 1px 6px; border: 1px solid #3a3e4a;
+    border-bottom-width: 2px; border-radius: 4px; background: #20232b; color: #fff;
+    font: .85rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center;
+  }
+  .shot { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; image-rendering: pixelated; display: block; }
+  ul { margin: 0; padding-left: 1.2em; }
+  li { margin-bottom: 6px; }
+  footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Slicks 'N' Slide</h1>
+    <p class="sub">Version 1.30D &middot; top-down racing for up to four players &middot; DOS, 1993&ndash;97</p>
+    <img class="hero" src="title.webp" width="578" height="467" alt="Slicks 'N' Slide title screen: the logo over a 3D-rendered race car on a track">
+    <a class="play" href="SLICKS.html">Play</a>
+    <p class="hint">Runs in the browser. The download is about 2.6 MB.</p>
+  </header>
+
+  <section>
+    <h2>The game</h2>
+    <div class="grid">
+      <div>
+        <p>Drive around the track as fast as possible, alone or with up to three friends on one keyboard,
+           against computer drivers. Win prize money, spend it on tuning and weapons in the parts shop
+           between races, and collect championship points over a whole playlist of tracks.</p>
+        <p>This is the original game rebuilt from reconstructed source code on SDL3 and compiled to
+           WebAssembly. It plays like the DOS version: same tracks, physics, graphics and sound.</p>
+      </div>
+      <img class="shot" src="race.webp" width="640" height="480" loading="lazy" alt="A race seen from above: a track with grandstands and trees, the lap times of four players along the bottom">
+    </div>
+  </section>
+
+  <section>
+    <h2>Controls</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Player 1 (default)</h3>
+        <table>
+          <tr><td><kbd>Caps Lock</kbd></td><td>Accelerate</td></tr>
+          <tr><td><kbd>Left Shift</kbd></td><td>Brake</td></tr>
+          <tr><td><kbd>Z</kbd> <kbd>X</kbd></td><td>Steer left / right</td></tr>
+          <tr><td><kbd>Ctrl</kbd></td><td>Fire</td></tr>
+        </table>
+        <p class="hint">Keys for all four players can be changed in Options &rarr; Controllers.</p>
+      </div>
+      <div class="card">
+        <h3>Menus</h3>
+        <table>
+          <tr><td><kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>Enter</kbd></td><td>Choose</td></tr>
+          <tr><td><kbd>F1</kbd></td><td>Help, including the key list</td></tr>
+          <tr><td><kbd>Esc</kbd></td><td>Back / quit</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3>In a race</h3>
+        <table>
+          <tr><td><kbd>F1</kbd> / <kbd>Esc</kbd></td><td>Race menu</td></tr>
+          <tr><td><kbd>F9</kbd></td><td>Next track</td></tr>
+          <tr><td><kbd>F10</kbd></td><td>End the race</td></tr>
+          <tr><td><kbd>F12</kbd></td><td>"Boss key": blank screen</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <ul>
+      <li>Sound starts after your first click or key press: browsers block audio until then.</li>
+      <li>Settings, player profiles, top-ten times and saved games are kept only until you reload the page.</li>
+      <li>Some browser shortcuts (for example <kbd>Ctrl</kbd>&thinsp;+&thinsp;<kbd>W</kbd>) still reach the browser. If a key
+          combination misbehaves, pick other keys in Options &rarr; Controllers.</li>
+      <li>Use the browser's full-screen mode (<kbd>F11</kbd>) for the biggest picture.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Slicks 'N' Slide &copy; 1993&ndash;1997 Timo Kauppinen, published by Spectrum Pacific Publishing.
+    Browser version built from reconstructed source with SDL3 and Emscripten.
+  </footer>
+</main>
+</body>
+</html>

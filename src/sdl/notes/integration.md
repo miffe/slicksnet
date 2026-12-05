@@ -62,7 +62,10 @@ Porting rules given to the agents: `re/port/SDL_INSTRUCTIONS.md`.
   (`--preload-file`). Writes (SLICKS.CFG/PLR, TOP10 in the .SS files, save games) live in memory only and
   are lost on reload – no IDBFS persistence yet.
 - `-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$Browser`: SDL's software framebuffer (used without WebGL) needs it.
-- Custom page `web/shell.html` (black, canvas fills the window). Audio starts after the first user gesture
+- Landing page `web/index.html` (+ `title.webp`, `race.webp` screenshots from the host build, the game's
+  SLICKS.ICO as favicon.ico) is copied next to SLICKS.html; its Play button opens the game.
+  `./run.sh --web` serves it at http://localhost:8000/.
+- Custom game page `web/shell.html` (black, canvas fills the window). Audio starts after the first user gesture
   (browser autoplay policy; SDL resumes its AudioContext).
 - Tested in Chromium (Xvfb, no WebGL → software renderer): logo, title, menu, shop, race.
   `./shot.sh --web` drives it.
