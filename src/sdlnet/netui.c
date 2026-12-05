@@ -54,9 +54,19 @@ static void show_message(const char *text)
     kbd_wait_key(0);
 }
 
+/* Wait until no key is held. The menus read held keys (with auto-repeat), so without this the
+ * Enter that chose an item would go on to choose one on the next screen too (e.g. NETWORK ->
+ * HOST A GAME, or BACK -> the main menu opening NETWORK again). */
+static void wait_release(void)
+{
+    while (g_last_scancode < 0x80)      /* 0x80 = no key down (kbd.c) */
+        plat_idle();
+}
+
 /* a vertical menu; returns the chosen index, -1 for Esc */
 static i16 menu(const char *title, const char **items, i16 n, i16 sel)
 {
+    wait_release();
     for (;;) {
         i16 i, key;
         screen_begin(title);
@@ -90,6 +100,7 @@ static void lobby(void)
     u32 drawn = 0xffffffffu, t_draw = 0;
     char chat[72] = "";
 
+    wait_release();
     for (;;) {
         NetLobby l;
         u32 ver = netclient_lobby(&l);
@@ -193,6 +204,7 @@ static void browse_lan(void)
         show_message(plat_net_error());
         return;
     }
+    wait_release();
     for (;;) {
         i16 i, key;
         n = (i16)netclient_discover_poll(hosts, 8, plat_ticks_ms());
@@ -263,6 +275,7 @@ static void internet_games(void)
         show_message(net_status());
         return;
     }
+    wait_release();
     for (;;) {
         i16 i, key;
         char text[56];
@@ -428,8 +441,10 @@ void net_menu(void)
 
     for (;;) {
         sel = menu("NETWORK GAME", items, 6, sel);
-        if (sel < 0 || sel == 5)
+        if (sel < 0 || sel == 5) {
+            wait_release();         /* or the main menu sees the Enter and opens NETWORK again */
             return;
+        }
         if (sel == 2) {
             internet_games();
             continue;
