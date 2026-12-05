@@ -1,0 +1,29 @@
+#!/bin/sh
+# Build the self-contained server binary: web build of the game + data checksums embedded.
+#   ./build.sh            -> server/slicks-server
+#   ./build.sh --no-web   reuse an existing ../build/web_release/www instead of rebuilding it
+set -e
+cd "$(dirname "$0")"
+ROOT=$(cd ../../.. && pwd)
+WWW=../build/web_release/www
+EMB=internal/web/embed
+
+[ "$1" = --no-web ] || ../build.sh web
+
+rm -rf "$EMB/www" "$EMB/data.txt"
+mkdir -p "$EMB/www"
+cp -r "$WWW"/. "$EMB/www/"
+
+# CRC32 (IEEE, same as the game's net_crc32) of the data files the server validates against.
+python3 -I - "$ROOT/data" > "$EMB/data.txt" <<'PY'
+import sys, zlib, glob, os
+d = sys.argv[1]
+crc = lambda p: zlib.crc32(open(p, 'rb').read()) & 0xffffffff
+print("CRC000 %08x" % crc(os.path.join(d, "SLICKS.000")))
+print("CRCDAT %08x" % crc(os.path.join(d, "SLICKS.DAT")))
+for p in sorted(glob.glob(os.path.join(d, "*.SS"))):
+    print("TRACK %s %08x" % (os.path.splitext(os.path.basename(p))[0].upper(), crc(p)))
+PY
+
+go build -trimpath -ldflags "-s -w" -o slicks-server ./cmd/slicks-server
+ls -l slicks-server
