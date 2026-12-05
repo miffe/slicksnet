@@ -143,10 +143,13 @@ int plat_net_init(void)
     }
 #elif defined(__DJGPP__)
     {
-        /* Watt-32: finds the packet driver, reads WATTCP.CFG (DHCP); quiet unless it fails */
-        int rc = sock_init();
+        /* Watt-32: finds the packet driver, reads WATTCP.CFG (DHCP). By default it ends the
+         * program when that fails ("NO PACKET DRIVER FOUND."): return the error instead. */
+        int rc;
+        _watt_do_exit = 0;
+        rc = sock_init();
         if (rc != 0) {
-            snprintf(s_err, sizeof s_err, "Watt-32: %s (is a packet driver loaded?)", sock_init_err(rc));
+            snprintf(s_err, sizeof s_err, "%s - packet driver?", sock_init_err(rc));
             return -1;
         }
     }
