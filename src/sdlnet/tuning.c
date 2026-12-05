@@ -276,12 +276,12 @@ char tuning_next_human(char cur, char dir)
         do {
             if (--p < 0)
                 return cur;
-        } while (g_player_type[(int)p] >= 0);
+        } while (g_player_type[(int)p] >= 0 || !net_slot_local(p));    /* sdlnet: online - own humans */
     } else {
         do {
             if (++p > 3)
                 return cur;
-        } while (g_player_type[(int)p] >= 0);
+        } while (g_player_type[(int)p] >= 0 || !net_slot_local(p));
     }
     return p;
 }
@@ -387,7 +387,7 @@ char tuning_shop(void)
             only_player = 0;
             done = 1;                   /* nothing to do without human players */
             for (p = 0; p < NUM_PLAYERS; p++)
-                if (g_player_type[p] < 0)
+                if (g_player_type[p] < 0 && net_slot_local(p))
                     done = 0;
         }
         plat_idle();                    /* port: emulated IRQs only run in plat_poll() */

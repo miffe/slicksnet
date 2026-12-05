@@ -42,10 +42,29 @@ void net_replay_run(void);                  /* replay mode: run every recorded r
 
 /* play_race hooks */
 byte net_skip_shop(void);                   /* nonzero: don't run the tuning shop / intermission */
-void net_race_sync(const char *track);      /* after the shop: synchronise the race setup + RNG */
+void net_race_sync(const char *track, byte had_shop); /* after the shop: race setup + RNG */
 void net_frame_begin(i16 *dt);              /* wait_frame: frame dt + controls of all humans */
 void net_frame_end(char *race_over);        /* end of frame: events, hash */
 void net_race_end(void);
+
+/* ---- online games (netui.c drives the menus; see notes/protocol.md) ---- */
+extern byte g_net_online;                   /* connected to a session */
+extern byte g_net_abort;                    /* the match must end (connection lost, desync, left) */
+byte net_is_owner(void);
+byte net_slot_local(i16 slot);              /* the slot is one of this machine's humans */
+void net_poll(void);                        /* plat_poll hook: network I/O (authority + client) */
+int  net_start_host(void);                  /* start an in-game host and join it; 0 = ok */
+int  net_join(u32 ip, u16 port);            /* join a host; 0 = started (wait for netclient_state) */
+void net_leave(void);
+int  net_local_players(byte players[4][30]);/* this machine's humans as protocol PLAYERs */
+void net_send_match(void);                  /* owner: start the match with the local settings */
+void net_match_run(const byte *match, u32 len); /* run a whole match (MATCH received) */
+void net_shop_begin(void);                  /* before the shop: identical RNG for the AI purchases */
+void net_owner_event(byte events);          /* owner pressed F9/F10 during a race */
+byte net_intermission(void);                /* after a race: 1 = end the match */
+const char *net_status(void);               /* last error / abort reason */
+void net_menu(void);                        /* netui.c: the main menu's NETWORK item */
+void net_auto(void);                        /* netui.c: SLICKS_NETAUTO test automation */
 
 /* race.c: hash of the simulation state (logged per frame) */
 u32 race_state_hash(void);

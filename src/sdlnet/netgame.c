@@ -4,6 +4,9 @@
  * one (SLICKS_NETPLAY); the network authority plugs into the same hooks later.
  */
 #include "slicks.h"
+#include "netproto.h"
+#include "netclient.h"
+#include "netauth.h"
 
 byte g_net_lockstep;
 
@@ -19,7 +22,7 @@ u32 net_hash(u32 h, const void *p, u32 n)
 }
 volatile PlayerControls g_net_local_ctl[4];
 
-enum { NET_OFF, NET_RECORD, NET_REPLAY };
+enum { NET_OFF, NET_RECORD, NET_REPLAY, NET_ONLINE };
 static byte s_mode;
 static FILE *s_rec;                 /* recording / replay file */
 static FILE *s_hashf;               /* SLICKS_NETHASH */
@@ -34,38 +37,15 @@ static NetFrame s_cur;              /* frame being simulated */
 #define SETUP_MAX       512
 #define TRACK_NAME_LEN  9           /* file_list_entry() entries */
 
-typedef struct NetBuf {
-    byte *p;
-    u32 n, cap;
-    byte err;
-} NetBuf;
-
-static void put8(NetBuf *b, u32 v)
-{
-    if (b->n + 1 > b->cap) { b->err = 1; return; }
-    b->p[b->n++] = (byte)v;
-}
-static void put16(NetBuf *b, u32 v) { put8(b, v); put8(b, v >> 8); }
-static void put32(NetBuf *b, u32 v) { put16(b, v); put16(b, v >> 16); }
-static void putn(NetBuf *b, const void *src, u32 n)
-{
-    u32 i;
-    for (i = 0; i < n; i++)
-        put8(b, ((const byte *)src)[i]);
-}
-static u32 get8(NetBuf *b)
-{
-    if (b->n + 1 > b->cap) { b->err = 1; return 0; }
-    return b->p[b->n++];
-}
-static u32 get16(NetBuf *b) { u32 lo = get8(b); return lo | (get8(b) << 8); }
-static u32 get32(NetBuf *b) { u32 lo = get16(b); return lo | (get16(b) << 16); }
-static void getn(NetBuf *b, void *dst, u32 n)
-{
-    u32 i;
-    for (i = 0; i < n; i++)
-        ((byte *)dst)[i] = (byte)get8(b);
-}
+/* the little-endian buffer helpers of netproto.c */
+#define put8  nb_put8
+#define put16 nb_put16
+#define put32 nb_put32
+#define putn  nb_putn
+#define get8  nb_get8
+#define get16 nb_get16
+#define get32 nb_get32
+#define getn  nb_getn
 
 static char s_track[TRACK_NAME_LEN + 1];    /* track of the race being set up */
 static u32 s_seed;
@@ -192,7 +172,7 @@ void net_init(void)
         fwrite("SNSREC1", 1, 8, s_rec);
         s_mode = NET_RECORD;
     }
-    if (hash && s_mode != NET_OFF)
+    if (hash)                       /* recording, replay and online races */
         s_hashf = strcmp(hash, "-") == 0 ? stdout : fopen(hash, "w");   /* "-": stdout (web console) */
 }
 
@@ -207,7 +187,9 @@ byte net_skip_shop(void)
 }
 
 /* ---- race hooks ------------------------------------------------------------------------------- */
-void net_race_sync(const char *track)
+static int online_race_setup(const char *track, byte had_shop);
+
+void net_race_sync(const char *track, byte had_shop)
 {
     byte buf[SETUP_MAX];
     NetBuf b;
@@ -219,7 +201,10 @@ void net_race_sync(const char *track)
     b.n = 0;
     b.cap = sizeof buf;
     b.err = 0;
-    if (s_mode == NET_RECORD) {
+    if (s_mode == NET_ONLINE) {
+        if (online_race_setup(track, had_shop) != 0)
+            return;                 /* aborted: the race runs on without lockstep and ends at once */
+    } else if (s_mode == NET_RECORD) {
         memset(s_track, 0, sizeof s_track);
         strncpy(s_track, track, TRACK_NAME_LEN);
         s_seed = new_seed();
@@ -262,6 +247,8 @@ static byte pack_ctl(volatile PlayerControls *c)
                   (c->fire ? NET_CTL_FIRE : 0));
 }
 
+static void online_frame(i16 local_dt);
+
 void net_frame_begin(i16 *dt)
 {
     i16 p;
@@ -269,7 +256,10 @@ void net_frame_begin(i16 *dt)
     if (!g_net_lockstep)
         return;
     memset(&s_cur, 0, sizeof s_cur);
-    if (s_mode == NET_RECORD) {
+    if (s_mode == NET_ONLINE) {
+        online_frame(*dt);
+        *dt = s_cur.dt;
+    } else if (s_mode == NET_RECORD) {
         s_cur.dt = (byte)*dt;
         for (p = 0; p < 4; p++) {
             if ((signed char)g_player_type[p] < 0) {
@@ -303,7 +293,14 @@ void net_frame_end(char *race_over)
 {
     if (!g_net_lockstep)
         return;
-    if (s_mode == NET_RECORD) {
+    if (s_mode == NET_ONLINE) {
+        if (s_cur.events & NET_EV_END_RACE)
+            *race_over = 1;
+        if (s_cur.events & NET_EV_END_MATCH)
+            g_playlist_pos = g_settings.playlist_count;
+        if (s_frame % 35 == 0)
+            netclient_send_hash((u32)g_playlist_pos, s_frame, race_state_hash());
+    } else if (s_mode == NET_RECORD) {
         byte rec[6];
 
         /* local decisions taken during the frame (quit race / quit game) become events */
@@ -335,7 +332,15 @@ void net_race_end(void)
     if (!g_net_lockstep)
         return;
     g_net_lockstep = 0;
-    if (s_mode == NET_RECORD) {
+    if (s_mode == NET_ONLINE) {
+        byte body[8];
+        NetBuf b;
+        nb_init(&b, body, sizeof body);
+        nb_put32(&b, (u32)g_playlist_pos);
+        nb_put32(&b, s_frame);
+        netclient_send(NETM_RACE_DONE, body, b.n);
+        plat_vga_set_fast(0);
+    } else if (s_mode == NET_RECORD) {
         fputc('E', s_rec);
         fflush(s_rec);
     } else if (fgetc(s_rec) != 'E') {
@@ -399,4 +404,600 @@ void net_replay_run(void)
     if (s_hashf && s_hashf != stdout)
         fclose(s_hashf);
     exit(0);
+}
+
+/* =====================================================================================================
+ * Online games (in-game host or master server): notes/protocol.md
+ * ===================================================================================================== */
+byte g_net_online;
+byte g_net_abort;
+
+#define NET_PROFILE_BASE 96         /* profiles 96..99 hold the match's players (one per slot) */
+
+static u32 s_match_seed;
+static u32 s_input_seq;
+static char s_status[80];
+static byte s_hosting;
+static u32 s_crc000, s_crcdat;
+
+const char *net_status(void) { return s_status; }
+
+void net_poll(void)
+{
+    u32 now = plat_ticks_ms();
+    netauth_poll(now);
+    netclient_poll(now);
+}
+
+byte net_is_owner(void)
+{
+    NetLobby l;
+    netclient_lobby(&l);
+    return g_net_online && l.owner == netclient_peer_id();
+}
+
+byte net_slot_local(i16 slot)
+{
+    byte slots[4];
+    int n, i;
+
+    if (!g_net_online)
+        return 1;
+    n = netclient_local_slots(slots);
+    for (i = 0; i < n; i++)
+        if (slots[i] == slot)
+            return 1;
+    return 0;
+}
+
+/* this machine's humans (the human slots of the local player setup) */
+int net_local_players(byte players[4][NETP_PLAYER_SIZE])
+{
+    i16 s;
+    int n = 0;
+
+    setup_race_players(0, 0);
+    for (s = 0; s < 4; s++) {
+        i16 prof = g_slot_profile[s];
+        byte *pl;
+
+        if ((signed char)g_player_type[s] >= 0)
+            continue;
+        pl = players[n++];
+        memset(pl, 0, NETP_PLAYER_SIZE);
+        memcpy(pl, g_profile_names[prof], 20);
+        pl[21] = g_profile_level[prof];
+        pl[22] = g_profile_flags[prof];
+        memcpy(pl + 23, g_player_colors[s], 6);
+        pl[29] = g_player_car[s];
+    }
+    return n;
+}
+
+static void data_crcs(void)
+{
+    if (s_crc000 == 0) {
+        s_crc000 = net_file_crc32("SLICKS.000");
+        s_crcdat = net_file_crc32("SLICKS.DAT");
+    }
+}
+
+static int connect_to(u32 ip, u16 port)
+{
+    byte players[4][NETP_PLAYER_SIZE];
+    PlatAddr a;
+    int n = net_local_players(players);
+
+    if (n == 0) {
+        snprintf(s_status, sizeof s_status, "No human players: set them up in PLAYERS first");
+        return -1;
+    }
+    data_crcs();
+    a.ip = ip;
+    a.port = port;
+    if (netclient_connect(&a, n, players, s_crc000, s_crcdat, plat_ticks_ms()) != 0) {
+        snprintf(s_status, sizeof s_status, "%s", netclient_reason());
+        return -1;
+    }
+    s_mode = NET_ONLINE;
+    g_net_online = 1;
+    g_net_abort = 0;
+    plat_set_poll_hook(net_poll);
+    return 0;
+}
+
+int net_start_host(void)
+{
+    byte players[4][NETP_PLAYER_SIZE];
+    char name[24];
+
+    if (plat_net_init() != 0) {
+        snprintf(s_status, sizeof s_status, "%s", plat_net_error());
+        return -1;
+    }
+    if (net_local_players(players) == 0) {
+        snprintf(s_status, sizeof s_status, "No human players: set them up in PLAYERS first");
+        return -1;
+    }
+    snprintf(name, sizeof name, "%.15s'S GAME", (const char *)players[0]);
+    if (netauth_start(name, NETP_PORT) != 0) {
+        snprintf(s_status, sizeof s_status, "Can't host: %s", netauth_error());
+        return -1;
+    }
+    s_hosting = 1;
+    if (connect_to(0x7F000001u, NETP_PORT) != 0) {
+        netauth_stop();
+        s_hosting = 0;
+        return -1;
+    }
+    return 0;
+}
+
+int net_join(u32 ip, u16 port)
+{
+    if (plat_net_init() != 0) {
+        snprintf(s_status, sizeof s_status, "%s", plat_net_error());
+        return -1;
+    }
+    return connect_to(ip, port);
+}
+
+void net_leave(void)
+{
+    netclient_close();
+    if (s_hosting)
+        netauth_stop();
+    s_hosting = 0;
+    g_net_online = 0;
+    g_net_abort = 1;
+    if (s_mode == NET_ONLINE)
+        s_mode = NET_OFF;
+    plat_set_poll_hook(NULL);
+    plat_vga_set_fast(0);
+}
+
+static void set_abort(const char *why)
+{
+    if (!g_net_abort)
+        snprintf(s_status, sizeof s_status, "%s", why);
+    g_net_abort = 1;
+}
+
+static u32 mix_seed(u32 a, u32 b)
+{
+    u32 h = 2166136261u;
+    h = net_hash(h, &a, sizeof a);
+    h = net_hash(h, &b, sizeof b);
+    return h;
+}
+
+/* messages that may arrive at any time while waiting for something else */
+static void apply_shop_done(const byte *body, u32 len)
+{
+    NetBuf b;
+    u32 n, k;
+    int i;
+
+    nb_init(&b, (void *)body, len);
+    n = nb_get8(&b);
+    for (k = 0; k < n && k < 4; k++) {
+        byte slot = (byte)nb_get8(&b);
+        byte car = (byte)nb_get8(&b);
+        i16 money = (i16)nb_get16(&b);
+        i16 up[13];
+        for (i = 0; i < 13; i++)
+            up[i] = (i16)nb_get16(&b);
+        if (b.err || slot > 3)
+            return;
+        if (g_player_car[slot] != car) {
+            g_player_car[slot] = car;
+            load_player_car((signed char)slot, (char)car);
+        }
+        g_player_money[slot] = money;
+        memcpy(g_player_upgrades[slot], up, sizeof up);
+    }
+}
+
+static byte s_shop_got;             /* slots whose SHOP_DONE arrived (bits) */
+
+static void handle_async(byte mtype, const byte *body, u32 len)
+{
+    switch (mtype) {
+    case NETM_DESYNC:
+        set_abort("The game went out of sync - race aborted");
+        break;
+    case NETM_PEER_LEFT:
+        if (len >= 2) {
+            i16 s;
+            for (s = 0; s < 4; s++)
+                if (body[1] & (1 << s)) {
+                    g_player_type[s] = 1;           /* a computer drives on */
+                    s_shop_got |= (byte)(1 << s);
+                }
+        }
+        break;
+    case NETM_SHOP_DONE:
+        apply_shop_done(body, len);
+        if (len >= 2) {
+            u32 k;
+            for (k = 0; k < body[0] && 1 + k * 30 < len; k++)
+                s_shop_got |= (byte)(1 << (body[1 + k * 30] & 3));
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/* a fresh Esc press while waiting (an Esc still held from the screen before doesn't count) */
+static byte s_esc_prev = 1;
+
+static byte esc_pressed(void)
+{
+    byte down = (g_last_scancode & 0xff) == 0x01;
+    byte fresh = down && !s_esc_prev;
+    s_esc_prev = down;
+    return fresh;
+}
+
+/* wait for a message of type want (others are handled on the way); -1 on abort */
+static int wait_msg(byte want, byte *buf, u32 *len, u32 cap)
+{
+    byte mtype;
+
+    s_esc_prev = 1;
+    for (;;) {
+        if (g_net_abort)
+            return -1;
+        if (netclient_state() == NC_LOST || netclient_state() == NC_NONE) {
+            set_abort(netclient_reason()[0] ? netclient_reason() : "Connection lost");
+            return -1;
+        }
+        while (netclient_recv(&mtype, buf, len, cap)) {
+            if (mtype == want)
+                return 0;
+            handle_async(mtype, buf, *len);
+            if (g_net_abort)
+                return -1;
+        }
+        if (esc_pressed()) {                /* Esc while waiting: leave */
+            net_leave();
+            set_abort("You left the game");
+            return -1;
+        }
+        plat_idle();
+    }
+}
+
+static void status_line(const char *text)
+{
+    x_rect_fill_clipped(60, 92, 260, 108, 0, g_x_visible_page_offs);
+    font_print(160, 96, text, g_font_main, 1, g_x_visible_page_offs);
+}
+
+void net_shop_begin(void)
+{
+    if (s_mode == NET_ONLINE)
+        rng_state_set(mix_seed(s_match_seed, 0x5000u + (u32)g_playlist_pos));
+}
+
+/* after the shop: exchange purchases, get the owner's race setup, wait until everybody is ready */
+static int online_race_setup(const char *track, byte had_shop)
+{
+    byte buf[SETUP_MAX + 8];
+    u32 len, race = (u32)g_playlist_pos;
+    i16 s;
+    NetBuf b;
+
+    (void)track;
+    netclient_set_race(race);
+    if (had_shop) {
+        byte body[1 + 4 * 30], slots[4];
+        int n = netclient_local_slots(slots), i;
+        byte need = 0;
+
+        nb_init(&b, body, sizeof body);
+        nb_put8(&b, (u32)n);
+        for (i = 0; i < n; i++) {
+            nb_put8(&b, slots[i]);
+            nb_put8(&b, g_player_car[slots[i]]);
+            nb_put16(&b, (u16)g_player_money[slots[i]]);
+            for (s = 0; s < 13; s++)
+                nb_put16(&b, (u16)g_player_upgrades[slots[i]][s]);
+        }
+        netclient_send(NETM_SHOP_DONE, body, b.n);
+        for (s = 0; s < 4; s++)
+            if ((signed char)g_player_type[s] < 0)
+                need |= (byte)(1 << s);
+        status_line("WAITING FOR THE OTHER PLAYERS...");
+        s_esc_prev = 1;
+        /* every human's purchases (ours come back through the authority too) */
+        while ((s_shop_got & need) != need) {
+            byte mtype;
+            if (g_net_abort || netclient_state() != NC_JOINED) {
+                set_abort("Connection lost");
+                return -1;
+            }
+            while (netclient_recv(&mtype, buf, &len, sizeof buf))
+                handle_async(mtype, buf, len);
+            if (esc_pressed()) {
+                net_leave();
+                set_abort("You left the game");
+                return -1;
+            }
+            plat_idle();
+        }
+    }
+    s_shop_got = 0;
+
+    if (net_is_owner()) {
+        byte setup[SETUP_MAX];
+        NetBuf sb;
+        nb_init(&sb, setup, sizeof setup);
+        memset(s_track, 0, sizeof s_track);
+        strncpy(s_track, track, TRACK_NAME_LEN);
+        s_seed = mix_seed(s_match_seed, race);
+        setup_write(&sb);
+        nb_init(&b, buf, sizeof buf);
+        nb_put32(&b, race);
+        nb_put16(&b, sb.n);
+        nb_putn(&b, setup, sb.n);
+        netclient_send(NETM_RACE_SETUP, buf, b.n);
+    }
+    status_line("WAITING FOR THE HOST...");
+    for (;;) {
+        NetBuf rb;
+        u32 r;
+        if (wait_msg(NETM_RACE_SETUP, buf, &len, sizeof buf) != 0)
+            return -1;
+        nb_init(&rb, buf, len);
+        r = nb_get32(&rb);
+        if (r != race)
+            continue;
+        len = nb_get16(&rb);
+        nb_init(&b, buf + 6, len);
+        setup_read(&b);
+        break;
+    }
+    {
+        byte r4[4];
+        nb_init(&b, r4, sizeof r4);
+        nb_put32(&b, race);
+        netclient_send(NETM_READY, r4, 4);
+    }
+    status_line("WAITING FOR THE OTHER PLAYERS...");
+    while (wait_msg(NETM_GO, buf, &len, sizeof buf) == 0) {
+        NetBuf gb;
+        nb_init(&gb, buf, len);
+        if (nb_get32(&gb) == race) {
+            return 0;
+        }
+    }
+    return -1;
+}
+
+/* one frame from the authority (waits); sends this machine's inputs first */
+static void online_frame(i16 local_dt)
+{
+    byte slots[4], ctl[4], fr[NETP_FRAME_SIZE];
+    int n = netclient_local_slots(slots), i;
+    byte mtype;
+
+    for (i = 0; i < n; i++) {
+        if ((signed char)g_player_type[slots[i]] < 0)
+            read_local_joystick((signed char)slots[i], (signed char)local_dt);
+        ctl[i] = pack_ctl(&g_net_local_ctl[slots[i]]);
+    }
+    netclient_send_input(++s_input_seq, n, slots, ctl);
+
+    while (!netclient_frame(s_frame, fr)) {
+        if (g_net_abort || netclient_state() != NC_JOINED ||
+            (netclient_peek(&mtype) && mtype == NETM_DESYNC)) {
+            if (netclient_peek(&mtype) && mtype == NETM_DESYNC)
+                set_abort("The game went out of sync - race aborted");
+            else
+                set_abort("Connection lost");
+            /* end the race right here */
+            s_cur.dt = 1;
+            s_cur.events = NET_EV_END_RACE | NET_EV_END_MATCH;
+            return;
+        }
+        plat_idle();
+    }
+    s_cur.dt = fr[0] ? fr[0] : 1;
+    memcpy(s_cur.ctl, fr + 1, 4);
+    s_cur.events = fr[5];
+    for (i = 0; i < 4; i++)
+        if (fr[6] & (1 << i))
+            g_player_type[i] = 1;           /* that player left: a computer drives on */
+    /* behind the authority: don't wait for the vertical retrace until caught up */
+    plat_vga_set_fast(netclient_frames_received() > s_frame + 3);
+}
+
+void net_owner_event(byte events)
+{
+    netclient_send(NETM_EVENT, &events, 1);
+}
+
+/* after a race: the owner chooses, everybody follows */
+byte net_intermission(void)
+{
+    byte buf[64];
+    u32 len;
+
+    x_rect_fill_clipped(0, 0, 319, 199, 0, g_x_visible_page_offs);
+    palette_fade(0, 100, 0, g_palette_main);
+    font_set_color(palette_find_nearest(60, 60, 30, g_palette_main), g_font_main, 0);
+    if (net_is_owner()) {
+        byte choice = 0xff;
+        font_print(160, 90, "ENTER: NEXT RACE    F10: END MATCH", g_font_main, 1, g_x_visible_page_offs);
+        while (choice == 0xff) {
+            i16 key = kbd_wait_key(0);
+            if (key == 0x1c || key == 0x39)
+                choice = 0;
+            else if (key == 0x44 || key == 0x01)
+                choice = 1;
+            if (netclient_state() != NC_JOINED) {
+                set_abort("Connection lost");
+                return 1;
+            }
+        }
+        netclient_send(NETM_NEXT, &choice, 1);
+    } else {
+        font_print(160, 90, "WAITING FOR THE HOST...", g_font_main, 1, g_x_visible_page_offs);
+    }
+    if (wait_msg(NETM_NEXT, buf, &len, sizeof buf) != 0)
+        return 1;
+    return buf[0] == 1;
+}
+
+/* owner: start the match with this machine's settings, playlist and computer drivers */
+void net_send_match(void)
+{
+    byte buf[NETC_MSG_MAX];
+    NetBuf b;
+    NetLobby l;
+    const GameOption *opt = &g_settings.laps;
+    u32 rate = (u32)g_0580 * 5;
+    i16 i, s, ncomp = 0, comp[4];
+
+    netclient_lobby(&l);
+    setup_race_players(0, 0);
+    apply_game_mode_rules();
+    for (s = 0; s < 4; s++)
+        if ((signed char)g_player_type[s] > 0)
+            comp[ncomp++] = s;
+    nb_init(&b, buf, sizeof buf);
+    nb_put32(&b, new_seed());
+    nb_put16(&b, (u32)((u64)1193182u * rate / 65536u));    /* timer ticks/s * 100 */
+    for (i = 0; i < 11; i++)
+        nb_put16(&b, (u16)opt[i].value);
+    if (g_settings.playlist_count <= 0) {
+        g_playlist[0] = rnd(g_track_count);
+        g_settings.playlist_count = 1;
+    }
+    nb_put8(&b, (u32)g_settings.playlist_count);
+    for (i = 0; i < g_settings.playlist_count; i++) {
+        char path[90];
+        const char *name = file_list_entry(g_track_names, g_playlist[i]);
+        nb_putn(&b, name, TRACK_NAME_LEN);
+        snprintf(path, sizeof path, "%s%.9s", g_track_dir, name);
+        nb_put32(&b, net_file_crc32(path));
+    }
+    /* slots: the lobby's humans, the remaining slots get this machine's computer drivers */
+    for (s = 0, i = 0; s < 4; s++) {
+        byte pl[NETP_PLAYER_SIZE];
+        if (l.type[s] == NETP_SLOT_HUMAN) {
+            nb_put8(&b, NETP_SLOT_HUMAN);
+            nb_putn(&b, l.player[s], NETP_PLAYER_SIZE);
+            continue;
+        }
+        memset(pl, 0, sizeof pl);
+        if (i < ncomp) {
+            i16 cs = comp[i++], prof = g_slot_profile[cs];
+            memcpy(pl, g_profile_names[prof], 20);
+            pl[21] = g_profile_level[prof];
+            pl[22] = g_profile_flags[prof];
+            memcpy(pl + 23, g_player_colors[cs], 6);
+            pl[29] = g_player_car[cs];
+            nb_put8(&b, NETP_SLOT_COMPUTER);
+        } else {
+            nb_put8(&b, NETP_SLOT_EMPTY);
+        }
+        nb_putn(&b, pl, NETP_PLAYER_SIZE);
+    }
+    netclient_send(NETM_MATCH, buf, b.n);
+}
+
+/* run a whole match from a MATCH message; the local settings/players are restored afterwards */
+void net_match_run(const byte *match, u32 len)
+{
+    GameSettings saved_settings = g_settings;
+    i16 saved_slots[4], saved_playlist[100];
+    i16 saved_count = g_settings.playlist_count, i, s, n;
+    NetBuf b;
+    GameOption *opt = &g_settings.laps;
+    char bad[40] = "";
+
+    memcpy(saved_slots, g_slot_profile, sizeof saved_slots);
+    memcpy(saved_playlist, g_playlist, sizeof(i16) * (saved_count > 0 ? saved_count : 0));
+    nb_init(&b, (void *)match, len);
+    s_match_seed = nb_get32(&b);
+    nb_get16(&b);                           /* tick rate: the authority's business */
+    for (i = 0; i < 11; i++)
+        opt[i].value = (i16)nb_get16(&b);
+    n = (i16)nb_get8(&b);
+    g_settings.playlist_count = 0;
+    for (i = 0; i < n; i++) {
+        char name[TRACK_NAME_LEN + 1], path[90];
+        u32 crc;
+        i16 t;
+        nb_getn(&b, name, TRACK_NAME_LEN);
+        name[TRACK_NAME_LEN] = 0;
+        crc = nb_get32(&b);
+        for (t = 0; t < g_track_count; t++)
+            if (strnicmp(file_list_entry(g_track_names, t), name, TRACK_NAME_LEN) == 0)
+                break;
+        snprintf(path, sizeof path, "%s%.9s", g_track_dir, name);
+        if (t == g_track_count || net_file_crc32(path) != crc) {
+            snprintf(bad, sizeof bad, "%s", name);
+            break;
+        }
+        g_playlist[g_settings.playlist_count++] = t;
+    }
+    for (s = 0; s < 4; s++) {
+        byte type = (byte)nb_get8(&b), pl[NETP_PLAYER_SIZE];
+        i16 prof = NET_PROFILE_BASE + s;
+        nb_getn(&b, pl, NETP_PLAYER_SIZE);
+        memcpy(g_profile_names[prof], pl, 20);
+        g_profile_names[prof][20] = 0;
+        g_profile_level[prof] = pl[21];
+        g_profile_flags[prof] = pl[22];
+        memcpy(g_profile_colors[prof], pl + 23, 6);
+        g_profile_car[prof] = pl[29];
+        memcpy(g_player_colors[s], pl + 23, 6);
+        g_player_type[s] = type == NETP_SLOT_HUMAN ? -1 : type == NETP_SLOT_COMPUTER ? 1 : 0;
+        g_slot_profile[s] = type == NETP_SLOT_EMPTY ? 0 : prof;
+        g_player_car[s] = pl[29] < g_car_count ? pl[29] : 0;
+    }
+    if (b.err || bad[0]) {
+        snprintf(s_status, sizeof s_status, bad[0] ? "Track %s differs or is missing" : "Bad MATCH", bad);
+        net_leave();
+    } else {
+        /* the player tables as setup_race_players would build them (without profile lookups) */
+        g_num_players = 0;
+        for (s = 0, i = 0; s < 4; s++) {
+            if (g_player_type[s] != 0) {
+                g_num_players++;
+                load_player_car((signed char)s, (char)g_player_car[s]);
+            }
+            if ((signed char)g_player_type[s] < 0)
+                g_human_players[i++] = (byte)s;
+        }
+        for (; i < 4; i++)
+            g_human_players[i] = 3;
+        apply_game_mode_rules();
+        rng_state_set(s_match_seed);
+        shuffle_start_positions(1);
+        for (s = 0; s < 4; s++) {
+            g_player_money[s] = g_rule_start_money;
+            g_player_points[s] = 0;
+            for (i = 0; i < 13; i++) {
+                g_player_upgrades[s][i] = 0;
+                if (g_rule_tuning == 0 && (g_part_flags[i] & 1))
+                    g_player_upgrades[s][i] = 4;
+            }
+        }
+        s_shop_got = 0;
+        for (g_playlist_pos = 0; g_playlist_pos < g_settings.playlist_count && !g_net_abort; g_playlist_pos++)
+            play_race(file_list_entry(g_track_names, g_playlist[g_playlist_pos]), g_playlist[g_playlist_pos]);
+        g_playlist_pos = 0;
+    }
+    /* back to this machine's own settings and players */
+    g_settings = saved_settings;
+    g_settings.playlist_count = saved_count;
+    memcpy(g_playlist, saved_playlist, sizeof(i16) * (saved_count > 0 ? saved_count : 0));
+    memcpy(g_slot_profile, saved_slots, sizeof saved_slots);
+    setup_race_players(0, 1);
+    apply_game_mode_rules();
 }

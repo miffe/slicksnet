@@ -412,6 +412,7 @@ int game_main(int argc, char **argv)
     g_447c = xms_save_screen_rect(0, 0, g_x_phys_pixel_width, g_x_phys_height);
     if (net_replay_active())
         net_replay_run();           /* sdlnet: replay a lockstep recording, then exit */
+    net_auto();                     /* sdlnet: SLICKS_NETAUTO test automation (host / join) */
     font_print(221, 109, "/", g_font_main, 1, g_x_visible_page_offs);
     g_font_shadow_color = palette_find_nearest(12, 12, 12, g_cur_palette);
     palette_fade(0, 100, 5, g_palette_partii);

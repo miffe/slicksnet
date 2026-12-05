@@ -37,3 +37,18 @@ or the Go master server); see the phases in the commit history.
 - `UDPTEST` (`tools/udptest.c`, native targets): `listen PORT` / `send HOST PORT TEXT` / `bcast PORT TEXT`.
 - **Verified**: DOS (DOSBox-X, DHCP 10.0.2.15) → Linux listener and back; Windows (Wine) → Linux and back;
   Linux broadcast received by a Linux listener.
+
+## Phase 3: protocol, in-game host, LAN, lobby (in progress)
+- `notes/protocol.md` (v1), `netproto.c` (buffers, CRC32, reliable channel), `netauth.c` (in-game frame
+  authority), `netclient.c` (connection, LAN discovery), `netgame.c` online mode (MATCH, shop exchange,
+  owner's RACE_SETUP, READY/GO, frames, INPUT, HASH, EVENT, ai_mask, intermission), `netui.c` (main-menu
+  NETWORK item: host, LAN list, join by address with NET.CFG, lobby). `tools/nettest.c`: protocol test.
+- Test switch `SLICKS_NETAUTO=host:N | join | join:ADDRESS`.
+- **Verified**: Linux host + Linux client: lobby, shop, race; 1230 frame hashes identical.
+- **Open bug**: Linux host + DOS client (DOSBox-X, join 10.0.2.2): the DOS client receives RACE_SETUP
+  (REL seq 6, 332 bytes) but never sends READY – stays at "WAITING FOR THE HOST". Next step: find why
+  wait_msg doesn't return it (log from inside wait_msg/setup_read; DOSBox-X only writes files on close).
+- Still to do: master-server client side (Internet games, NAT punching/relay; default server
+  slicks.miffe.org), web client (Phase 5), robustness/docs (Phase 6). protocol.md: GAMEINFO is 38 bytes
+  (the Go server implements 38; IPv4 bytes in network order), RELAY carries a per-client token (see
+  server/README.md).

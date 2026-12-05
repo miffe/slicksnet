@@ -1323,6 +1323,17 @@ static void handle_keys(void)
             exit(0);
         return;
     }
+    if (g_net_online) {             /* sdlnet: no pause/menus; Esc leaves, F9/F10 (owner) end */
+        if (key == 0x01) {
+            g_last_scancode = 0x80;
+            if (message_popup("LEAVE THE NETWORK GAME? (Y/N)", 160, 90, g_font_main, 0) == 0x15)  /* Y */
+                net_leave();
+        } else if ((key == 0x43 || key == 0x44) && net_is_owner()) {
+            g_last_scancode = 0x80;
+            net_owner_event(key == 0x43 ? NET_EV_END_RACE : NET_EV_END_RACE | NET_EV_END_MATCH);
+        }
+        return;
+    }
     if (g_03be != 0 && key < 0x80) {
         if (key == 0x57 || key == 0x58) {           /* F11/F12 in demo: show the track maps */
             char layer = (char)(key - 0x57);
@@ -1739,10 +1750,11 @@ i16 play_race(char * track_name, i16 track_index)
                 upgrades_available = 1;
     }
     if (upgrades_available && !net_skip_shop()) {
+        net_shop_begin();           /* sdlnet: online - identical RNG for the AI purchases */
         palette_fade(90, 0, 2, g_cur_palette);
         tuning_shop();
     }
-    net_race_sync(track_name);      /* sdlnet: identical race setup + RNG on every machine */
+    net_race_sync(track_name, upgrades_available); /* sdlnet: identical race setup + RNG on every machine */
     for (p = 0; p < 4; p++) {
         PlayerState *ps = &g_player_state[p];
         i32 cap = (i32)g_car_fuel_tank[p] * (i32)g_rule_fuel / 10;
@@ -1829,7 +1841,7 @@ i16 play_race(char * track_name, i16 track_index)
         palette_fade(0, 100, 3, g_palette_main);
 
         if (g_num_players > 0) {
-            if (g_03be == 0 && !net_replay_active())
+            if (g_03be == 0 && !net_replay_active() && !g_net_online)
                 key = (signed char)wait_key_or_joystick();
             else
                 key = 0x44;
@@ -1886,6 +1898,23 @@ i16 play_race(char * track_name, i16 track_index)
     }
 
     best = score_race(track_index, saved_type);
+    if (g_net_online) {             /* sdlnet: the owner decides; the players stay as they are */
+        if (!g_net_abort && g_playlist_pos < g_settings.playlist_count - 1 && net_intermission())
+            g_playlist_pos = g_settings.playlist_count;
+        if (g_net_abort)
+            g_playlist_pos = g_settings.playlist_count;
+        if (g_playlist_pos >= g_settings.playlist_count - 1 && !g_net_abort) {
+            palette_fade(100, 0, 2, g_cur_palette);
+            for (p = 0; p < 4; p++) {
+                if (g_player_points[p] != 0) {
+                    show_race_results(g_player_points);
+                    break;
+                }
+            }
+        }
+        reset_players_race_state();
+        return 0;
+    }
     setup_race_players(0, -1);
     if (net_skip_shop()) {          /* sdlnet replay: no intermission / results screens */
         reset_players_race_state();

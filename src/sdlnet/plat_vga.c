@@ -298,6 +298,14 @@ void vga_port_out(u16 port, u8 v)
     }
 }
 
+static int s_vga_fast;
+static u8 s_fast_toggle;
+
+void plat_vga_set_fast(int on)
+{
+    s_vga_fast = on;
+}
+
 u8 vga_port_in(u16 port)
 {
     u64 phase;
@@ -327,6 +335,10 @@ u8 vga_port_in(u16 port)
     case 0x3DA:
         frame_tick(plat_ticks_ns(), &phase);
         ac_flip = 0;
+        if (s_vga_fast) {           /* catching up: every retrace wait ends at once */
+            s_fast_toggle ^= 9;
+            return s_fast_toggle;
+        }
         return (phase >= FRAME_NS - RETRACE_NS) ? 9 : 0;
     default:
         return 0xFF;

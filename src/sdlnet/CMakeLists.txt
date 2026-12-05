@@ -65,10 +65,11 @@ set(SLICKS_GAME_SOURCES
     sprite.c xms.c xmsimg.c
     kbd.c joymouse.c timer.c syslib.c mathutil.c resfile.c
     help.c ui.c lang.c
-    netgame.c
+    netgame.c netui.c
 )
 set(SLICKS_PLAT_SOURCES
     plat.c plat_vga.c plat_con.c plat_main.c plat_net.c
+    netproto.c netauth.c netclient.c
 )
 
 # ---- Watt-32 (DOS TCP/IP over a packet driver) -------------------------------------------------------

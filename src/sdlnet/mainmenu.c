@@ -4,7 +4,7 @@
  */
 #include "slicks.h"
 
-#define MENU_ITEMS          7
+#define MENU_ITEMS          8       /* sdlnet: + NETWORK */
 #define ITEM_START          0
 #define ITEM_PLAYERS        1
 #define ITEM_TRACKS         2
@@ -12,6 +12,13 @@
 #define ITEM_LOAD           4
 #define ITEM_HELP           5
 #define ITEM_EXIT           6
+#define ITEM_NETWORK        7       /* sdlnet */
+
+/* sdlnet: on-screen order of the items (NETWORK after OPTIONS); the item ids stay the original ones,
+ * which also index the language strings */
+static const signed char s_menu_order[MENU_ITEMS] = { ITEM_START, ITEM_PLAYERS, ITEM_TRACKS, ITEM_OPTIONS,
+                                                      ITEM_NETWORK, ITEM_LOAD, ITEM_HELP, ITEM_EXIT };
+#define MENU_STEP           12      /* sdlnet: 13 in the original; 8 items must fit the panel */
 
 #define RESULT_EXIT         (-1)
 #define RESULT_START        99      /* start the race without computer players' car reshuffle */
@@ -87,13 +94,15 @@ void mainmenu_draw(char selected)
         x_put_pbm_region(0, 0, 210, 80, 40, 51, g_track_height_map, g_x_hidden_page_offs);
     }
     for (i = 0; i < MENU_ITEMS; i++) {
+        i16 id = s_menu_order[i];
         if (i == selected) {
             font_set_color(pulse, g_font_3, 0);
-            draw_bevel_panel(120, i * 13 + 77, 81, 14, 50, 10, 10, g_x_hidden_page_offs);
+            draw_bevel_panel(120, i * MENU_STEP + 77, 81, MENU_STEP + 1, 50, 10, 10, g_x_hidden_page_offs);
         } else {
             font_set_color(normal_color, g_font_3, 0);
         }
-        font_print(160, i * 13 + 80, g_lang_strings[i + 2], g_font_3, 5, g_x_hidden_page_offs);
+        font_print(160, i * MENU_STEP + 79, id == ITEM_NETWORK ? "NETWORK" : g_lang_strings[id + 2], g_font_3, 5,
+                   g_x_hidden_page_offs);
     }
 
     font_set_color(palette_find_nearest(70, 70, 15, g_cur_palette), g_font_main, 0);
@@ -203,16 +212,16 @@ i16 mainmenu_loop(void)
                 selected = MENU_ITEMS - 1;
             break;
         case KEY_LEFT:
-            if (selected == ITEM_TRACKS && g_settings.playlist_count > 1)
+            if (s_menu_order[(int)selected] == ITEM_TRACKS && g_settings.playlist_count > 1)
                 g_settings.playlist_count--;
-            if (selected == ITEM_OPTIONS && g_settings.game_mode.value > 0)
+            if (s_menu_order[(int)selected] == ITEM_OPTIONS && g_settings.game_mode.value > 0)
                 g_settings.game_mode.value--;
             g_1797 = 2;
             break;
         case KEY_RIGHT:
-            if (selected == ITEM_TRACKS && g_settings.playlist_count < g_track_count)
+            if (s_menu_order[(int)selected] == ITEM_TRACKS && g_settings.playlist_count < g_track_count)
                 g_settings.playlist_count++;
-            if (selected == ITEM_OPTIONS && g_settings.game_mode.value < 4)
+            if (s_menu_order[(int)selected] == ITEM_OPTIONS && g_settings.game_mode.value < 4)
                 g_settings.game_mode.value++;
             g_1797 = 2;
             break;
@@ -250,7 +259,7 @@ i16 mainmenu_loop(void)
         case KEY_CTRL:
         case KEY_SPACE:
             play_menu_click();
-            switch (selected) {
+            switch (s_menu_order[(int)selected]) {
             case ITEM_START:
                 result = RESULT_START;
                 break;
@@ -274,6 +283,11 @@ i16 mainmenu_loop(void)
                 break;
             case ITEM_HELP:
                 title_show_help();
+                break;
+            case ITEM_NETWORK:              /* sdlnet */
+                music_stop();
+                net_menu();
+                prev_selected = -1;
                 break;
             default:
                 result = RESULT_EXIT;

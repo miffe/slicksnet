@@ -60,6 +60,10 @@ void plat_poll(void);
  * g_last_scancode, BIOS ticks, sound state...): in the original, hardware interrupts changed them
  * behind the loop's back; here nothing changes unless the loop calls plat_idle(). */
 void plat_idle(void);
+/* a function called from every plat_poll() (network I/O); NULL removes it */
+void plat_set_poll_hook(void (*fn)(void));
+/* while on, reads of port 3DAh report the retrace at once (catching up without waiting for vsync) */
+void plat_vga_set_fast(int on);
 
 /* ---- emulated interrupts ------------------------------------------------------------------------ */
 typedef struct PlatIsr {

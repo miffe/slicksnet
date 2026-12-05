@@ -71,7 +71,7 @@ Deterministic lockstep: every machine simulates the whole race; only inputs trav
 | 0x19 | CHAT | any → A → all | `char text[64]` (lobby) |
 
 `PLAYER` (30 bytes): `char name[21], u8 level, u8 flags, u8 colors[6], u8 car`
-`SLOTINFO` (24 bytes): `u8 type (0 empty, 1 computer, 0xFF human), u8 peer, char name[21], u8 ready`
+`SLOTINFO` (33 bytes): `u8 type (0 empty, 1 computer, 0xFF human), u8 peer, PLAYER player (from HELLO), u8 ready` – the owner builds MATCH's SLOTDEFs for the humans from these
 `SLOTDEF` (31 bytes): `u8 type, PLAYER player` (same order as the race setup)
 `SETTINGS` (22 bytes): the 11 option values from `laps` on (`i16` each, see `GameSettings`).
 
