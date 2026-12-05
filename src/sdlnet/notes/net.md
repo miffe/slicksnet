@@ -44,10 +44,15 @@ or the Go master server); see the phases in the commit history.
   owner's RACE_SETUP, READY/GO, frames, INPUT, HASH, EVENT, ai_mask, intermission), `netui.c` (main-menu
   NETWORK item: host, LAN list, join by address with NET.CFG, lobby). `tools/nettest.c`: protocol test.
 - Test switch `SLICKS_NETAUTO=host:N | join | join:ADDRESS`.
-- **Verified**: Linux host + Linux client: lobby, shop, race; 1230 frame hashes identical.
-- **Open bug**: Linux host + DOS client (DOSBox-X, join 10.0.2.2): the DOS client receives RACE_SETUP
-  (REL seq 6, 332 bytes) but never sends READY – stays at "WAITING FOR THE HOST". Next step: find why
-  wait_msg doesn't return it (log from inside wait_msg/setup_read; DOSBox-X only writes files on close).
+- Fixes found with DOS: a RACE_SETUP right behind the last SHOP_DONE was dropped by the shop wait loop;
+  READY now comes after the track is loaded (`net_race_ready`); FRAMES are acknowledged (INPUT `have`)
+  and resent from there, with a 512-frame history; the authority paces the slowest machine (INPUT
+  `done`, at most 4 frames lead) and dt = timer ticks elapsed in real time (like the original on a slow
+  PC); 15 s timeout (a DOS machine doesn't poll while loading); the network is polled at most once per
+  ms (Watt-32 is expensive per call); a held Esc no longer leaves the session; status text restored.
+- `tools/net2test.sh [host|djgpp|mingw] [OUTDIR]`: Linux host + client, screenshots, hash comparison.
+- **Verified**: Linux host with a Linux (1354 frames), DOS/DOSBox-X (289, paced by the slower DOS
+  machine) and Windows/Wine (1343) client: identical frame hashes.
 - Still to do: master-server client side (Internet games, NAT punching/relay; default server
   slicks.miffe.org), web client (Phase 5), robustness/docs (Phase 6). protocol.md: GAMEINFO is 38 bytes
   (the Go server implements 38; IPv4 bytes in network order), RELAY carries a per-client token (see

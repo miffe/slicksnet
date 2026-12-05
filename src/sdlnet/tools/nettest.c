@@ -151,9 +151,15 @@ int main(int argc, char **argv)
             if (mtype == NETM_GO)
                 go = 2;
         CHECK(go == 2, "client A got GO");
-        netclient_send_input(1, 1, &s0, &c0);
         f0 = netclient_frames_received();
-        pump(1000);
+        {
+            /* a client: inputs with its progress (done = frames received) every few ms */
+            uint32_t end = now_ms() + 1000, seq = 1;
+            while ((int32_t)(now_ms() - end) < 0) {
+                netclient_send_input(seq++, netclient_frames_received(), 1, &s0, &c0);
+                pump(3);
+            }
+        }
         printf("      frames in 1 s: %u\n", (unsigned)(netclient_frames_received() - f0));
         CHECK(netclient_frames_received() - f0 >= 60 && netclient_frames_received() - f0 <= 80,
               "about 70 frames per second");

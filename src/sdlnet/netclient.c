@@ -309,7 +309,7 @@ int netclient_frame(uint32_t n, uint8_t fr[NETP_FRAME_SIZE])
 
 uint32_t netclient_frames_received(void) { return C.have; }
 
-void netclient_send_input(uint32_t seq, int n, const uint8_t *slots, const uint8_t *ctl)
+void netclient_send_input(uint32_t seq, uint32_t done, int n, const uint8_t *slots, const uint8_t *ctl)
 {
     uint8_t pkt[32];
     NetBuf b;
@@ -320,6 +320,9 @@ void netclient_send_input(uint32_t seq, int n, const uint8_t *slots, const uint8
     nb_init(&b, pkt, sizeof pkt);
     nb_header(&b, NETP_INPUT, C.conn.session);
     nb_put32(&b, seq);
+    nb_put32(&b, C.race);           /* frame acknowledgement: the authority resends from here */
+    nb_put32(&b, C.have);
+    nb_put32(&b, done);             /* frames simulated: the authority paces the slowest machine */
     nb_put8(&b, (uint32_t)n);
     for (i = 0; i < n; i++) {
         nb_put8(&b, slots[i]);

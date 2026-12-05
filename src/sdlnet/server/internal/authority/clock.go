@@ -21,13 +21,13 @@ func (m *Manager) Run(ctx context.Context) {
 	}
 }
 
-// NextDT advances the tick accumulator by one frame: hz100 is tick_hz_x100 and rate the frame
-// rate. It returns the whole ticks of this frame (floor of the accumulated ticks).
-func NextDT(acc *int, hz100 uint16, rate int) int {
-	*acc += int(hz100)
-	dt := *acc / (rate * 100)
-	*acc -= dt * rate * 100
-	return dt
+// MaxLead is how many frames the slowest peer may be behind before no new frame is made.
+const MaxLead = 4
+
+// DTForTicks returns the dt of the next frame: the timer ticks elapsed in real time since GO
+// (hz100 = tick_hz_x100) minus the ticks already handed out; 0 = no whole tick yet.
+func DTForTicks(elapsed time.Duration, hz100 uint16, issued int64) int64 {
+	return int64(elapsed)*int64(hz100)/(100*int64(time.Second)) - issued
 }
 
 // Step performs all time based work for time now.
@@ -86,53 +86,76 @@ func (m *Manager) resend(q *peer, now time.Time) {
 	}
 }
 
-// frames emits all frames that are due and sends one FRAMES packet with the newest 8.
+// frames makes the next frame when it is due: at most FrameRate per second, and only while every
+// peer that sends inputs has simulated all but MaxLead frames (the slowest machine sets the pace,
+// like the original game on a slow PC). dt = timer ticks elapsed in real time since the previous
+// frame (1..45; a longer stall slows the race down instead of jumping). Then every peer gets the
+// frames it has not been sent yet plus the last 8, or from its acknowledgement when that is stuck.
 func (m *Manager) frames(s *session, now time.Time) {
-	rate := m.cfg.FrameRate
-	due := int(now.Sub(s.start) * time.Duration(rate) / time.Second)
-	if due-s.issued > rate { // more than a second behind: do not burst, skip ahead
-		s.issued = due - rate
-	}
-	emitted := false
-	for s.issued < due {
-		s.issued++
-		dt := NextDT(&s.acc, s.tickHz, rate)
-		if dt < 1 { // clock slower than the frame rate: no frame this time
-			continue
-		}
-		if dt > 45 {
-			dt = 45
-		}
-		f := proto.Frame{DT: byte(dt), Events: s.events, AIMask: s.pendingAI}
-		for i := 0; i < 4; i++ {
-			if s.slotOwner[i] >= 0 {
-				f.Ctl[i] = s.slotCtl[i]
+	made := false
+	if !now.Before(s.nextDue) {
+		lagging := false
+		for _, q := range s.peers {
+			if q.hasIn && s.next-q.done > MaxLead {
+				lagging = true
 			}
 		}
-		if s.pendingAI != 0 {
+		dt := DTForTicks(now.Sub(s.start), s.tickHz, s.ticks)
+		if !lagging && dt >= 1 {
+			if dt > 45 {
+				s.ticks += dt - 45 // drop the rest: the race runs slower
+				dt = 45
+			}
+			s.ticks += dt
+			f := proto.Frame{DT: byte(dt), Events: s.events, AIMask: s.pendingAI}
 			for i := 0; i < 4; i++ {
-				if s.pendingAI&(1<<i) != 0 {
-					s.slotCtl[i] = 0
+				if s.slotOwner[i] >= 0 {
+					f.Ctl[i] = s.slotCtl[i]
 				}
 			}
+			if s.pendingAI != 0 {
+				for i := 0; i < 4; i++ {
+					if s.pendingAI&(1<<i) != 0 {
+						s.slotCtl[i] = 0
+					}
+				}
+			}
+			if s.events&proto.EvEndMatch != 0 {
+				s.endMatch = true
+			}
+			s.events, s.pendingAI = 0, 0
+			s.hist = append(s.hist, f)
+			if len(s.hist) > histLen {
+				s.hist = s.hist[1:]
+			}
+			s.next++
+			s.nextDue = s.nextDue.Add(time.Second / time.Duration(m.cfg.FrameRate))
+			if now.Sub(s.nextDue) > 100*time.Millisecond {
+				s.nextDue = now // stalled (pacing): restart the schedule instead of bursting
+			}
+			made = true
 		}
-		if s.events&proto.EvEndMatch != 0 {
-			s.endMatch = true
-		}
-		s.events, s.pendingAI = 0, 0
-		s.hist = append(s.hist, f)
-		if len(s.hist) > histLen {
-			s.hist = s.hist[1:]
-		}
-		s.next++
-		emitted = true
 	}
-	if !emitted {
-		return
-	}
-	pk := proto.Frames{Race: s.race, First: s.next - uint32(len(s.hist)), Frames: s.hist}
-	data := proto.Build(proto.TFrames, s.id, pk.Marshal())
+	oldest := s.next - uint32(len(s.hist))
 	for _, q := range s.peers {
-		q.ep.Send(data, false)
+		first := q.sent
+		if q.have < q.sent && now.Sub(q.haveAt) > 200*time.Millisecond {
+			first, q.haveAt = q.have, now // its acknowledgement is stuck: resend from there
+		} else if !made {
+			continue
+		}
+		if s.next-first < minRepeat {
+			first = s.next - min(s.next, minRepeat)
+		}
+		if int32(first-oldest) < 0 {
+			first = oldest
+		}
+		n := min(s.next-first, maxPerPkt)
+		if n == 0 {
+			continue
+		}
+		pk := proto.Frames{Race: s.race, First: first, Frames: s.hist[first-oldest : first-oldest+n]}
+		q.ep.Send(proto.Build(proto.TFrames, s.id, pk.Marshal()), false)
+		q.sent = max(q.sent, first+n)
 	}
 }

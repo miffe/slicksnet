@@ -11,7 +11,10 @@
 #include "netauth.h"
 
 #define MAX_PEERS       4
-#define HIST            64          /* frames kept for the repeating FRAMES packets */
+#define HIST            512         /* frames kept for resending (peers acknowledge in INPUT) */
+#define MIN_REPEAT      8
+#define MAX_PER_PKT     150
+#define MAX_LEAD        4           /* frames the slowest peer may be behind before the clock waits */
 #define HASH_SLOTS      8
 
 typedef struct AuthPeer {
@@ -20,6 +23,10 @@ typedef struct AuthPeer {
     uint8_t nlocal;
     uint8_t slots[4];
     uint32_t input_seq;
+    uint32_t have;                  /* frames of the current race the peer acknowledged */
+    uint32_t have_ms;               /* when have last advanced */
+    uint32_t done;                  /* frames the peer has simulated (pacing) */
+    uint32_t sent;                  /* frames sent to the peer so far */
     uint32_t ready_race;            /* race + 1 of the last READY */
     uint32_t done_race;             /* race + 1 of the last RACE_DONE */
 } AuthPeer;
@@ -44,7 +51,7 @@ static struct {
     /* frame clock */
     uint8_t clock_on;
     uint32_t race, frame, tick_hz_x100;
-    uint32_t acc_x100;              /* tick accumulator (ticks * 100 * NETP_FRAME_HZ units) */
+    uint32_t ticks;                 /* timer ticks handed out in frames so far */
     uint32_t next_ms, start_ms;
     uint8_t pending_events, pending_ai;
     uint8_t hist[HIST][NETP_FRAME_SIZE];
@@ -225,7 +232,7 @@ static void start_clock(uint32_t now)
 {
     A.clock_on = 1;
     A.frame = 0;
-    A.acc_x100 = 0;
+    A.ticks = 0;
     A.next_ms = now;
     A.start_ms = now;
     A.pending_events = 0;
@@ -234,61 +241,82 @@ static void start_clock(uint32_t now)
     memset(A.hash_frame, 0xff, sizeof A.hash_frame);
 }
 
+/* per peer: the frames not sent to it yet plus the last MIN_REPEAT (loss), or from its acknowledgement
+ * when that hasn't advanced for 200 ms (a stall, e.g. track loading on a slow machine) */
 static void send_frames(uint32_t now)
 {
     uint8_t pkt[NETP_MAX];
-    NetBuf b;
-    uint32_t first = A.frame >= NETP_FRAMES_PER_PKT ? A.frame - NETP_FRAMES_PER_PKT : 0, f;
+    uint32_t oldest = A.frame > HIST ? A.frame - HIST : 0;
     int i;
 
-    nb_init(&b, pkt, sizeof pkt);
-    nb_header(&b, NETP_FRAMES, A.session);
-    nb_put32(&b, A.race);
-    nb_put32(&b, first);
-    nb_put8(&b, A.frame - first);
-    for (f = first; f < A.frame; f++)
-        nb_putn(&b, A.hist[f % HIST], NETP_FRAME_SIZE);
-    for (i = 0; i < MAX_PEERS; i++)
-        if (A.peers[i].used)
-            netconn_raw(&A.peers[i].conn, pkt, b.n, now);
+    for (i = 0; i < MAX_PEERS; i++) {
+        AuthPeer *q = &A.peers[i];
+        NetBuf b;
+        uint32_t first, n, f;
+
+        if (!q->used)
+            continue;
+        first = q->sent;
+        if (q->have < q->sent && now - q->have_ms > 200) {
+            first = q->have;
+            q->have_ms = now;
+        }
+        if (A.frame - first < MIN_REPEAT)
+            first = A.frame >= MIN_REPEAT ? A.frame - MIN_REPEAT : 0;
+        if (first < oldest)
+            first = oldest;
+        n = A.frame - first;
+        if (n > MAX_PER_PKT)
+            n = MAX_PER_PKT;
+        if (n == 0)
+            continue;
+        nb_init(&b, pkt, sizeof pkt);
+        nb_header(&b, NETP_FRAMES, A.session);
+        nb_put32(&b, A.race);
+        nb_put32(&b, first);
+        nb_put8(&b, n);
+        for (f = first; f < first + n; f++)
+            nb_putn(&b, A.hist[f % HIST], NETP_FRAME_SIZE);
+        netconn_raw(&q->conn, pkt, b.n, now);
+        if (first + n > q->sent)
+            q->sent = first + n;
+    }
 }
 
 static void tick_clock(uint32_t now)
 {
-    int n = 0;
+    uint8_t *fr;
+    uint32_t ticks_due;
+    int32_t dt;
+    int s, i;
 
-    while (A.clock_on && (int32_t)(now - A.next_ms) >= 0 && n < 8) {
-        uint8_t *fr = A.hist[A.frame % HIST];
-        uint32_t dt;
-        int s;
-
-        /* dt: whole ticks accumulated at tick_hz_x100/100 ticks per second, 70 frames/s */
-        A.acc_x100 += A.tick_hz_x100;
-        dt = A.acc_x100 / (100 * NETP_FRAME_HZ);
-        A.acc_x100 -= dt * 100 * NETP_FRAME_HZ;
-        if (dt < 1)
-            dt = 1;
-        if (dt > 45)
-            dt = 45;
-        fr[0] = (uint8_t)dt;
-        for (s = 0; s < 4; s++)
-            fr[1 + s] = A.slots[s].type == NETP_SLOT_HUMAN ? A.slots[s].ctl : 0;
-        fr[5] = A.pending_events;
-        fr[6] = A.pending_ai;
-        A.pending_events = 0;
-        A.pending_ai = 0;
-        A.frame++;
-        /* frame k is due at start + k * 1000/70 ms */
-        A.next_ms = A.start_ms + (uint32_t)((uint64_t)A.frame * 1000 / NETP_FRAME_HZ);
-        n++;
+    if (!A.clock_on || (int32_t)(now - A.next_ms) < 0)
+        return;
+    for (i = 0; i < MAX_PEERS; i++)
+        if (A.peers[i].used && A.peers[i].input_seq != 0 && A.frame - A.peers[i].done > MAX_LEAD)
+            return;                 /* a slow machine is behind: wait for it */
+    ticks_due = (uint32_t)((uint64_t)(now - A.start_ms) * A.tick_hz_x100 / 100000u);
+    dt = (int32_t)(ticks_due - A.ticks);
+    if (dt < 1)
+        return;
+    if (dt > 45) {
+        A.ticks += (uint32_t)(dt - 45);     /* drop the rest: the race runs slower */
+        dt = 45;
     }
-    if (n)
-        send_frames(now);
-    if ((int32_t)(now - A.next_ms) > 500) {
-        /* we were stalled: continue from now instead of bursting */
-        A.start_ms = now - (uint32_t)((uint64_t)A.frame * 1000 / NETP_FRAME_HZ);
-        A.next_ms = now;
-    }
+    A.ticks += (uint32_t)dt;
+    fr = A.hist[A.frame % HIST];
+    fr[0] = (uint8_t)dt;
+    for (s = 0; s < 4; s++)
+        fr[1 + s] = A.slots[s].type == NETP_SLOT_HUMAN ? A.slots[s].ctl : 0;
+    fr[5] = A.pending_events;
+    fr[6] = A.pending_ai;
+    A.pending_events = 0;
+    A.pending_ai = 0;
+    A.frame++;
+    A.next_ms += 1000 / NETP_FRAME_HZ + ((A.frame % 7) < 2 ? 1 : 0);   /* 14.29 ms average */
+    if ((int32_t)(now - A.next_ms) > 100)
+        A.next_ms = now;            /* stalled (pacing): restart the schedule instead of bursting */
+    send_frames(now);
 }
 
 static void handle_hash(int p, NetBuf *b, uint32_t now)
@@ -343,8 +371,11 @@ static void handle_msg(int p, uint8_t mtype, const uint8_t *body, uint32_t len, 
             break;
         A.race = nb_get32(&b);
         A.clock_on = 0;
-        for (i = 0; i < MAX_PEERS; i++)
+        for (i = 0; i < MAX_PEERS; i++) {
             A.peers[i].ready_race = 0;
+            A.peers[i].have = A.peers[i].done = A.peers[i].sent = 0;
+            A.peers[i].input_seq = 0;
+        }
         relay_all(mtype, body, len, now, -1);
         break;
     case NETM_READY: {
@@ -450,12 +481,18 @@ void netauth_poll(uint32_t now)
         if (p < 0)
             continue;
         if (type == NETP_INPUT) {
-            uint32_t seq = nb_get32(&b);
+            uint32_t seq = nb_get32(&b), race = nb_get32(&b), have = nb_get32(&b), done = nb_get32(&b);
             uint32_t cnt = nb_get8(&b), k;
             A.peers[p].conn.last_rx_ms = now;
             if ((int32_t)(seq - A.peers[p].input_seq) <= 0 && A.peers[p].input_seq != 0)
                 continue;
             A.peers[p].input_seq = seq;
+            if (!b.err && race == A.race && have > A.peers[p].have && have <= A.frame) {
+                A.peers[p].have = have;
+                A.peers[p].have_ms = now;
+            }
+            if (!b.err && race == A.race && done > A.peers[p].done)
+                A.peers[p].done = done < A.frame ? done : A.frame;
             for (k = 0; k < cnt && k < 4; k++) {
                 uint8_t slot = (uint8_t)nb_get8(&b), ctl = (uint8_t)nb_get8(&b);
                 if (!b.err && slot < 4 && A.slots[slot].type == NETP_SLOT_HUMAN && A.slots[slot].peer == p)
@@ -481,6 +518,16 @@ void netauth_poll(uint32_t now)
     for (i = 0; i < MAX_PEERS && A.running; i++)
         if (A.peers[i].used && netconn_tick(&A.peers[i].conn, now) < 0)
             peer_left(i, now);
-    if (A.running)
+    if (A.running) {
+        uint32_t before = A.frame;
         tick_clock(now);
+        if (A.clock_on && A.frame == before) {
+            /* no new frame: still resend to peers whose acknowledgement is stuck */
+            for (i = 0; i < MAX_PEERS; i++)
+                if (A.peers[i].used && A.peers[i].have < A.peers[i].sent && now - A.peers[i].have_ms > 200)
+                    break;
+            if (i < MAX_PEERS)
+                send_frames(now);
+        }
+    }
 }

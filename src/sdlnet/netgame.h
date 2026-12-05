@@ -59,6 +59,7 @@ void net_leave(void);
 int  net_local_players(byte players[4][30]);/* this machine's humans as protocol PLAYERs */
 void net_send_match(void);                  /* owner: start the match with the local settings */
 void net_match_run(const byte *match, u32 len); /* run a whole match (MATCH received) */
+void net_race_ready(void);                  /* race loaded: READY, wait for GO */
 void net_shop_begin(void);                  /* before the shop: identical RNG for the AI purchases */
 void net_owner_event(byte events);          /* owner pressed F9/F10 during a race */
 byte net_intermission(void);                /* after a race: 1 = end the match */

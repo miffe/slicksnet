@@ -42,7 +42,9 @@ const (
 	maxSessions = 255
 	emptyTTL    = 30 * time.Second
 	closeGrace  = time.Second
-	histLen     = 8
+	histLen     = 512 // frames kept for resending (peers acknowledge with INPUT.Have)
+	minRepeat   = 8   // every FRAMES packet repeats at least the last 8 frames
+	maxPerPkt   = 150 // frames per FRAMES packet (7 bytes each)
 )
 
 type peer struct {
@@ -56,6 +58,10 @@ type peer struct {
 	lastPing time.Time
 	inSeq    uint32
 	hasIn    bool
+	have     uint32    // frames of the current race the peer acknowledged (INPUT.Have)
+	haveAt   time.Time // when have last advanced
+	done     uint32    // frames the peer has simulated (INPUT.Done, pacing)
+	sent     uint32    // frames sent to the peer so far
 	ready    bool
 	overflow bool
 }
@@ -82,10 +88,10 @@ type session struct {
 	// match / race
 	tickHz    uint16
 	race      uint32
-	acc       int
-	start     time.Time
-	issued    int
-	next      uint32 // next frame number
+	start     time.Time // GO
+	nextDue   time.Time // when the next frame is due (70/s schedule, restarted after stalls)
+	ticks     int64     // timer ticks handed out in frames so far
+	next      uint32    // next frame number
 	hist      []proto.Frame
 	slotCtl   [4]byte
 	events    byte
@@ -112,7 +118,7 @@ func New(cfg Config) *Manager {
 		cfg.Now = time.Now
 	}
 	if cfg.Timeout == 0 {
-		cfg.Timeout = 5 * time.Second
+		cfg.Timeout = 15 * time.Second // long: a slow machine (DOS) doesn't poll while loading a track
 	}
 	if cfg.Resend == 0 {
 		cfg.Resend = proto.DefaultResend
@@ -401,7 +407,10 @@ func (m *Manager) message(p *peer, mt byte, body []byte, now time.Time) {
 			return
 		}
 		s.race, s.phase = rs.Race, phaseLoading
-		s.hist, s.next, s.issued, s.acc, s.events, s.endMatch = nil, 0, 0, 0, 0, false
+		s.hist, s.next, s.ticks, s.events, s.endMatch = nil, 0, 0, 0, false
+		for _, q := range s.peers {
+			q.have, q.done, q.sent = 0, 0, 0
+		}
 		s.slotCtl = [4]byte{}
 		s.hashes = map[uint32]hashRec{}
 		for _, q := range s.peers {
@@ -504,9 +513,10 @@ func (m *Manager) checkGo(s *session, now time.Time) {
 		}
 	}
 	s.phase = phaseRacing
-	s.start, s.issued, s.acc = now, 0, 0
+	s.start, s.nextDue, s.ticks = now, now, 0
 	for _, q := range s.peers {
 		q.hasIn = false
+		q.have, q.done, q.sent, q.haveAt = 0, 0, 0, now
 	}
 	m.broadcast(s, nil, proto.MGo, proto.MarshalRace(s.race), now)
 	m.log.Info("race go", "session", s.id, "race", s.race)
@@ -521,6 +531,12 @@ func (m *Manager) input(p *peer, body []byte) {
 	}
 	p.inSeq, p.hasIn = in.Seq, true
 	s := p.sess
+	if in.Race == s.race && in.Have > p.have && in.Have <= s.next {
+		p.have, p.haveAt = in.Have, m.cfg.Now()
+	}
+	if in.Race == s.race && in.Done > p.done {
+		p.done = min(in.Done, s.next)
+	}
 	for _, e := range in.Entries {
 		if e.Slot < 4 && s.slotOwner[e.Slot] == int(p.id) {
 			s.slotCtl[e.Slot] = e.Ctl

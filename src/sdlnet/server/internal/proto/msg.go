@@ -312,12 +312,18 @@ type InputEntry struct{ Slot, Ctl byte }
 // Input is the INPUT datagram.
 type Input struct {
 	Seq     uint32
+	Race    uint32 // race the Have acknowledgement refers to
+	Have    uint32 // frames 0..Have-1 of Race received by the peer
+	Done    uint32 // frames simulated by the peer (pacing)
 	Entries []InputEntry
 }
 
 func (m Input) Marshal() []byte {
 	var x w
 	x.u32(m.Seq)
+	x.u32(m.Race)
+	x.u32(m.Have)
+	x.u32(m.Done)
 	x.u8(byte(len(m.Entries)))
 	for _, e := range m.Entries {
 		x.u8(e.Slot)
@@ -330,6 +336,9 @@ func ParseInput(b []byte) (Input, error) {
 	x := r{b: b}
 	var m Input
 	m.Seq = x.u32()
+	m.Race = x.u32()
+	m.Have = x.u32()
+	m.Done = x.u32()
 	n := int(x.u8())
 	for i := 0; i < n && !x.err; i++ {
 		m.Entries = append(m.Entries, InputEntry{x.u8(), x.u8()})

@@ -62,6 +62,8 @@ void plat_poll(void);
 void plat_idle(void);
 /* a function called from every plat_poll() (network I/O); NULL removes it */
 void plat_set_poll_hook(void (*fn)(void));
+/* debug log to SLICKS.LOG (only with SLICKS_DEBUG set) */
+void plat_log(const char *fmt, ...);
 /* while on, reads of port 3DAh report the retrace at once (catching up without waiting for vsync) */
 void plat_vga_set_fast(int on);
 

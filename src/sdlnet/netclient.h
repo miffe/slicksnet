@@ -44,7 +44,7 @@ int  netclient_peek(uint8_t *mtype);         /* type of the next queued message,
 void netclient_set_race(uint32_t race);
 int  netclient_frame(uint32_t n, uint8_t fr[NETP_FRAME_SIZE]);   /* 1 = available */
 uint32_t netclient_frames_received(void);       /* frames 0..n-1 of the current race are here */
-void netclient_send_input(uint32_t seq, int n, const uint8_t *slots, const uint8_t *ctl);
+void netclient_send_input(uint32_t seq, uint32_t done, int n, const uint8_t *slots, const uint8_t *ctl);
 void netclient_send_hash(uint32_t race, uint32_t frame, uint32_t hash);
 
 #endif

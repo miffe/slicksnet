@@ -28,7 +28,7 @@ Deterministic lockstep: every machine simulates the whole race; only inputs trav
   delivers only `seq == expected` (then `expected++`), and always answers with `ACK {next_expected u16}`
   (cumulative). Duplicates/out-of-order are dropped (the sender resends). Seq starts at 0 per connection
   (HELLO resets it).
-- A peer is dropped after 5 s without any packet; everyone sends at least `PING` every 1 s.
+- A peer is dropped after 15 s without any packet (a slow DOS machine does not poll while loading a track); everyone sends at least `PING` every 1 s.
 
 ## Unreliable message types
 | type | name | direction | body |
@@ -37,8 +37,8 @@ Deterministic lockstep: every machine simulates the whole race; only inputs trav
 | 0x02 | ANNOUNCE | host → asker | `u32 nonce, char name[24], u8 humans, u8 max_humans(4), u8 state (0 lobby, 1 playing), u16 port` |
 | 0x03 | PING | any | `u32 time_ms` |
 | 0x04 | PONG | any | `u32 time_ms` (echoed) |
-| 0x10 | INPUT | peer → A | `u32 seq, u8 n, n × (u8 slot, u8 ctl)` – latest controls of the peer's humans, sent every local frame (≥ 35/s) while racing; A keeps the newest `seq` per peer |
-| 0x11 | FRAMES | A → peers | `u32 race, u32 first, u8 count, count × FRAME` – the newest frames, oldest first; each packet repeats up to the last 8 frames |
+| 0x10 | INPUT | peer → A | `u32 seq, u32 race, u32 have, u32 done, u8 n, n × (u8 slot, u8 ctl)` – latest controls of the peer's humans, sent every simulated frame while racing; A keeps the newest `seq` per peer. `have`: frames 0..have-1 of `race` received (acknowledgement); `done`: frames simulated (pacing) |
+| 0x11 | FRAMES | A → peers | `u32 race, u32 first, u8 count, count × FRAME` – per peer: the frames not sent to it yet plus the last 8 (loss); if its `have` hasn't advanced for 200 ms, from `have` again (up to 150 frames). A keeps the last 512 frames |
 | 0x12 | HASH | peer → A | `u32 race, u32 frame, u32 hash` – every 35th frame (frame % 35 == 0) |
 | 0x20 | REL | both | `u16 seq, u8 mtype, body` |
 | 0x21 | ACK | both | `u16 next_expected` |
@@ -87,9 +87,12 @@ Deterministic lockstep: every machine simulates the whole race; only inputs trav
    - shop on every machine for its own humans → SHOP_DONE (relayed to all);
    - when the owner has every human's SHOP_DONE it builds the race setup (seed = hash(match_seed, race))
      → RACE_SETUP; every peer applies it, loads the track → READY;
-   - A sends GO and starts the frame clock: **70 frames/s**, `dt` from a tick accumulator
-     (`tick_hz_x100/100` ticks per second, e.g. 9102 → 1 or 2 ticks per frame); each frame takes the
-     newest INPUT of every human slot (unchanged if none arrived), plus pending EVENTs and ai_masks;
+   - A sends GO and starts the frame clock: at most **70 frames/s**, and a new frame only while every
+     peer's `done` is at most 4 frames behind (the slowest machine sets the pace, like the original game
+     on a slow PC). `dt` = timer ticks elapsed in real time since the previous frame
+     (`tick_hz_x100/100` ticks per second; at least 1, at most 45: below that the race slows down);
+     each frame takes the newest INPUT of every human slot (unchanged if none arrived), plus pending
+     EVENTs and ai_masks;
    - peers simulate every frame in order (no skipping; when behind they run frames without waiting for
      vsync), send HASH every 35 frames; A compares hashes of the same frame → DESYNC on mismatch;
    - the race ends inside the simulation (identical everywhere) → RACE_DONE; A stops the clock.

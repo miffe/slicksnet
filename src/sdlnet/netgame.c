@@ -322,8 +322,8 @@ void net_frame_end(char *race_over)
     if (s_hashf)
         fprintf(s_hashf, "%lu %lu %08lx\n", (unsigned long)s_race, (unsigned long)s_frame,
                 (unsigned long)race_state_hash());
-    if (s_hashf == stdout)
-        fflush(stdout);
+    if (s_hashf)
+        fflush(s_hashf);            /* tests compare these files while the game still runs */
     s_frame++;
 }
 
@@ -424,7 +424,14 @@ const char *net_status(void) { return s_status; }
 
 void net_poll(void)
 {
+    static u32 s_last;
     u32 now = plat_ticks_ms();
+
+    /* plat_poll runs on every port read: polling the sockets that often costs a lot (Watt-32 drives
+     * the whole packet driver stack per call), once per millisecond is plenty */
+    if (now == s_last)
+        return;
+    s_last = now;
     netauth_poll(now);
     netclient_poll(now);
 }
@@ -669,10 +676,33 @@ static int wait_msg(byte want, byte *buf, u32 *len, u32 cap)
     }
 }
 
+/* a status line in the middle of the screen; the race screen's background under it is saved
+ * (status_clear restores it, else the text would stay in the race picture) */
+#define STATUS_X 60
+#define STATUS_Y 92
+#define STATUS_W 50                 /* in 4-pixel units: 200 pixels */
+#define STATUS_H 17
+static byte s_status_bg[2 + 4 * STATUS_W * STATUS_H + 8];
+static uint s_status_page;
+static byte s_status_saved;
+
 static void status_line(const char *text)
 {
-    x_rect_fill_clipped(60, 92, 260, 108, 0, g_x_visible_page_offs);
+    if (!s_status_saved) {
+        x_get_pbm(STATUS_X, STATUS_Y, STATUS_W, STATUS_H, s_status_bg, g_x_visible_page_offs);
+        s_status_page = g_x_visible_page_offs;
+        s_status_saved = 1;
+    }
+    x_rect_fill_clipped(STATUS_X, STATUS_Y, STATUS_X + STATUS_W * 4, STATUS_Y + STATUS_H - 1, 0,
+                        g_x_visible_page_offs);
     font_print(160, 96, text, g_font_main, 1, g_x_visible_page_offs);
+}
+
+static void status_clear(void)
+{
+    if (s_status_saved)
+        x_put_pbm(STATUS_X, STATUS_Y, s_status_bg, s_status_page);
+    s_status_saved = 0;
 }
 
 void net_shop_begin(void)
@@ -690,6 +720,7 @@ static int online_race_setup(const char *track, byte had_shop)
     NetBuf b;
 
     (void)track;
+    s_status_saved = 0;             /* (shop screen: not restored, the race screen replaces it) */
     netclient_set_race(race);
     if (had_shop) {
         byte body[1 + 4 * 30], slots[4];
@@ -718,7 +749,11 @@ static int online_race_setup(const char *track, byte had_shop)
                 set_abort("Connection lost");
                 return -1;
             }
-            while (netclient_recv(&mtype, buf, &len, sizeof buf))
+            /* only the messages handled here: a RACE_SETUP right behind the last SHOP_DONE must
+             * stay queued for wait_msg below */
+            while (netclient_peek(&mtype) && (mtype == NETM_SHOP_DONE || mtype == NETM_PEER_LEFT ||
+                                               mtype == NETM_DESYNC || mtype == NETM_CHAT) &&
+                   netclient_recv(&mtype, buf, &len, sizeof buf))
                 handle_async(mtype, buf, len);
             if (esc_pressed()) {
                 net_leave();
@@ -750,6 +785,7 @@ static int online_race_setup(const char *track, byte had_shop)
         u32 r;
         if (wait_msg(NETM_RACE_SETUP, buf, &len, sizeof buf) != 0)
             return -1;
+        plat_log("net: RACE_SETUP %lu bytes", (unsigned long)len);
         nb_init(&rb, buf, len);
         r = nb_get32(&rb);
         if (r != race)
@@ -759,21 +795,32 @@ static int online_race_setup(const char *track, byte had_shop)
         setup_read(&b);
         break;
     }
-    {
-        byte r4[4];
-        nb_init(&b, r4, sizeof r4);
-        nb_put32(&b, race);
-        netclient_send(NETM_READY, r4, 4);
-    }
+    return 0;
+}
+
+/* the race is loaded: tell the authority and wait until everybody is (frames start with GO) */
+void net_race_ready(void)
+{
+    byte buf[64], r4[4];
+    u32 len, race = (u32)g_playlist_pos;
+    NetBuf b;
+
+    if (s_mode != NET_ONLINE || !g_net_lockstep || g_net_abort)
+        return;
+    nb_init(&b, r4, sizeof r4);
+    nb_put32(&b, race);
+    netclient_send(NETM_READY, r4, 4);
+    s_status_saved = 0;             /* the race screen: save its background */
     status_line("WAITING FOR THE OTHER PLAYERS...");
     while (wait_msg(NETM_GO, buf, &len, sizeof buf) == 0) {
         NetBuf gb;
         nb_init(&gb, buf, len);
         if (nb_get32(&gb) == race) {
-            return 0;
+            plat_log("net: GO race %lu", (unsigned long)race);
+            status_clear();
+            return;
         }
     }
-    return -1;
 }
 
 /* one frame from the authority (waits); sends this machine's inputs first */
@@ -788,8 +835,11 @@ static void online_frame(i16 local_dt)
             read_local_joystick((signed char)slots[i], (signed char)local_dt);
         ctl[i] = pack_ctl(&g_net_local_ctl[slots[i]]);
     }
-    netclient_send_input(++s_input_seq, n, slots, ctl);
+    netclient_send_input(++s_input_seq, s_frame, n, slots, ctl);
 
+    if (s_frame % 70 == 0)
+        plat_log("net: frame %lu, %lu received, state %d", (unsigned long)s_frame,
+                 (unsigned long)netclient_frames_received(), netclient_state());
     while (!netclient_frame(s_frame, fr)) {
         if (g_net_abort || netclient_state() != NC_JOINED ||
             (netclient_peek(&mtype) && mtype == NETM_DESYNC)) {
@@ -993,6 +1043,7 @@ void net_match_run(const byte *match, u32 len)
             play_race(file_list_entry(g_track_names, g_playlist[g_playlist_pos]), g_playlist[g_playlist_pos]);
         g_playlist_pos = 0;
     }
+    g_net_abort = 0;                /* (an abort only ends this match) */
     /* back to this machine's own settings and players */
     g_settings = saved_settings;
     g_settings.playlist_count = saved_count;

@@ -58,7 +58,7 @@
 #define NETP_SLOTINFO_SIZE  33      /* type, peer, PLAYER, ready */
 #define NETP_SLOTDEF_SIZE   31      /* type, PLAYER */
 #define NETP_FRAME_HZ       70
-#define NETP_TIMEOUT_MS     5000
+#define NETP_TIMEOUT_MS     15000   /* long: a slow machine doesn't poll while loading a track */
 #define NETP_PING_MS        1000
 #define NETP_RESEND_MS      200
 

@@ -131,8 +131,8 @@ func TestRaceFramesInputsEvents(t *testing.T) {
 				return
 			case <-time.After(15 * time.Millisecond):
 			}
-			b.send(proto.Build(proto.TInput, b.session, proto.Input{Seq: seq, Entries: []proto.InputEntry{{Slot: 1, Ctl: 9}, {Slot: 0, Ctl: 31}}}.Marshal()))
-			a.send(proto.Build(proto.TInput, a.session, proto.Input{Seq: seq, Entries: []proto.InputEntry{{Slot: 0, Ctl: 2}}}.Marshal()))
+			b.send(proto.Build(proto.TInput, b.session, proto.Input{Seq: seq, Done: 1 << 30, Entries: []proto.InputEntry{{Slot: 1, Ctl: 9}, {Slot: 0, Ctl: 31}}}.Marshal()))
+			a.send(proto.Build(proto.TInput, a.session, proto.Input{Seq: seq, Done: 1 << 30, Entries: []proto.InputEntry{{Slot: 0, Ctl: 2}}}.Marshal()))
 		}
 	}()
 	defer close(stopIn)
@@ -148,7 +148,7 @@ collect:
 	for {
 		select {
 		case f := <-b.frames:
-			if f.Race != 0 || len(f.Frames) < 1 || len(f.Frames) > 8 {
+			if f.Race != 0 || len(f.Frames) < 1 || len(f.Frames) > 150 {
 				t.Fatalf("bad frames packet %+v", f)
 			}
 			for i, fr := range f.Frames {
@@ -167,18 +167,18 @@ collect:
 	if maxFrame < 85 || maxFrame > 125 {
 		t.Fatalf("last frame %d, expected about 105", maxFrame)
 	}
-	// dt sequence = accumulator of 91.02 ticks/s at 70 fps; allow redundancy gaps only at the very start
-	acc := 0
+	// dt = timer ticks elapsed in real time (91.02 ticks/s): 1..3 per frame at ~70 fps
 	var sawEnd, sawIn, sawEndMatch bool
+	ticks := 0
 	for n := uint32(0); n <= maxFrame; n++ {
-		dt := authority.NextDT(&acc, 9102, 70)
 		fr, ok := got[n]
 		if !ok {
 			t.Fatalf("frame %d missing on loopback", n)
 		}
-		if int(fr.DT) != dt || (dt != 1 && dt != 2) {
-			t.Fatalf("frame %d dt %d want %d", n, fr.DT, dt)
+		if fr.DT < 1 || fr.DT > 3 {
+			t.Fatalf("frame %d dt %d", n, fr.DT)
 		}
+		ticks += int(fr.DT)
 		if fr.Ctl[1] == 9 && fr.Ctl[0] == 2 {
 			sawIn = true
 		}
@@ -191,6 +191,9 @@ collect:
 		if fr.Events&proto.EvEndMatch != 0 {
 			sawEndMatch = true
 		}
+	}
+	if per := float64(ticks) * 70 / float64(maxFrame+1); per < 80 || per > 100 {
+		t.Fatalf("%.1f ticks per 70 frames, want ~91", per)
 	}
 	if !sawIn || !sawEnd || sawEndMatch {
 		t.Fatalf("inputs seen %v, END_RACE %v, END_MATCH(from non-owner) %v", sawIn, sawEnd, sawEndMatch)
@@ -288,19 +291,12 @@ func TestMatchValidation(t *testing.T) {
 	_ = b
 }
 
-func TestNextDT(t *testing.T) {
-	acc, n1, n2 := 0, 0, 0
-	for i := 0; i < 7000; i++ {
-		switch authority.NextDT(&acc, 9102, 70) {
-		case 1:
-			n1++
-		case 2:
-			n2++
-		default:
-			t.Fatal("dt out of range")
-		}
+func TestDTForTicks(t *testing.T) {
+	// 91.02 ticks/s: after 1 s 91 ticks are due, minus what was handed out
+	if dt := authority.DTForTicks(time.Second, 9102, 0); dt != 91 {
+		t.Fatalf("dt after 1 s: %d", dt)
 	}
-	if n1+2*n2 != 9102 {
-		t.Fatalf("ticks per 7000 frames: %d", n1+2*n2)
+	if dt := authority.DTForTicks(time.Second, 9102, 90); dt != 1 {
+		t.Fatalf("dt with 90 issued: %d", dt)
 	}
 }

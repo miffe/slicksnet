@@ -1876,7 +1876,9 @@ i16 play_race(char * track_name, i16 track_index)
                     g_player_sound_channel[i] = 0;
             }
             g_race_laps = g_settings.laps.value;
-            race_main_loop();
+            net_race_ready();       /* sdlnet: online - wait until every machine has loaded */
+            if (!g_net_abort)
+                race_main_loop();
             palette_fade(100, 100, 0, g_palette_main);
             sprite_free_all();
             free(img_flag);
