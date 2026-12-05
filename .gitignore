@@ -8,3 +8,6 @@ re/export/
 src/djgpp/build/
 src/sdl/build/
 src/sdlnet/build/
+
+# registration key (private)
+extra/SLICKS.REK
