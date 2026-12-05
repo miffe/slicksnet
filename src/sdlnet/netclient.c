@@ -164,7 +164,7 @@ int netclient_connect(const PlatAddr *host, uint8_t session, int nlocal, uint8_t
         s_pending_relay = 0;
     }
     nb_init(&b, body, sizeof body);
-    nb_put8(&b, NETP_VERSION);
+    nb_put8(&b, NETP_GAME_VERSION);
     nb_put8(&b, (uint32_t)nlocal);
     for (i = 0; i < nlocal; i++)
         nb_putn(&b, players[i], NETP_PLAYER_SIZE);

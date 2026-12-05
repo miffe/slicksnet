@@ -162,7 +162,7 @@ func (c *tclient) expectOther(typ byte) proto.Packet {
 func (c *tclient) hello(session byte, names ...string) proto.Welcome {
 	c.t.Helper()
 	c.session = session
-	h := proto.Hello{Protocol: 1, CRC000: testCRC000, CRCDat: testCRCDat}
+	h := proto.Hello{Protocol: proto.GameVersion, CRC000: testCRC000, CRCDat: testCRCDat}
 	for _, n := range names {
 		h.Players = append(h.Players, proto.MakePlayer(n))
 	}

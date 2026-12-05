@@ -329,8 +329,10 @@ func (m *Manager) hello(ep proto.Endpoint, pk proto.Packet, now time.Time) {
 	d := &m.cfg.Data
 	s := m.sessions[pk.Session]
 	switch {
-	case h.Protocol != proto.Version:
-		refuse("protocol version mismatch")
+	case h.Protocol < proto.GameVersion:
+		refuse("your game is too old - update it")
+	case h.Protocol > proto.GameVersion:
+		refuse("the server is too old for your game")
 	case d.Valid && (h.CRC000 != d.CRC000 || h.CRCDat != d.CRCDat):
 		refuse("game data files differ from the server's")
 	case s == nil || !s.closing.IsZero():

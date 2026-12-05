@@ -204,8 +204,8 @@ static void handle_hello(const PlatAddr *from, NetBuf *b, uint32_t now)
     for (s = 0; s < 4; s++)
         if (A.slots[s].type == NETP_SLOT_EMPTY)
             free_slots++;
-    if (proto != NETP_VERSION)
-        refuse = "Different game version";
+    if (proto != NETP_GAME_VERSION)
+        refuse = proto < NETP_GAME_VERSION ? "Your game is too old - update it" : "The host's game is too old";
     else if (A.state != 0)
         refuse = "The game has already started";
     else if (p >= MAX_PEERS || free_slots < nlocal)

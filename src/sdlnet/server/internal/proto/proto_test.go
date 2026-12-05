@@ -30,7 +30,7 @@ func TestRoundTrips(t *testing.T) {
 			t.Errorf("%s: got %+v want %+v err %v", name, got, want, err)
 		}
 	}
-	h := Hello{Protocol: 1, Players: []Player{pl("ann"), pl("bob")}, CRC000: 0xdeadbeef, CRCDat: 5}
+	h := Hello{Protocol: GameVersion, Players: []Player{pl("ann"), pl("bob")}, CRC000: 0xdeadbeef, CRCDat: 5}
 	g1, e := ParseHello(h.Marshal())
 	check("hello", g1, h, e)
 	w := Welcome{Session: 3, PeerID: 1, Slots: []byte{2, 3}}

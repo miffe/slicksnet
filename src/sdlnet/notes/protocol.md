@@ -53,7 +53,7 @@ Deterministic lockstep: every machine simulates the whole race; only inputs trav
 ## Reliable messages (mtype, inside REL)
 | mtype | name | direction | body |
 |---|---|---|---|
-| 0x01 | HELLO | peer → A | `u8 protocol(1), u8 nlocal, nlocal × PLAYER, u32 crc_slicks000, u32 crc_slicksdat` |
+| 0x01 | HELLO | peer → A | `u8 game_version (2), u8 nlocal, nlocal × PLAYER, u32 crc_slicks000, u32 crc_slicksdat` |
 | 0x02 | WELCOME | A → peer | `u8 session, u8 peer_id, u8 nlocal, nlocal × u8 slot` |
 | 0x03 | REFUSE | A → peer | `char reason[64]` (full, running, version/data mismatch) |
 | 0x04 | LOBBY | A → all | `u8 owner_peer, u8 state, 4 × SLOTINFO` (whenever peers/slots change) |

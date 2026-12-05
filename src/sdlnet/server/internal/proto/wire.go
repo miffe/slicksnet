@@ -13,8 +13,11 @@ import (
 const (
 	Magic   = 0x53
 	Version = 1
-	HdrLen  = 4
-	MaxPkt  = 1400
+	// GameVersion is HELLO's protocol field: the game version that can play together
+	// (2 = track CRCs without the TOP 10 part). Old games get a refusal instead of odd errors.
+	GameVersion = 2
+	HdrLen      = 4
+	MaxPkt      = 1400
 )
 
 // Datagram types.

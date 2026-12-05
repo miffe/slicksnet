@@ -1,6 +1,7 @@
 package server
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -90,23 +91,30 @@ func TestLobbyAndRefusal(t *testing.T) {
 	// bad data CRC, full game, unknown session
 	c := udpClient(t, s)
 	c.session = 1
-	bad := proto.Hello{Protocol: 1, Players: []proto.Player{proto.MakePlayer("x")}, CRC000: 1, CRCDat: testCRCDat}
+	bad := proto.Hello{Protocol: proto.GameVersion, Players: []proto.Player{proto.MakePlayer("x")}, CRC000: 1, CRCDat: testCRCDat}
 	c.sendRel(proto.MHello, bad.Marshal())
 	if r, _ := proto.ParseRefuse(c.expect(proto.MRefuse)); r == "" {
 		t.Fatal("no reason")
 	}
 	d := udpClient(t, s)
 	d.session = 1
-	d.sendRel(proto.MHello, proto.Hello{Protocol: 1, Players: []proto.Player{proto.MakePlayer("y"), proto.MakePlayer("z")}, CRC000: testCRC000, CRCDat: testCRCDat}.Marshal())
+	d.sendRel(proto.MHello, proto.Hello{Protocol: proto.GameVersion, Players: []proto.Player{proto.MakePlayer("y"), proto.MakePlayer("z")}, CRC000: testCRC000, CRCDat: testCRCDat}.Marshal())
 	d.expect(proto.MRefuse) // only one slot left
 	e := udpClient(t, s)
 	e.session = 77
-	e.sendRel(proto.MHello, proto.Hello{Protocol: 1, Players: []proto.Player{proto.MakePlayer("y")}, CRC000: testCRC000, CRCDat: testCRCDat}.Marshal())
+	e.sendRel(proto.MHello, proto.Hello{Protocol: proto.GameVersion, Players: []proto.Player{proto.MakePlayer("y")}, CRC000: testCRC000, CRCDat: testCRCDat}.Marshal())
 	e.expect(proto.MRefuse)
 	f := udpClient(t, s)
 	f.session = 1
 	f.sendRel(proto.MHello, proto.Hello{Protocol: 9, Players: []proto.Player{proto.MakePlayer("y")}}.Marshal())
 	f.expect(proto.MRefuse)
+	// a game from before GameVersion 2 (HELLO protocol 1) is told to update
+	g := udpClient(t, s)
+	g.session = 1
+	g.sendRel(proto.MHello, proto.Hello{Protocol: 1, Players: []proto.Player{proto.MakePlayer("o")}, CRC000: testCRC000, CRCDat: testCRCDat}.Marshal())
+	if r, _ := proto.ParseRefuse(g.expect(proto.MRefuse)); !strings.Contains(r, "update") {
+		t.Errorf("old game refused with %q", r)
+	}
 
 	// non-owner MATCH is ignored; owner leaving ends the session for everybody
 	b.sendRel(proto.MMatch, matchMsg().Marshal())

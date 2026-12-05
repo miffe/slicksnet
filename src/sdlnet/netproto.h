@@ -8,7 +8,9 @@
 #include "plat_net.h"
 
 #define NETP_MAGIC          0x53
-#define NETP_VERSION        1
+#define NETP_VERSION        1       /* packet header: unchanged, so old games still get a refusal */
+#define NETP_GAME_VERSION   2       /* HELLO: game version; 2 = track CRCs without the TOP 10 part.
+                                     * Raise it whenever older games can't play with this one. */
 #define NETP_PORT           27651
 #define NETP_HDR            4
 #define NETP_MAX            PLAT_NET_MAX_PACKET
