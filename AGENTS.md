@@ -233,6 +233,8 @@ shared with the Go server).
   join:ADDR|server-create:N|inet-join`, `SLICKS_FORCE_RELAY`, `tools/net2test.sh [host|djgpp|mingw]`
   (two machines; `SCENARIO=match|leave`, `A_AUTO/B_AUTO/MASTER`), `tools/netwebtest.sh` (browser player),
   `tools/nettest.c` (protocol), `cd server && go test ./...`.
+- Release zips: `src/sdlnet/dist.sh [dos] [win] [--rek]` → `build/dist/slicksnet-{dos,win64}-DATE-COMMIT.zip`
+  (game data + exe; DOS adds CWSDPMI, WATTCP.CFG; `NETWORK.TXT` explains the setup; `--rek` adds `extra/`).
 
 ## History
 
