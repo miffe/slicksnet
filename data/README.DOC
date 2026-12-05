@@ -1,0 +1,457 @@
+
+            °°±±±²²²²²ÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛ²²²²²±±±°°
+            °°±±±²²²²²ÛÚÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¿Û²²²²²±±±°°
+            °°±±±²²²²²Û³ S L I C K S  ' N '  S L I D E ³Û²²²²²±±±°°
+            °°±±±²²²²²Û³                               ³Û²²²²²±±±°°
+            °°±±±²²²²²Û³         Version 1.30d         ³Û²²²²²±±±°°
+            °°±±±²²²²²ÛÀÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÙÛ²²²²²±±±°°
+            °°±±±²²²²²ÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛÛ²²²²²±±±°°
+
+                          (c) Timo Kauppinen 1993-97
+
+                   Published by Spectrum Pacific Publishing 
+
+
+                                   CONTENTS
+                                   ÄÄÄÄÄÄÄÄ
+      1. General Instructions
+       1.1 System requirements
+       1.2 Files
+
+      2. How to play Slicks 'N' Slide
+       2.1 Command line parameters
+       2.2 Main menu
+        2.2.1 Keys
+        2.2.2 Settings menu
+       2.3 Race
+        2.3.1 Keys
+        2.3.2 Information on the screen
+
+      3. Ordering Information
+       3.1 USA and Canada orders
+       3.2 Australia and New Zealand orders
+       3.3 Germany, Austria, and Switzerland orders
+       3.4 France orders
+       3.5 Czechia and Slovakia orders
+       3.6 Scandinavia orders 
+       3.7 Netherlands and Belgium orders
+       3.8 Spain and Portugal orders
+       3.9 All other countries orders
+
+      4. Other products available from Spectrum Pacific Publishing
+
+
+
+
+       1. GENERAL INSTRUCTIONS
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+       Slicks 'N' Slide is a simple car driving game for up to four
+       players. The idea of the game is to drive vehicles around a
+       track as fast as possible. The game works on almost every PC/AT
+       compatible computer but the faster it is, the smoother vehicles
+       move.
+
+       Slicks 'N' Slide is shareware so you can play it for some weeks
+       freely, and if you like it, you should pay a cheap registration 
+       fee.  See under Ordering Information for details.
+
+
+
+       1.1 SYSTEM REQUIREMENTS
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+        ş VGA 256 colours
+        ş Mouse support
+        ş Joystick and LPT-controller support
+        ş Adlib support
+        ş SoundBlaster support
+        ş Gravis Ultrasound support
+        ş 486 processor recommended for four players
+        ş About 550kB free conventional memory
+
+
+
+       1.2 FILES
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+       Slicks 'N' Slide's shareware package includes following files:
+
+         SLICKS.EXE          The game
+         SLICKS.DAT          Track blocks of the game
+         SLICKS.PLR          Player list
+         SLICKS.TRK          Track lists
+         SLICKS.REK          A data file
+         *.SS                Tracks and theirs Top tens
+         SLICKS.PIF          A Windows PIF file
+         SLICKS.ICO          A Windows icon file
+         README.DOC          Instructions in English
+         LICENSE.DOC         End-user license agreement
+         ORDER.DOC           Registration form
+         ORD-AUS.DOC         Order form for Australian users
+         FILE_ID.DIZ         Description file for BBS systems
+         MAKEBOOT.BAT        Makeboot utility which creates a boot disk
+         AUTOEXEC.WTI        AUTOEXEC.BAT to be copied onto the boot disk
+         CONFIG.WTI          CONFIG.SYS to be copied onto the boot disk
+
+
+       2. HOW TO PLAY SLICKS 'N' SLIDE
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+
+       2.1 COMMAND LINE PARAMETERS
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+       You can use following parameters in Slicks 'N' Slide:
+
+         SLICKS -?         Available command line arguments
+                -p<path>   Sets path for tracks
+                -l         Change language
+                -a<x>      Change the port of LPT-controllers to
+                           LPT<x> (default LPT1)
+                -v<vol>    Gravis Ultrasound volume (70-100)
+
+
+
+       2.2 MAIN MENU
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+          
+       2.2.1 KEYS
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+           F1                 List about the keys
+           +,-                Inc/decrease number of laps
+           T/MidMouse         Show Top ten and the designer of the track
+                                D   Delete the Top Ten
+                                DEL Delete the track
+           R                  Randomize track order
+           SPACE/LeftMouse    (Un)select a track
+           ENTER/RightMouse   Begin the race
+           ESC                Exit to DOS
+
+
+
+       2.2.2 CHOICES
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+           Number of laps
+           Select randomly
+           Select all
+           Unselect all
+           Randomize
+           Load a saved game
+           Tracklist
+           START
+           Players:
+             ú Click on the name or the number button to change
+               the type and the name of the player
+             ú Update button recounts the points
+             ú To add a new player, press a 'NEW' button or
+               end of the list.
+
+
+
+       2.2.3 SETTINGS MENU
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+        ú Sounds: None, PC-speaker, Adlib, SoundBlaster, Gravis Ultrasound
+                 ú Soundcard settings will be taken from environment
+                   variables (BLASTER for SB and ULTRASND for GUS).
+
+                   For example, if your SoundBlaster compatible card uses
+                   port 240, interrupt 5 and DMA 1, type:
+                            SET BLASTER=A240 I5 D1.
+
+        ú BG Sounds
+        ú Laps
+        ú Play mode (choose from Classic, Weapons, Tuning, Tuning +
+          Weapons, or Custom)
+        ú Money (the amount you start with)
+        ú Money per track
+        ú Weapons
+          Firing: press 'brake' button. Changing the weapon: left + right
+          every car has different amount of space available for weapons.
+          green line = empty space. red line = current weapons space.
+        ú Tuning
+        ú Fuel (in seconds)
+        ú Damage to the car (in %)
+        ú Collisions (with other drivers)
+        ú Change cars (while the part shop is on)
+        ú Controllers (choose controls for each player)
+
+
+
+       2.3 RACE
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+       2.3.1 KEYS
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+
+           F1/ESC         Menu
+           F9             Next track
+           F10            End the race
+           F12            "Boss Key", clears the screen
+           CTRL-F12       Quick exit
+
+
+       ÉÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍ»
+       º                                                               º
+       º All key combinations don't work correclty on every keyboard.  º
+       º If you have problems with them, you should find other keys.   º
+       º                                                               º
+       º     Default keys should work with ALMOST every keyboard.      º
+       º                                                               º
+       ÈÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍÍ¼
+
+
+
+
+
+       2.3.2 INFORMATION ON THE SCREEN
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+        .                                                               .
+        :   screen ...                                                  :
+        ³                                                               ³
+        ÃÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄÂÄÄÄÄÄÄÄÄÄÄÄ´
+        ³$L‡ks -  name ³ 1 7Û19.33 ³ 2 1Ü18.54 ³ 3 8Ş21.32 ³ 4 2Û23.02 ³
+        ÀÄÄÄÄÄııùøıÄÄ×ÄÄÁÄÄÄÄ×ÄÄÄÄÄÄÁÄÄÄ×ÄÄÄÄÄ×ÄÁÄÄÄÄÄÄÄÄÄÄÄÁÄ×ÄÄÄÄÄÄÄÄÄÙ
+               º     º       ÈÍÍÍÍÍ»    º     º               º
+        Fastest lap time and       º    º     º       Player's number
+        name of the track          º    º     º
+                                   º    º     º Yellow: Fastest lap time
+                                   º    º     Blue: Latest lap time
+                                   º    º
+                                   º    º Yellow: Position
+                                   º    Blue: Number of driven laps
+                                   º   or selected weapon
+                                   º
+                                   Amount of ammo, fuel and damages
+                                   (if selected)
+
+
+
+
+       3. ORDERING INFORMATION
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+       The game is shareware so if you enjoy playing it, you are    
+       encouraged to register it upon which you will receive the
+       following:
+
+          ş Newest version of the game
+          ş Track editor
+          ş 180 tracks
+
+ 
+       You can order Slicks'N'Slide directly from the following countries:
+
+       
+         3.1 USA and Canada
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+         Webfoot Technologies, Inc.
+         P.O. Box 15
+         Lemont, IL  60439
+         USA
+ 
+         Toll Free (ORDERS ONLY!):
+         1-800-4WEBTEC (1-800-493-2832)
+
+         Fax Orders to: 1-630-257-0942
+
+         Questions: 1-630-257-1224
+         Tech support is available ONLY for registered 
+         users of this game!
+
+         E-mail: info@WebfootGames.com
+         Home site: www.WebfootGames.com
+         Anonymous FTP: ftp.WebfootGames.com
+
+         Price: $19.95
+         Add Shipping and Handling: $4.00
+         Pay by check, cashiers check, money order, Visa, 
+         MasterCard, Discover or American Express
+
+
+         3.2 Australia and New Zealand
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+         Spectrum Pacific Publishing
+         P.O.Box 190
+         Cherrybrook NSW 2126
+         Australia
+ 
+         Tel: 02-9980-8900 (24-hour automated ordering service)
+         Fax: 02-9980-9723
+         E-mail: sales@SpectrumPacific.com.au
+         Home site: www.SpectrumPacific.com.au
+
+         Price: $24.95 (AUD) + $4 postage
+         Pay by cheque, money order, Visa, MasterCard or Bankcard.
+
+
+         3.3 Germany, Austria and Switzerland
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+         Juergen Egeling Computer
+         c/o Ticsoft
+         Waldstr. 49
+         76133 Karlsruhe
+         Germany
+  
+         Tel: 0721 9109 520
+         Fax: 0721 9109 599
+         E-mail: info@ticsoft.de
+         Hilfe: help@ticsoft.de
+
+         Slicks'N'Slide:             39.90
+         zzgl. Porto und Verpackung   8.05
+         Nachnahme             plus   6.45
+
+         Direktbestellung via Internet http://www.ticsoft.de/
+
+
+         3.4 France
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+         Pour recevoir la version finale de Slicks'N'Slide,
+         il vous suffit de nous faire parvenir un cheque de 99
+         Francs a l'adresse suivante:
+
+         TLK Games
+         BP 24
+         81150 Florentin
+         France  
+
+         Tel: 0563532637
+         Fax: 0563532011
+         E-mail: TLKGAMES@compuserve.com
+
+         Ou de nous passer commande par telephone muni de votre
+         carte bleu. Vous recevrez en cadeau TECNOBALL Z ainsi
+         que la derniere version de TLKTRON.
+
+
+         3.5 Czechia and Slovakia
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+         JIMAZ Ltd.
+         Hermanova 37
+         170 00 Praha 7
+         Czech Republic
+
+         Tel: +42-2-379498, +42-2-379870, +42-2-379871
+         Fax: +42-2-378103
+         E-mail: jimaz@jimaz.cz
+         Home site: www.jimaz.cz
+  
+         Call for prices!
+
+
+         3.6 Scandinavia (Sweden, Denmark, Norway, Finland and Iceland)
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+         Scandinavian Software Agency
+         Box 11
+         SE-124 21 Bandhagen
+         Sweden
+
+         Phone/Fax +46 8 99 70 37
+         E-mail: scand@softagency.se
+         Recieve orders using the Postal Giro Services, Postgirot:
+
+         Denmark: pay 149DKK  to account no: 1-649-6472
+         Finland: pay 125FIM  to account no: 800057-1090161
+         Iceland: pay 1590ISK to account no: 602604
+         Norway:  pay 159NOK  to account no: 0806 1907581   
+         Sweden:  pay 159SEK  to account no: 163 24 51 - 9   
+
+         Credit Card customers using: American Express, Diners Club, 
+         Eurocard, MasterCard or VISA are welcome.
+
+
+         3.7 Nederland en Belgie
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+         JeKa Software
+         Postbus 40
+         1440 AA  Purmerend
+         Netherlands
+
+         Tel/Fax  : 0299 - 423217  (vanuit Belgie : +31.299.423217)
+         E-mail   : jkreitse@inter.nl.net
+
+         Giro     : 72.32.978
+         ABN-AMRO : 44.08.43.308
+         Prijs    : F 40.00 (inclusief btw)
+
+         Betaling vanuit Belgie :
+         - Eurocheque in guldens (voorkeur) -of-
+         - overschrijving naar onze giro of bank (Let op : bijkomende 
+           kosten voor uw eigen rekening !)
+
+         Betaling vanuit Nederland :
+         - Overschrijving op giro/bank -of-
+         - cheque aan ons opsturen -of-
+         - verzending onder rembours (F 15.00 verzendkosten extra)
+
+
+         3.8 Spain and Portugal
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+         Cataleg Creatius, S.L.
+         Poeta Maragall, 1
+         08100 Mollet (Barcelona)
+         Spain
+
+         Tel: + 343 570 64 58
+         Fax: + 343 570 65 17
+         E-mail: Cataleg@SpainMail.com
+
+         Spain: Price: 2,995 Ptas
+                Postage and handling: 125 Ptas
+         Portugal: Price: 3,395 Escudos Escudos
+                Postage and handling: 150 Escudos
+
+         Pay by cheque, money order, Visa or Mastercard.
+                                                            
+
+         3.9 All other countries
+         ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+         Spectrum Pacific Publishing
+         P.O.Box 190
+         Cherrybrook NSW 2126
+         Australia
+ 
+         Tel: 02-9980-8900 (24-hour automated ordering service)
+         Fax: 02-9980-9723
+         E-mail: sales@SpectrumPacific.com.au
+         Home site: www.SpectrumPacific.com.au
+
+         Price: $24.95 (AUD) + $8 postage
+         Pay by cheque, money order, Visa, MasterCard 
+         or Bankcard.
+
+
+       
+       4. OTHER PRODUCTS AVAILABLE FROM SPECTRUM PACIFIC PUBLISHING
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+        Visit our web site at http://www.SpectrumPacific.com.au for more
+        great games, including:
+
+         ş Inner Worlds
+         ş Yendorian Tales Chapter 2 
+         ş Yendorian Tales - The Tyrants of Thaine
+         ş Powball
+         ş Fatal Fumes
+         ş Subhunt
+         ş Bubble Pop
+         ş Delta Hydra
+         ş Case Closed
+
+            And more!
+
+       ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+                             Slicks'N'Slide v1.30d                
+                   Copyright (C) 1993-97 by Timo Kauppinen
+                
+                   Published by Spectrum Pacific Publishing
