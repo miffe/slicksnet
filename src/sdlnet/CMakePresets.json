@@ -1,0 +1,117 @@
+{
+    "version": 6,
+    "configurePresets": [
+        {
+            "name": "host_release",
+            "displayName": "Host Release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/host_release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "host_debug",
+            "displayName": "Host Debug",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/host_debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "djgpp_release",
+            "displayName": "DJGPP (DOS) Release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/djgpp_release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            },
+            "toolchainFile": "${sourceDir}/cmake/toolchain-djgpp.cmake"
+        },
+        {
+            "name": "djgpp_debug",
+            "displayName": "DJGPP (DOS) Debug",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/djgpp_debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            },
+            "toolchainFile": "${sourceDir}/cmake/toolchain-djgpp.cmake"
+        },
+        {
+            "name": "mingw_release",
+            "displayName": "MinGW-w64 (Windows x86_64) Release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/mingw_release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            },
+            "toolchainFile": "${sourceDir}/cmake/toolchain-mingw64.cmake"
+        },
+        {
+            "name": "mingw_debug",
+            "displayName": "MinGW-w64 (Windows x86_64) Debug",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/mingw_debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            },
+            "toolchainFile": "${sourceDir}/cmake/toolchain-mingw64.cmake"
+        },
+        {
+            "name": "web_release",
+            "displayName": "Emscripten (web) Release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/web_release",
+            "toolchainFile": "${sourceDir}/cmake/toolchain-emscripten.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "web_debug",
+            "displayName": "Emscripten (web) Debug",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/web_debug",
+            "toolchainFile": "${sourceDir}/cmake/toolchain-emscripten.cmake",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "host_release",
+            "configurePreset": "host_release"
+        },
+        {
+            "name": "host_debug",
+            "configurePreset": "host_debug"
+        },
+        {
+            "name": "djgpp_release",
+            "configurePreset": "djgpp_release"
+        },
+        {
+            "name": "djgpp_debug",
+            "configurePreset": "djgpp_debug"
+        },
+        {
+            "name": "mingw_release",
+            "configurePreset": "mingw_release"
+        },
+        {
+            "name": "mingw_debug",
+            "configurePreset": "mingw_debug"
+        },
+        {
+            "name": "web_release",
+            "configurePreset": "web_release"
+        },
+        {
+            "name": "web_debug",
+            "configurePreset": "web_debug"
+        }
+    ]
+}

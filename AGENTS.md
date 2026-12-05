@@ -208,6 +208,12 @@ the deployable site is `src/sdl/build/web_release/www/`). Rules: `re/port/SDL_IN
 - Headless DOSBox-X runs: kill Xvfb first (DOSBox-X then exits cleanly and flushes files); `kill -9` loses
   the program's file output, and SIGTERM is ignored.
 
+## SDL3 network port (`src/sdlnet/`)
+
+Clone of `src/sdl` (2026-12-05) as the starting point for networking work; same build/run scripts and
+presets (`src/sdlnet/build.sh [host|djgpp|mingw|web]`, own `build/` incl. its own SDL3 download).
+`src/sdl` stays the plain, faithful SDL port. Notes: `src/sdlnet/notes/` (start with `net.md`).
+
 ## History
 
 1. Unpacked `data/SLICKS.EXE` (PKLITE) → `ghidra/SLICKS_UNPACKED.EXE`, imported + auto-analysed.
