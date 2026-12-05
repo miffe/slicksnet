@@ -424,7 +424,13 @@ byte message_popup(const char *text, i16 cx, i16 cy, FontHeader *font, byte flag
     font_print(cx, cy, text, font, (byte)((flags & 4) + FONT_CENTER), g_x_visible_page_offs);
     font_set_color(old_color, font, 0);
     if (!(flags & MP_NO_WAIT)) {
+        /* sdlnet: pads answer too (A = Y in questions, B = Esc), also from inside a race */
+        int pad_mode = plat_pad_keys(PAD_KEYS_MENU);
+
+        plat_pad_confirm(strchr(text, '?') != NULL);
         key = (byte)kbd_wait_key(0);
+        plat_pad_confirm(0);
+        plat_pad_keys(pad_mode);
         if (bg != NULL) {
             x_put_pbm(cx - half_w, cy - 4, bg, g_x_visible_page_offs);
             free(bg);

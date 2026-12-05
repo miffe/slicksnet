@@ -601,10 +601,15 @@ static void init_scancode_map(void)
 
 #define KEY_MIN_DOWN_NS 150000000ull  /* min. time a key reads as held (see plat_poll); a menu loop
                                          * iteration can take longer than 60 ms */
+#define PAD_KEY_MIN_DOWN_NS 100000000ull /* the same for keys made by gamepads: below the 110 ms
+                                         * after which the menus' kbd_get_key repeats a held key,
+                                         * so a quick button press is one key press */
 /* IRQ1 byte queue (what the keyboard controller would deliver) */
 #define KQ_SIZE 512
 static u8 s_kq[KQ_SIZE];
+static u8 s_kq_pad[KQ_SIZE];                    /* byte came from a gamepad (shorter min. hold) */
 static int s_kq_head, s_kq_tail;
+static u8 s_kq_from_pad;                        /* set while the menu-key translation pushes */
 
 static void kq_push(u8 b)
 {
@@ -612,6 +617,7 @@ static void kq_push(u8 b)
 
     if (n != s_kq_head) {
         s_kq[s_kq_tail] = b;
+        s_kq_pad[s_kq_tail] = s_kq_from_pad;
         s_kq_tail = n;
     }
 }
@@ -899,45 +905,50 @@ static void bios_irq1(void)
 
 #define MAX_JOY 8
 static struct {
-    SDL_JoystickID id;
+    SDL_JoystickID id;                          /* 0 = free slot */
     SDL_Gamepad *pad;
     SDL_Joystick *joy;
 } s_joy[MAX_JOY];
-static int s_njoy;
 
 static void joy_add(SDL_JoystickID id, int gamepad)
 {
-    int i;
+    int i, slot = -1;
 
-    for (i = 0; i < s_njoy; i++)
+    for (i = 0; i < MAX_JOY; i++) {
         if (s_joy[i].id == id)
             return;
-    if (s_njoy >= MAX_JOY)
+        if (s_joy[i].id == 0 && slot < 0)
+            slot = i;
+    }
+    if (slot < 0)
         return;
-    s_joy[s_njoy].id = id;
-    s_joy[s_njoy].pad = NULL;
-    s_joy[s_njoy].joy = NULL;
+    s_joy[slot].pad = NULL;
+    s_joy[slot].joy = NULL;
     if (gamepad)
-        s_joy[s_njoy].pad = SDL_OpenGamepad(id);
+        s_joy[slot].pad = SDL_OpenGamepad(id);
     else
-        s_joy[s_njoy].joy = SDL_OpenJoystick(id);
-    if (s_joy[s_njoy].pad || s_joy[s_njoy].joy)
-        s_njoy++;
+        s_joy[slot].joy = SDL_OpenJoystick(id);
+    if (s_joy[slot].pad || s_joy[slot].joy) {
+        s_joy[slot].id = id;
+        plat_log("plat: %s %d: %s", gamepad ? "gamepad" : "joystick", slot + 1,
+                 gamepad ? SDL_GetGamepadName(s_joy[slot].pad) : SDL_GetJoystickName(s_joy[slot].joy));
+    }
 }
 
 static void joy_remove(SDL_JoystickID id)
 {
     int i;
 
-    for (i = 0; i < s_njoy; i++) {
+    for (i = 0; i < MAX_JOY; i++) {
         if (s_joy[i].id != id)
             continue;
         if (s_joy[i].pad)
             SDL_CloseGamepad(s_joy[i].pad);
         if (s_joy[i].joy)
             SDL_CloseJoystick(s_joy[i].joy);
-        memmove(&s_joy[i], &s_joy[i + 1], (size_t)(s_njoy - i - 1) * sizeof s_joy[0]);
-        s_njoy--;
+        s_joy[i].id = 0;
+        s_joy[i].pad = NULL;
+        s_joy[i].joy = NULL;
         return;
     }
 }
@@ -954,7 +965,20 @@ static void joy_scan(void)
 
 int plat_joy_count(void)
 {
-    return s_njoy;
+    int i, n = 0;
+
+    for (i = 0; i < MAX_JOY; i++)
+        if (s_joy[i].id != 0)
+            n = i + 1;
+    return n;
+}
+
+int plat_joy_kind(int index)
+{
+    plat_poll();
+    if (index < 0 || index >= MAX_JOY || s_joy[index].id == 0)
+        return PLAT_JOY_NONE;
+    return s_joy[index].pad ? PLAT_JOY_GAMEPAD : PLAT_JOY_JOYSTICK;
 }
 
 static int axis100(int v)
@@ -964,24 +988,62 @@ static int axis100(int v)
     return v * 100 / 32767;
 }
 
-int plat_joy_read(int index, int *x, int *y, int *buttons)
+/* gamepad state without polling (also used by the menu-key translation inside plat_poll) */
+static int pad_state(int index, PlatPad *p)
+{
+    static const struct { SDL_GamepadButton b; unsigned bit; } map[] = {
+        {SDL_GAMEPAD_BUTTON_SOUTH, PAD_A}, {SDL_GAMEPAD_BUTTON_EAST, PAD_B},
+        {SDL_GAMEPAD_BUTTON_WEST, PAD_X}, {SDL_GAMEPAD_BUTTON_NORTH, PAD_Y},
+        {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, PAD_LB}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, PAD_RB},
+        {SDL_GAMEPAD_BUTTON_START, PAD_START}, {SDL_GAMEPAD_BUTTON_BACK, PAD_BACK},
+        {SDL_GAMEPAD_BUTTON_DPAD_UP, PAD_UP}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, PAD_DOWN},
+        {SDL_GAMEPAD_BUTTON_DPAD_LEFT, PAD_LEFT}, {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PAD_RIGHT},
+    };
+    SDL_Gamepad *g;
+    size_t i;
+
+    p->lx = p->ly = 0;
+    p->buttons = 0;
+    if (index < 0 || index >= MAX_JOY || !s_joy[index].pad)
+        return 0;
+    g = s_joy[index].pad;
+    p->lx = axis100(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX));
+    p->ly = axis100(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY));
+    for (i = 0; i < sizeof map / sizeof map[0]; i++)
+        if (SDL_GetGamepadButton(g, map[i].b))
+            p->buttons |= map[i].bit;
+    if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 10000)
+        p->buttons |= PAD_LT;
+    if (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 10000)
+        p->buttons |= PAD_RT;
+    return 1;
+}
+
+int plat_pad_read(int index, PlatPad *pad)
+{
+    plat_poll();
+    return pad_state(index, pad);
+}
+
+/* joystick state without polling */
+static int joy_state(int index, int *x, int *y, int *buttons)
 {
     int ax = 0, ay = 0, b = 0;
 
-    plat_poll();
-    if (index < 0 || index >= s_njoy)
+    if (index < 0 || index >= MAX_JOY || s_joy[index].id == 0)
         return 0;
     if (s_joy[index].pad) {
-        SDL_Gamepad *g = s_joy[index].pad;
+        PlatPad p;
 
-        ax = axis100(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX));
-        ay = axis100(SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY));
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) ax = -100;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) ax = 100;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP)) ay = -100;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) ay = 100;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_SOUTH)) b |= 1;
-        if (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_EAST)) b |= 2;
+        pad_state(index, &p);
+        ax = p.lx;
+        ay = p.ly;
+        if (p.buttons & PAD_LEFT) ax = -100;
+        if (p.buttons & PAD_RIGHT) ax = 100;
+        if (p.buttons & PAD_UP) ay = -100;
+        if (p.buttons & PAD_DOWN) ay = 100;
+        if (p.buttons & PAD_A) b |= 1;
+        if (p.buttons & PAD_B) b |= 2;
     } else {
         SDL_Joystick *j = s_joy[index].joy;
 
@@ -1003,6 +1065,216 @@ int plat_joy_read(int index, int *x, int *y, int *buttons)
     if (y) *y = ay;
     if (buttons) *buttons = b;
     return 1;
+}
+
+int plat_joy_read(int index, int *x, int *y, int *buttons)
+{
+    plat_poll();
+    return joy_state(index, x, y, buttons);
+}
+
+/* ---- testing: virtual gamepads ----
+ * SLICKS_TEST_PADS=N attaches N SDL virtual gamepads (inside this process only), and
+ * SLICKS_TEST_PAD_SCRIPT="SECS:PAD:CTRL,..." sets their state at SECS seconds after start.
+ * CTRL = button A B X Y LB RB START BACK UP DOWN LEFT RIGHT with + (press) or - (release),
+ * or an axis LX LY LT RT with +, - or 0 (full one way, full the other way, centre). */
+static SDL_JoystickID s_vpad[4];
+static const char *s_vpad_script;
+
+static void vpad_init(void)
+{
+    const char *e = getenv("SLICKS_TEST_PADS");
+    int i, n = e ? atoi(e) : 0;
+
+    for (i = 0; i < n && i < 4; i++) {
+        SDL_VirtualJoystickDesc d;
+
+        SDL_INIT_INTERFACE(&d);
+        d.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        d.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        d.name = "Slicks test pad";
+        s_vpad[i] = SDL_AttachVirtualJoystick(&d);
+        if (!s_vpad[i])
+            plat_log("plat: virtual pad: %s", SDL_GetError());
+    }
+    s_vpad_script = getenv("SLICKS_TEST_PAD_SCRIPT");
+}
+
+static void vpad_run(void)
+{
+    static const struct { const char *name; int button; int axis; } ctl[] = {
+        {"A", SDL_GAMEPAD_BUTTON_SOUTH, -1}, {"B", SDL_GAMEPAD_BUTTON_EAST, -1},
+        {"X", SDL_GAMEPAD_BUTTON_WEST, -1}, {"Y", SDL_GAMEPAD_BUTTON_NORTH, -1},
+        {"LB", SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, -1}, {"RB", SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, -1},
+        {"START", SDL_GAMEPAD_BUTTON_START, -1}, {"BACK", SDL_GAMEPAD_BUTTON_BACK, -1},
+        {"UP", SDL_GAMEPAD_BUTTON_DPAD_UP, -1}, {"DOWN", SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1},
+        {"LEFT", SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1}, {"RIGHT", SDL_GAMEPAD_BUTTON_DPAD_RIGHT, -1},
+        {"LX", -1, SDL_GAMEPAD_AXIS_LEFTX}, {"LY", -1, SDL_GAMEPAD_AXIS_LEFTY},
+        {"LT", -1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER}, {"RT", -1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER},
+    };
+    double now = (double)plat_ticks_ns() / 1e9;
+
+    while (s_vpad_script && *s_vpad_script) {
+        char name[8];
+        double t;
+        int pad, len = 0, k;
+        size_t i;
+        char op;
+        SDL_Joystick *j;
+
+        if (sscanf(s_vpad_script, "%lf:%d:%7[A-Z]%c%n", &t, &pad, name, &op, &len) < 4 || len == 0) {
+            plat_log("plat: bad SLICKS_TEST_PAD_SCRIPT at '%s'", s_vpad_script);
+            s_vpad_script = NULL;
+            return;
+        }
+        if (t > now)
+            return;
+        s_vpad_script += len;
+        while (*s_vpad_script == ',' || *s_vpad_script == ' ')
+            s_vpad_script++;
+        if (pad < 0 || pad >= 4 || !s_vpad[pad] || !(j = SDL_GetJoystickFromID(s_vpad[pad])))
+            continue;
+        for (i = 0; i < sizeof ctl / sizeof ctl[0]; i++) {
+            if (strcmp(ctl[i].name, name) != 0)
+                continue;
+            if (ctl[i].button >= 0) {
+                SDL_SetJoystickVirtualButton(j, ctl[i].button, op == '+');
+            } else {
+                k = op == '+' ? 32767 : op == '-' ? -32768 : 0;
+                if (ctl[i].axis >= SDL_GAMEPAD_AXIS_LEFT_TRIGGER && k < 0)
+                    k = 0;
+                SDL_SetJoystickVirtualAxis(j, ctl[i].axis, (Sint16)k);
+            }
+            plat_log("plat: test pad %d %s%c at %.1f s", pad, name, op, now);
+        }
+    }
+}
+
+/* ---- gamepads/joysticks as menu keys ---- */
+
+enum { NK_UP, NK_DOWN, NK_LEFT, NK_RIGHT, NK_ENTER, NK_ESC, NK_SPACE, NK_BACKSPACE, NK_YES, NK_COUNT };
+static const SDL_Scancode s_nav_sc[NK_COUNT] = {
+    SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_RETURN,
+    SDL_SCANCODE_ESCAPE, SDL_SCANCODE_SPACE, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_Y
+};
+#define NAV_REPEAT_DELAY_NS 400000000ull
+#define NAV_REPEAT_NS       90000000ull
+static int s_pad_mode = PAD_KEYS_MENU;
+static int s_pad_confirm;
+static unsigned s_nav_down;                     /* NK_* bits currently pressed (keys sent) */
+static unsigned s_nav_blocked;                  /* held across a mode change: ignored until released */
+static u64 s_nav_next_repeat;
+
+static void nav_key(SDL_Scancode sc, int down, int repeat)
+{
+    s_kq_from_pad = 1;
+    key_event(sc, down, repeat);
+    s_kq_from_pad = 0;
+}
+
+/* which NK_* keys the pads/joysticks ask for right now */
+static unsigned nav_wanted(void)
+{
+    unsigned want = 0;
+    int i;
+
+    for (i = 0; i < MAX_JOY; i++) {
+        if (s_joy[i].id == 0)
+            continue;
+        if (s_joy[i].pad) {
+            PlatPad p;
+
+            pad_state(i, &p);
+            if (s_pad_mode == PAD_KEYS_RACE) {
+                if (p.buttons & (PAD_START | PAD_BACK))
+                    want |= 1u << NK_ESC;
+                continue;
+            }
+            if ((p.buttons & PAD_UP) || p.ly <= -50) want |= 1u << NK_UP;
+            if ((p.buttons & PAD_DOWN) || p.ly >= 50) want |= 1u << NK_DOWN;
+            if ((p.buttons & PAD_LEFT) || p.lx <= -50) want |= 1u << NK_LEFT;
+            if ((p.buttons & PAD_RIGHT) || p.lx >= 50) want |= 1u << NK_RIGHT;
+            if (p.buttons & (PAD_A | PAD_START)) want |= 1u << (s_pad_confirm ? NK_YES : NK_ENTER);
+            if (p.buttons & (PAD_B | PAD_BACK)) want |= 1u << NK_ESC;
+            if (p.buttons & PAD_X) want |= 1u << NK_SPACE;
+            if (p.buttons & PAD_Y) want |= 1u << NK_BACKSPACE;
+        } else {
+            int x, y, b;
+
+            if (s_pad_mode == PAD_KEYS_RACE)
+                continue;
+            joy_state(i, &x, &y, &b);
+            if (y <= -50) want |= 1u << NK_UP;
+            if (y >= 50) want |= 1u << NK_DOWN;
+            if (x <= -50) want |= 1u << NK_LEFT;
+            if (x >= 50) want |= 1u << NK_RIGHT;
+            if (b & 1) want |= 1u << (s_pad_confirm ? NK_YES : NK_ENTER);
+            if (b & 2) want |= 1u << NK_ESC;
+        }
+    }
+    return s_pad_mode == PAD_KEYS_OFF ? 0 : want;
+}
+
+static void nav_update(void)
+{
+    unsigned want = nav_wanted();
+    unsigned dirs = (1u << NK_UP) | (1u << NK_DOWN) | (1u << NK_LEFT) | (1u << NK_RIGHT);
+    u64 now = plat_ticks_ns();
+    int k;
+
+    s_nav_blocked &= want;                      /* released: usable again */
+    want &= ~s_nav_blocked;
+    for (k = 0; k < NK_COUNT; k++) {
+        unsigned bit = 1u << k;
+
+        if ((want & bit) && !(s_nav_down & bit)) {
+            nav_key(s_nav_sc[k], 1, 0);
+            if (bit & dirs)
+                s_nav_next_repeat = now + NAV_REPEAT_DELAY_NS;
+        } else if (!(want & bit) && (s_nav_down & bit)) {
+            nav_key(s_nav_sc[k], 0, 0);
+        }
+    }
+    s_nav_down = want;
+    /* typematic repeat of a held direction (make codes again, like a keyboard) */
+    if ((want & dirs) && now >= s_nav_next_repeat) {
+        for (k = NK_UP; k <= NK_RIGHT; k++)
+            if (want & (1u << k))
+                nav_key(s_nav_sc[k], 1, 1);
+        s_nav_next_repeat = now + NAV_REPEAT_NS;
+    }
+}
+
+static void nav_release_all(void)
+{
+    int k;
+
+    for (k = 0; k < NK_COUNT; k++)
+        if (s_nav_down & (1u << k))
+            nav_key(s_nav_sc[k], 0, 0);
+    s_nav_down = 0;
+}
+
+int plat_pad_keys(int mode)
+{
+    int old = s_pad_mode;
+
+    if (mode != old) {
+        nav_release_all();
+        s_pad_mode = mode;
+        s_nav_blocked = nav_wanted();           /* everything held now waits for a release */
+    }
+    return old;
+}
+
+void plat_pad_confirm(int on)
+{
+    if (on != s_pad_confirm) {
+        nav_release_all();
+        s_pad_confirm = on;
+        s_nav_blocked = nav_wanted();
+    }
 }
 
 int plat_mouse_present(void)
@@ -1079,6 +1351,9 @@ static void pump_events(void)
             break;
         }
     }
+    if (s_vpad_script)
+        vpad_run();
+    nav_update();
 }
 
 static void (*s_poll_hook)(void);
@@ -1131,15 +1406,16 @@ void plat_poll(void)
          * poll (synthetic input, very fast taps) would otherwise never be seen - impossible on a
          * real keyboard. */
         while (s_kq_head != s_kq_tail && s_disable_count == 0) {
-            static u64 s_last_make_ns;
+            static u64 s_last_make_ns, s_min_down_ns;
             u8 b = s_kq[s_kq_head];
 
             if (b != 0xE0 && b != 0xE1) {
                 if (b & 0x80) {
-                    if (now - s_last_make_ns < KEY_MIN_DOWN_NS)
+                    if (now - s_last_make_ns < s_min_down_ns)
                         break;
                 } else {
                     s_last_make_ns = now;
+                    s_min_down_ns = s_kq_pad[s_kq_head] ? PAD_KEY_MIN_DOWN_NS : KEY_MIN_DOWN_NS;
                 }
             }
             s_port60 = b;
@@ -1754,8 +2030,12 @@ static void plat_cleanup(void)
         s_spk = NULL;
     }
     plat_audio_close();
-    while (s_njoy > 0)
-        joy_remove(s_joy[0].id);
+    {
+        int j;
+        for (j = 0; j < MAX_JOY; j++)
+            if (s_joy[j].id != 0)
+                joy_remove(s_joy[j].id);
+    }
     {
 #ifdef __DJGPP__
         /* DOS: SDL's shutdown sets the text mode again, which clears the screen - put the game's
@@ -1837,5 +2117,6 @@ void plat_init(int argc, char **argv)
         fprintf(stderr, "video init failed: %s\n", SDL_GetError());
         exit(1);
     }
+    vpad_init();
     joy_scan();
 }

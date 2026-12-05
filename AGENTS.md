@@ -229,6 +229,9 @@ shared with the Go server).
 - **Go master server** `src/sdlnet/server/` (lobby, server-hosted games, STUN, NAT introduction + relay,
   WebRTC bridge, serves the embedded web build): one binary, `server/build.sh`; HTTP behind nginx + one UDP
   port (27651). Default master address in the game: `slicks.miffe.org` (NET.CFG / `SLICKS_MASTER=host:port`).
+- Gamepads: up to 4 modern pads as player devices (controller dialog shows pad/button graphics),
+  pads and joysticks navigate all menus (synthetic keys from `plat.c`). `SLICKS_TEST_PADS` /
+  `SLICKS_TEST_PAD_SCRIPT` = scripted SDL virtual pads for tests. Notes: `src/sdlnet/notes/gamepad.md`.
 - Testing: `SLICKS_NETREC/NETPLAY/NETHASH` (record, replay, per-frame hashes), `SLICKS_NETAUTO=host:N|join|
   join:ADDR|server-create:N|inet-join`, `SLICKS_FORCE_RELAY`, `tools/net2test.sh [host|djgpp|mingw]`
   (two machines; `SCENARIO=match|leave`, `A_AUTO/B_AUTO/MASTER`), `tools/netwebtest.sh` (browser player),

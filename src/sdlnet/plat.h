@@ -197,10 +197,48 @@ void plat_audio_set_volume(int percent);
 void plat_speaker(u32 hz);
 
 /* ---- input devices ------------------------------------------------------------------------------ */
-/* SDL joysticks/gamepads, index 0.. in connection order. x/y -100..100, buttons bit0 = A/fire, bit1 = B.
- * Returns 0 if that joystick is not present. */
+/* SDL joysticks/gamepads in fixed slots 0..7: a device keeps its slot while connected, and a new
+ * one takes the lowest free slot (a reconnected pad usually gets its old slot back).
+ * x/y -100..100, buttons bit0 = A/fire, bit1 = B. Returns 0 if that slot is empty. */
 int  plat_joy_read(int index, int *x, int *y, int *buttons);
-int  plat_joy_count(void);
+int  plat_joy_count(void);                      /* highest used slot + 1 */
+#define PLAT_JOY_NONE     0
+#define PLAT_JOY_JOYSTICK 1                     /* plain joystick (no gamepad mapping) */
+#define PLAT_JOY_GAMEPAD  2                     /* modern gamepad (SDL gamepad mapping) */
+int  plat_joy_kind(int index);
+
+/* full state of a gamepad slot (returns 0 if the slot holds no gamepad) */
+#define PAD_A      0x0001                       /* south face button */
+#define PAD_B      0x0002                       /* east */
+#define PAD_X      0x0004                       /* west */
+#define PAD_Y      0x0008                       /* north */
+#define PAD_LB     0x0010
+#define PAD_RB     0x0020
+#define PAD_LT     0x0040                       /* trigger pulled past ~30 % */
+#define PAD_RT     0x0080
+#define PAD_START  0x0100
+#define PAD_BACK   0x0200
+#define PAD_UP     0x0400                       /* d-pad */
+#define PAD_DOWN   0x0800
+#define PAD_LEFT   0x1000
+#define PAD_RIGHT  0x2000
+typedef struct PlatPad {
+    int lx, ly;                                 /* left stick -100..100 (dead zone applied) */
+    unsigned buttons;                           /* PAD_* */
+} PlatPad;
+int  plat_pad_read(int index, PlatPad *pad);
+
+/* Gamepads and joysticks as keyboard keys for the menus (synthetic key presses, so every menu of
+ * the game works with them): d-pad/stick = arrows, A/button 1 = Enter, B/button 2 = Esc,
+ * X = Space, Y = Backspace, Start = Enter, Back = Esc; directions repeat while held.
+ * PAD_KEYS_RACE: only Start/Back (= Esc, the pause menu) - the pads drive the cars.
+ * Returns the previous mode. A button held while the mode changes only counts after a release. */
+#define PAD_KEYS_OFF  0
+#define PAD_KEYS_MENU 1
+#define PAD_KEYS_RACE 2
+int  plat_pad_keys(int mode);
+/* yes/no prompts: A sends Y instead of Enter while on */
+void plat_pad_confirm(int on);
 /* mouse in the INT 33h coordinate space (mode 13h/X: x 0..639, y 0..199), buttons bit0 L, bit1 R, bit2 M */
 int  plat_mouse_present(void);
 void plat_mouse_get(int *x, int *y, int *buttons);

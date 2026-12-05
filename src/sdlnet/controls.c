@@ -15,6 +15,26 @@ static byte s_control_prev[4][4];       /* DS:62b1 previous accel/brake/left/rig
 #define JOY_BUTTON_A    1
 #define JOY_BUTTON_B    2
 #define GAMEPORT_STICKS 2               /* sticks 0/1 = game port (slow, polled), 2+ = LPT */
+#define PAD_STEER_THRESHOLD 35          /* sdlnet: left stick x beyond this steers */
+
+/* sdlnet: a modern gamepad (any device slot the platform reports as one). Steering = left stick or
+ * d-pad, accelerate = A or right trigger, brake = X or left trigger, fire = B or a shoulder button
+ * (shown in the controller dialog). Read every frame (no game-port poll interval). */
+static void gamepad_to_controls(signed char stick, volatile PlayerControls *ctl)
+{
+    PlatPad pad;
+    unsigned b;
+
+    plat_pad_read(stick, &pad);
+    b = pad.buttons;
+    ctl->left = ((b & PAD_LEFT) || pad.lx <= -PAD_STEER_THRESHOLD) ? 1 : 0;
+    ctl->right = ((b & PAD_RIGHT) || pad.lx >= PAD_STEER_THRESHOLD) ? 1 : 0;
+    if (ctl->left && ctl->right)                /* never a fake fire (left + right) */
+        ctl->right = 0;
+    ctl->accel = (b & (PAD_A | PAD_RT)) ? 1 : 0;
+    ctl->brake = (b & (PAD_X | PAD_LT)) ? 1 : 0;
+    ctl->fire = (b & (PAD_B | PAD_RB | PAD_LB)) ? 1 : 0;
+}
 
 /* 1413:00ae - read a human player's joystick into g_player_controls[player] and update edge flags.
    Firing is signalled by setting both left and right. */
@@ -25,7 +45,9 @@ static void joystick_to_controls(signed char player, signed char dt, volatile Pl
     byte buttons;
 
     if ((signed char)g_player_type[player] < 0 && stick >= 0) {
-        if (stick < GAMEPORT_STICKS) {
+        if (plat_joy_kind(stick) == PLAT_JOY_GAMEPAD) {
+            gamepad_to_controls(stick, ctl);
+        } else if (stick < GAMEPORT_STICKS) {
             s_joy_poll_timer[player] -= dt;
             if (s_joy_poll_timer[player] < 1) {
                 s_joy_poll_timer[player] = (signed char)g_068a;

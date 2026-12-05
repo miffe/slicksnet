@@ -1358,7 +1358,11 @@ static void handle_keys(void)
             sel = 4;
         if (key == 0x44)
             sel = 5;
-        res = (signed char)popup_list_select(sel, 6);
+        {
+            int pad_mode = plat_pad_keys(PAD_KEYS_MENU);    /* sdlnet: pads work the pause menu */
+            res = (signed char)popup_list_select(sel, 6);
+            plat_pad_keys(pad_mode);
+        }
         s_dt = 0;
         if (res < 0) {
             s_race_over = 1;
@@ -1406,6 +1410,9 @@ static void handle_keys(void)
 /* 1413:5502 - the in-race game loop; returns when the race is over or quit */
 void race_main_loop(void)
 {
+    /* sdlnet: pads drive (only Start = Esc); in a demo race any key ends it, so they stay keys */
+    int pad_mode = plat_pad_keys(g_03be != 0 ? PAD_KEYS_MENU : PAD_KEYS_RACE);
+
     race_init();
     do {
         wait_frame();
@@ -1421,6 +1428,7 @@ void race_main_loop(void)
         net_frame_end(&s_race_over);    /* sdlnet: frame events, state hash */
     } while (!s_race_over);
     net_race_end();
+    plat_pad_keys(pad_mode);
     timer_set_rate(500);
     shuffle_start_positions(1);
 }

@@ -136,6 +136,8 @@ void load_config(void)
                 for (i = 0; i < 4; i++) {
                     g_slot_profile[i] = fread_word_be(fp);
                     g_joystick_device[i] = (byte)fgetc(fp);
+                    if (g_joystick_device[i] > 4)   /* sdlnet: 4 pad slots (PAD_SLOTS) */
+                        g_joystick_device[i] = 0;
                 }
                 g_05ce = (uchar)fgetc(fp);
                 g_joy_dead_zone[0] = fgetc(fp);
@@ -454,6 +456,154 @@ static void clear_all_top10s(void)
     message_popup("TOP10 RECORS REMOVED", 160, 100, g_font_main, 0);
 }
 
+/* ---- sdlnet: gamepad graphics for the controller dialog ------------------------------------------
+ * Small pixel-art images drawn with x_put_pix: a gamepad icon for the device column and the buttons
+ * that drive a gamepad player in the five control columns. '.' = transparent, other characters
+ * select a colour from s_glyph_colors (looked up in the current palette before drawing). */
+
+#define PAD_SLOTS 4                     /* devices 1..4 = gamepad/joystick slot 0..3 */
+
+static const char *const s_art_gamepad[9] = {
+    "..oooooooooo..",
+    ".obbbbbbbbbbo.",
+    "obbdbbbbbbybbo",
+    "obdddbbbbxbrbo",
+    "obbdbbbbbbgbbo",
+    "obbbbboobbbbbo",
+    "obbbbo..obbbbo",
+    ".obbo....obbo.",
+    "..oo......oo..",
+};
+static const char *const s_art_disc[7] = {
+    "..ccc..", ".ccccc.", "ccccccc", "ccccccc", "ccccccc", ".ccccc.", "..ccc..",
+};
+static const char *const s_art_trigger[7] = {     /* LT/RT: rounded top */
+    "..ttttt..", ".ttttttt.", "ttttttttt", "ttttttttt", "ttttttttt", "ttttttttt", "ttttttttt",
+};
+static const char *const s_art_bumper[7] = {      /* LB/RB: flat */
+    ".ttttttt.", "ttttttttt", "ttttttttt", "ttttttttt", "ttttttttt", "ttttttttt", ".ttttttt.",
+};
+static const char *const s_art_dpad[2][7] = {     /* d-pad: arrow left / right */
+    { ".ddddd.", "dddhddd", "ddhhddd", "dhhhhhd", "ddhhddd", "dddhddd", ".ddddd." },
+    { ".ddddd.", "dddhddd", "dddhhdd", "dhhhhhd", "dddhhdd", "dddhddd", ".ddddd." },
+};
+static const char *const s_art_stick[2][7] = {    /* thumb stick pushed left / right */
+    { "..ooo..", ".obbbo.", "oddbbbo", "odddbbo", "oddbbbo", ".obbbo.", "..ooo.." },
+    { "..ooo..", ".obbbo.", "obbbddo", "obbdddo", "obbbddo", ".obbbo.", "..ooo.." },
+};
+/* 3x5 letters for the button labels */
+static const struct { char c; const char *rows[5]; } s_glyph_letters[] = {
+    {'A', {".#.", "#.#", "###", "#.#", "#.#"}},
+    {'B', {"##.", "#.#", "##.", "#.#", "##."}},
+    {'X', {"#.#", "#.#", ".#.", "#.#", "#.#"}},
+    {'L', {"#..", "#..", "#..", "#..", "###"}},
+    {'R', {"##.", "#.#", "##.", "#.#", "#.#"}},
+    {'T', {"###", ".#.", ".#.", ".#.", ".#."}},
+};
+
+static byte s_glyph_colors[128];
+
+/* palette colour nearest to r,g,b (0..63); returns 0 if the palette has nothing close (the menu
+ * palettes have hardly any greens or bright yellows) */
+static char glyph_color(char c, char r, char g, char b)
+{
+    uchar i = palette_find_nearest(r, g, b, g_cur_palette);
+    const uchar *pal = g_cur_palette + i * 3;
+
+    s_glyph_colors[(int)c] = i;
+    return (char)(abs(pal[0] - r) + abs(pal[1] - g) + abs(pal[2] - b) <= 20);
+}
+
+static void glyph_art(i16 x, i16 y, const char *const *rows, i16 n)
+{
+    i16 i, j;
+
+    for (i = 0; i < n; i++)
+        for (j = 0; rows[i][j]; j++)
+            if (rows[i][j] != '.')
+                x_put_pix(x + j, y + i, s_glyph_colors[(int)rows[i][j] & 0x7f], g_x_visible_page_offs);
+}
+
+static void glyph_letter(i16 x, i16 y, char c, byte color)
+{
+    size_t k;
+    i16 i, j;
+
+    for (k = 0; k < sizeof s_glyph_letters / sizeof s_glyph_letters[0]; k++) {
+        if (s_glyph_letters[k].c != c)
+            continue;
+        for (i = 0; i < 5; i++)
+            for (j = 0; j < 3; j++)
+                if (s_glyph_letters[k].rows[i][j] == '#')
+                    x_put_pix(x + j, y + i, color, g_x_visible_page_offs);
+    }
+}
+
+/* face button: coloured disc with a white letter, or a light disc with a dark letter if the
+ * palette lacks the colour */
+static void glyph_button(i16 x, i16 y, char letter, char r, char g, char b)
+{
+    char ok = glyph_color('c', r, g, b);
+
+    if (!ok)
+        glyph_color('c', 52, 52, 52);
+    glyph_art(x, y, s_art_disc, 7);
+    glyph_letter(x + 2, y + 1, letter,
+                 ok ? palette_find_nearest(63, 63, 63, g_cur_palette) : palette_find_nearest(5, 5, 5, g_cur_palette));
+}
+
+/* shoulder button / trigger: grey shape with two letters (e.g. "RT") */
+static void glyph_shoulder(i16 x, i16 y, const char *label, char trigger)
+{
+    glyph_color('t', 22, 22, 26);
+    glyph_art(x, y, trigger ? s_art_trigger : s_art_bumper, 7);
+    glyph_letter(x + 1, y + 1, label[0], palette_find_nearest(58, 58, 58, g_cur_palette));
+    glyph_letter(x + 5, y + 1, label[1], palette_find_nearest(58, 58, 58, g_cur_palette));
+}
+
+/* the device icon of a gamepad slot; dimmed when nothing is connected there */
+static void glyph_gamepad(i16 x, i16 y, char connected)
+{
+    char k = (char)(connected ? 0 : 1);
+
+    glyph_color('o', 8, 8, 10);
+    glyph_color('b', (char)(k ? 26 : 44), (char)(k ? 26 : 44), (char)(k ? 30 : 48));
+    glyph_color('d', 14, 14, 16);
+    glyph_color('g', (char)(k ? 30 : 10), (char)(k ? 30 : 50), (char)(k ? 30 : 10));
+    glyph_color('r', (char)(k ? 30 : 58), (char)(k ? 30 : 12), (char)(k ? 30 : 12));
+    glyph_color('x', (char)(k ? 30 : 12), (char)(k ? 30 : 25), (char)(k ? 30 : 60));
+    glyph_color('y', (char)(k ? 30 : 60), (char)(k ? 30 : 55), (char)(k ? 30 : 10));
+    glyph_art(x, y, s_art_gamepad, 9);
+}
+
+/* what drives control 'k' (accel, brake, left, right, fire) of a gamepad player, centred on cx */
+static void glyph_pad_control(i16 cx, i16 y, char k)
+{
+    switch (k) {
+    case 0:                                     /* accelerate: A / RT */
+        glyph_button(cx - 9, y, 'A', 10, 46, 10);
+        glyph_shoulder(cx, y, "RT", 1);
+        break;
+    case 1:                                     /* brake: X / LT */
+        glyph_button(cx - 9, y, 'X', 12, 25, 60);
+        glyph_shoulder(cx, y, "LT", 1);
+        break;
+    case 2:                                     /* steer: d-pad / left stick */
+    case 3:
+        glyph_color('o', 30, 30, 34);           /* stick ring */
+        glyph_color('d', 8, 8, 10);             /* d-pad tile, thumb */
+        glyph_color('b', 52, 52, 56);           /* stick face */
+        glyph_color('h', 63, 63, 63);
+        glyph_art(cx - 9, y, s_art_dpad[k - 2], 7);
+        glyph_art(cx + 2, y, s_art_stick[k - 2], 7);
+        break;
+    case 4:                                     /* fire: B / RB (or LB) */
+        glyph_button(cx - 9, y, 'B', 56, 12, 12);
+        glyph_shoulder(cx, y, "RB", 0);
+        break;
+    }
+}
+
 /* 1fcc:52eb (not in the function list; called from the options menu and the in-game popup
  * menu 1413:46aa) - controller setup at x,y: device per player (keyboard / joystick n),
  * the five key bindings, DEFAULTS and >> (exit) */
@@ -472,7 +622,8 @@ void keys_config_dialog(i16 x, i16 y)
     char i;
     char k;
     char dev;
-    char icon;
+    char kind;
+    char pads[PAD_SLOTS];
     i16 yy;
     i16 key;
     i16 p;
@@ -499,6 +650,8 @@ void keys_config_dialog(i16 x, i16 y)
     col = 0;
     done = 0;
     redraw = REDRAW_ALL;
+    for (p = 0; p < PAD_SLOTS; p++)
+        pads[p] = (char)plat_joy_kind(p);
 
     while (!done) {
         if (row >= 4 && col > 1)
@@ -514,18 +667,24 @@ void keys_config_dialog(i16 x, i16 y)
                     if (i == row)
                         draw_bevel_panel(x + col * 28 + 19, yy, 35, 10, 50, 10, 10,
                                          g_x_visible_page_offs);
-                    /* device icon: 0 keyboard, 1..2 game port joystick, >2 LPT joystick n-2 */
+                    /* device icon: 0 keyboard, 1..4 gamepad/joystick slot n-1 (sdlnet: the
+                     * original had 1..2 game-port joysticks and >2 LPT joysticks) */
                     dev = (char)g_joystick_device[(int)i];
-                    icon = dev;
-                    if (icon > 2) {
-                        dev = icon - 2;
-                        icon = 2;
-                    } else if (icon > 0) {
-                        icon = 1;
-                    }
-                    x_put_masked_pbm(x + 29, yy, g_sprites_062b[(int)icon], g_x_visible_page_offs);
+                    kind = dev > 0 ? (char)plat_joy_kind(dev - 1) : PLAT_JOY_NONE;
+                    if (dev == 0)
+                        x_put_masked_pbm(x + 29, yy, g_sprites_062b[0], g_x_visible_page_offs);
+                    else if (kind == PLAT_JOY_JOYSTICK)
+                        x_put_masked_pbm(x + 29, yy, g_sprites_062b[1], g_x_visible_page_offs);
+                    else
+                        glyph_gamepad(x + 26, yy + 1, (char)(kind != PLAT_JOY_NONE));
                     if (dev != 0)
-                        font_print_int(x + 42, yy + 1, dev, g_font_main, 1, g_x_visible_page_offs);
+                        font_print_int(x + 45, yy + 1, dev, g_font_main, 1, g_x_visible_page_offs);
+                    if (dev != 0 && kind != PLAT_JOY_JOYSTICK) {
+                        /* gamepad (or an empty slot, most likely a gamepad later): its buttons */
+                        for (k = 0; k < 5; k++)
+                            glyph_pad_control(x + k * 28 + 64, yy + 2, k);
+                        continue;
+                    }
                     if (g_joystick_device[(int)i] != 0)
                         font_set_color(palette_find_nearest(38, 38, 38, g_cur_palette), g_font_main, 0);
                     for (k = 0; k < 5; k++) {
@@ -546,6 +705,14 @@ void keys_config_dialog(i16 x, i16 y)
         }
 
         plat_idle();                    /* port: emulated IRQs only run in plat_poll() */
+
+        /* sdlnet: redraw the rows when a gamepad is connected or removed */
+        for (p = 0; p < PAD_SLOTS; p++) {
+            kind = (char)plat_joy_kind(p);
+            if (kind != pads[p] && redraw == REDRAW_VALUES)
+                redraw = REDRAW_ALL;
+            pads[p] = kind;
+        }
 
         key = kbd_get_key(2);
         switch (key) {
@@ -597,9 +764,12 @@ void keys_config_dialog(i16 x, i16 y)
                 else
                     g_joystick_device[(int)row]++;
                 if ((char)g_joystick_device[(int)row] < 0)
-                    g_joystick_device[(int)row] = 2;
-                if ((char)g_joystick_device[(int)row] > 2)
+                    g_joystick_device[(int)row] = PAD_SLOTS;
+                if ((char)g_joystick_device[(int)row] > PAD_SLOTS)
                     g_joystick_device[(int)row] = 0;
+            } else if (g_joystick_device[(int)row] != 0 &&
+                       plat_joy_kind(g_joystick_device[(int)row] - 1) != PLAT_JOY_JOYSTICK) {
+                /* sdlnet: a gamepad's buttons are fixed (shown in the row) */
             } else {
                 font_print(x + (col - 1) * 28 + 64, y + row * 12 + 17, "???", g_font_3, 1,
                            g_x_visible_page_offs);
