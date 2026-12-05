@@ -20,6 +20,8 @@ Xvfb $DISP -screen 0 1024x768x24 >/dev/null 2>&1 &
 XPID=$!
 sleep 1
 cd "$RUN"
+PKT=rem
+[ -f NE2000.COM ] && PKT="NE2000.COM 0x60 3 0x300"
 case $T in
     --host)  env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_VIDEO_DRIVER=x11 SDL_AUDIO_DRIVER=dummy SLICKS_NOAUDIO=1 ./SLICKS >/dev/null 2>&1 & ;;
     --mingw) env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIO_DRIVER=dummy SLICKS_NOAUDIO=1 wine ./SLICKS.EXE >/dev/null 2>&1 & ;;
@@ -34,7 +36,7 @@ case $T in
                  >/dev/null 2>&1 & ;;
     *)       env -u WAYLAND_DISPLAY DISPLAY=$DISP SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
                  dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -set "midi mididevice=none" -fastlaunch \
-                 -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE" >/dev/null 2>&1 & ;;
+                 -c "mount c \"$RUN\"" -c "c:" -c "$PKT" -c "SLICKS.EXE" >/dev/null 2>&1 & ;;
 esac
 GPID=$!
 cd "$HERE"

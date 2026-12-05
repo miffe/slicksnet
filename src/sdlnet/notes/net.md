@@ -22,3 +22,18 @@ or the Go master server); see the phases in the commit history.
 - **Verified**: a 1422-frame race recorded on Linux replays with identical per-frame hashes on Linux,
   Windows (MinGW/Wine), DOS (DJGPP/DOSBox-X) and the web (Emscripten/Chromium).
 - Track lookup by name is case-insensitive (DJGPP lists 8.3 names in lower case).
+
+## Phase 2: UDP layer + Watt-32 (done)
+- `plat_net.c/.h`: non-blocking IPv4 UDP (`plat_udp_open/send/recv`, broadcast, `plat_net_resolve`,
+  `plat_net_local_ip`) on BSD sockets: Linux, Winsock 2 (Windows, links ws2_32), Watt-32 (DOS). The web
+  backend is a stub until Phase 5 (WebRTC).
+- Watt-32 (DJGPP builds): fetched at a pinned commit into `build/_watt32-src` and built with its own
+  `configur.sh djgpp` + `djgpp.mak`. The errno tables a cross build can't generate are committed in
+  `thirdparty/watt32/` (`tools/gen_watt_errno.sh` regenerates them by running Watt-32's `util/errnos.c`
+  in DOSBox-X). Watt-32's `gethostid()` is in network byte order.
+- DOSBox-X: `dosbox.conf` has an NE2000 on the slirp backend (the host is 10.0.2.2; UDP 27651 forwarded
+  for hosting); `run.sh --djgpp` fetches the Crynwr packet driver (`tools/fetch_pktdrv.sh`, FreeDOS 1.2
+  repository) and loads `NE2000.COM 0x60 3 0x300` before the game; `WATTCP.CFG` = DHCP.
+- `UDPTEST` (`tools/udptest.c`, native targets): `listen PORT` / `send HOST PORT TEXT` / `bcast PORT TEXT`.
+- **Verified**: DOS (DOSBox-X, DHCP 10.0.2.15) → Linux listener and back; Windows (Wine) → Linux and back;
+  Linux broadcast received by a Linux listener.

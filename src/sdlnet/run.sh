@@ -57,11 +57,17 @@ case $T in
     mingw) [ -f "$BIN/SLICKS.exe" ] || { echo "$BIN/SLICKS.exe missing - run ./build.sh mingw first" >&2; exit 1; }
            cp "$BIN/SLICKS.exe" "$RUN/SLICKS.EXE" ;;
     djgpp) [ -f "$BIN/SLICKS.exe" ] || { echo "$BIN/SLICKS.exe missing - run ./build.sh djgpp first" >&2; exit 1; }
-           cp "$BIN/SLICKS.exe" "$RUN/SLICKS.EXE"; cp "$BIN/CWSDPMI.EXE" "$RUN/" ;;
+           cp "$BIN/SLICKS.exe" "$RUN/SLICKS.EXE"; cp "$BIN/CWSDPMI.EXE" "$RUN/"
+           # networking: packet driver (loaded before the game), Watt-32 config, UDP test tool
+           tools/fetch_pktdrv.sh >/dev/null
+           cp build/_pktdrv/NE2000.COM WATTCP.CFG "$RUN/"
+           [ -f "$BIN/UDPTEST.exe" ] && cp "$BIN/UDPTEST.exe" "$RUN/UDPTEST.EXE" ;;
 esac
 [ "$PREPARE" = 1 ] && exit 0
 
 cd "$RUN"
+PKT=rem
+[ -f NE2000.COM ] && PKT="NE2000.COM 0x60 3 0x300"
 case $T in
     host|mingw)
         EXE=./SLICKS; [ $T = mingw ] && EXE="wine ./SLICKS.EXE"
@@ -77,9 +83,9 @@ case $T in
             # WAYLAND_DISPLAY must be unset or DOSBox-X still tries to open a window
             env -u WAYLAND_DISPLAY SDL_VIDEODRIVER=dummy SDL_VIDEO_DRIVER=dummy SDL_AUDIODRIVER=dummy SDL_AUDIO_DRIVER=dummy \
             dosbox-x -conf "$HERE/dosbox.conf" -nomenu -set "mixer nosound=true" -set "midi mididevice=none" -fastlaunch \
-                -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $* > OUT.TXT" -c "exit" >/dev/null 2>&1 || true
+                -c "mount c \"$RUN\"" -c "c:" -c "$PKT > NUL" -c "SLICKS.EXE $* > OUT.TXT" -c "exit" >/dev/null 2>&1 || true
             tr -d '\r' < OUT.TXT
         else
-            exec dosbox-x -conf "$HERE/dosbox.conf" -fastlaunch -c "mount c \"$RUN\"" -c "c:" -c "SLICKS.EXE $*"
+            exec dosbox-x -conf "$HERE/dosbox.conf" -fastlaunch -c "mount c \"$RUN\"" -c "c:" -c "$PKT" -c "SLICKS.EXE $*"
         fi ;;
 esac

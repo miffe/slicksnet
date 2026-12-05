@@ -10,7 +10,7 @@ rc=0
 for t in ${CHECK_TARGETS:-host djgpp mingw}; do
     case $t in
         host)  CC=gcc; INC="$(pkg-config --cflags sdl3 2>/dev/null)" ;;
-        djgpp) CC=i386-pc-msdosdjgpp-gcc; INC="$SDLINC -march=i386" ;;
+        djgpp) CC=i386-pc-msdosdjgpp-gcc; INC="$SDLINC -Ibuild/_watt32-src/inc -march=i386" ;;
         mingw) CC=x86_64-w64-mingw32-gcc; INC="$SDLINC" ;;
     esac
     for m in "$@"; do

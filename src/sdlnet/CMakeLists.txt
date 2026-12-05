@@ -68,8 +68,45 @@ set(SLICKS_GAME_SOURCES
     netgame.c
 )
 set(SLICKS_PLAT_SOURCES
-    plat.c plat_vga.c plat_con.c plat_main.c
+    plat.c plat_vga.c plat_con.c plat_main.c plat_net.c
 )
+
+# ---- Watt-32 (DOS TCP/IP over a packet driver) -------------------------------------------------------
+# Fetched at a pinned commit and built with its own cross makefile. A cross build can't generate the
+# errno tables for DJGPP's libc (util/errnos.c must run on the target): they are committed in
+# thirdparty/watt32/ (regenerate with tools/gen_watt_errno.sh).
+if(DJGPP)
+    include(FetchContent)
+    set(SLICKS_WATT32_GIT_TAG "9dab1c237f5e3b2c3139aaf4248236cb6dec570c" CACHE STRING "Watt-32 commit")
+    FetchContent_Declare(watt32
+        GIT_REPOSITORY https://github.com/gvanem/Watt-32.git
+        GIT_TAG        ${SLICKS_WATT32_GIT_TAG}
+        GIT_SHALLOW    FALSE
+        SOURCE_DIR     ${CMAKE_CURRENT_SOURCE_DIR}/build/_watt32-src
+        SOURCE_SUBDIR  none             # no CMake project: only download
+    )
+    FetchContent_MakeAvailable(watt32)
+    set(WATT_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/build/_watt32-src)
+    add_custom_command(OUTPUT ${WATT_ROOT}/lib/libwatt.a
+        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/watt32/djgpp.err ${WATT_ROOT}/inc/sys/djgpp.err
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${WATT_ROOT}/src/build/djgpp
+        COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/watt32/syserr.c ${WATT_ROOT}/src/build/djgpp/syserr.c
+        COMMAND ${CMAKE_COMMAND} -E env WATT_ROOT=${WATT_ROOT} sh configur.sh djgpp
+        COMMAND ${CMAKE_COMMAND} -E env WATT_ROOT=${WATT_ROOT} make -f djgpp.mak -j8
+        WORKING_DIRECTORY ${WATT_ROOT}/src
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/watt32/djgpp.err ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/watt32/syserr.c
+        COMMENT "Building Watt-32")
+    add_custom_target(watt32_build DEPENDS ${WATT_ROOT}/lib/libwatt.a)
+    add_library(watt32 STATIC IMPORTED)
+    set_target_properties(watt32 PROPERTIES IMPORTED_LOCATION ${WATT_ROOT}/lib/libwatt.a
+        INTERFACE_INCLUDE_DIRECTORIES ${WATT_ROOT}/inc)
+    add_dependencies(watt32 watt32_build)
+    set(SLICKS_NET_LIBS watt32)
+elseif(WIN32)
+    set(SLICKS_NET_LIBS ws2_32)
+else()
+    set(SLICKS_NET_LIBS "")
+endif()
 
 set(SLICKS_C_FLAGS
     -fwrapv -fno-strict-aliasing
@@ -86,7 +123,16 @@ target_compile_options(slicks PRIVATE ${SLICKS_C_FLAGS}
     $<$<CONFIG:Debug>:-O0 -g>
 )
 target_include_directories(slicks PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(slicks PRIVATE ${SLICKS_SDL_TARGET})
+target_link_libraries(slicks PRIVATE ${SLICKS_SDL_TARGET} ${SLICKS_NET_LIBS})
+
+# plat_net test tool (native targets): udptest listen PORT | send HOST PORT TEXT | bcast PORT TEXT
+if(NOT EMSCRIPTEN)
+    add_executable(udptest tools/udptest.c plat_net.c)
+    set_target_properties(udptest PROPERTIES OUTPUT_NAME "UDPTEST")
+    target_include_directories(udptest PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_options(udptest PRIVATE -Wall -O2)
+    target_link_libraries(udptest PRIVATE ${SLICKS_NET_LIBS})
+endif()
 if(NOT DJGPP AND NOT EMSCRIPTEN)
     target_link_libraries(slicks PRIVATE m)
 endif()
@@ -162,5 +208,5 @@ foreach(src ${SLICKS_GAME_SOURCES} ${SLICKS_PLAT_SOURCES})
     add_library(check_${mod} OBJECT EXCLUDE_FROM_ALL ${src})
     target_compile_options(check_${mod} PRIVATE ${SLICKS_C_FLAGS} -O2)
     target_include_directories(check_${mod} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-    target_link_libraries(check_${mod} PRIVATE ${SLICKS_SDL_TARGET})
+    target_link_libraries(check_${mod} PRIVATE ${SLICKS_SDL_TARGET} ${SLICKS_NET_LIBS})
 endforeach()
