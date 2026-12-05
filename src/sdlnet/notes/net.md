@@ -63,6 +63,18 @@ or the Go master server); see the phases in the commit history.
 - **Verified** (Go server on 127.0.0.1:27700): server-hosted game Linux+Linux (1358 frames) and
   Linux+DOS (287), in-game host listed on the master + direct join (1351) and forced relay (1354), all
   with identical frame hashes.
-- Still to do: web client (Phase 5), robustness/docs (Phase 6). protocol.md: GAMEINFO is 38 bytes
+
+## Phase 5: web client (done)
+- `web/net.js` (Emscripten JS library): RTCPeerConnection to the page's origin (`POST api/rtc`,
+  non-trickle), channels `ctl` (reliable, ordered) and `game` (unordered, no retransmits); messages
+  queued for C. `plat_net.c` (__EMSCRIPTEN__): one virtual socket, every packet to the server (REL/ACK
+  and lobby requests on `ctl`, the rest on `game`), received packets come "from" the last destination.
+- The browser can create and own games on the server (CREATE A GAME ON THE SERVER) and join any listed
+  game; in-game hosts are reached through the server's RELAY. It can't be an in-game host itself (no
+  incoming connections in a browser) or use the LAN; the NETWORK menu shows only INTERNET GAMES.
+- `tools/netwebtest.sh`: local Go server + Linux player creating a game + Chromium player joining.
+- **Verified**: Linux + browser race, 1246 identical frame hashes.
+- Status line restore: x_get_pbm takes the width in pixels.
+- Still to do: robustness/docs (Phase 6). protocol.md: GAMEINFO is 38 bytes
   (the Go server implements 38; IPv4 bytes in network order), RELAY carries a per-client token (see
   server/README.md).

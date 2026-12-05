@@ -172,7 +172,7 @@ if(EMSCRIPTEN)
     # Everything to put on a web server, and nothing else, ends up in <build dir>/www
     set(SLICKS_WEB_OUT "${CMAKE_CURRENT_BINARY_DIR}/www")
     set_target_properties(slicks PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${SLICKS_WEB_OUT}")
-    set_target_properties(slicks PROPERTIES SUFFIX ".html" LINK_DEPENDS "${_staged};${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html")
+    set_target_properties(slicks PROPERTIES SUFFIX ".html" LINK_DEPENDS "${_staged};${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html;${CMAKE_CURRENT_SOURCE_DIR}/web/net.js")
     target_link_options(slicks PRIVATE
         -sASYNCIFY -sASYNCIFY_STACK_SIZE=65536 -sSTACK_SIZE=1048576
         -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=33554432 -sEXIT_RUNTIME=1
@@ -180,6 +180,8 @@ if(EMSCRIPTEN)
         "-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$Browser"
         # ?env.X= / ?file.X= in web/shell.html (testing)
         "-sEXPORTED_RUNTIME_METHODS=ENV,FS,addRunDependency,removeRunDependency"
+        # network: WebRTC data channels to the master server (plat_net.c)
+        "SHELL:--js-library \"${CMAKE_CURRENT_SOURCE_DIR}/web/net.js\""
         "SHELL:--shell-file \"${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html\""
         "SHELL:--preload-file \"${SLICKS_WEB_DATA}@/\"")
     # landing page (index.html -> Play -> SLICKS.html), its screenshots and the game's icon

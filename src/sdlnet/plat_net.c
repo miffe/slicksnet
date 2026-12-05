@@ -26,29 +26,69 @@ const char *plat_addr_str(const PlatAddr *a)
 }
 
 #if defined(__EMSCRIPTEN__)
-/* ---- web: WebRTC data channel to the master server (Phase 5) --------------------------------- */
+/* ---- web: WebRTC data channels to the master server (web/net.js) --------------------------------
+ * One virtual socket. Every packet goes to the server whatever the destination address says (the
+ * page's origin is the master server); received packets seem to come from the address last sent to.
+ * Reliable protocol messages use the ordered "ctl" channel, frames/inputs/pings the unordered one. */
+#include <emscripten.h>
+
+extern void slicks_rtc_start(void);
+extern int  slicks_rtc_state(void);
+extern void slicks_rtc_error(char *buf, int cap);
+extern int  slicks_rtc_send(const void *p, int len, int reliable);
+extern int  slicks_rtc_recv(void *p, int cap);
+
+static PlatAddr s_peer = { 0x7F000002u, 27651 };
+
 int plat_net_init(void)
 {
-    snprintf(s_err, sizeof s_err, "networking is not available in the browser yet");
-    return -1;
+    int waited = 0;
+
+    slicks_rtc_start();
+    while (slicks_rtc_state() == 0 && waited < 10000) {
+        emscripten_sleep(20);       /* (ASYNCIFY) the browser sets the connection up meanwhile */
+        waited += 20;
+    }
+    if (slicks_rtc_state() != 1) {
+        char e[96] = "";
+        slicks_rtc_error(e, sizeof e);
+        snprintf(s_err, sizeof s_err, "Can't reach the server: %s", e[0] ? e : "timeout");
+        return -1;
+    }
+    return 0;
 }
 uint32_t plat_net_local_ip(void) { return 0; }
-int plat_udp_open(uint16_t port) { (void)port; return -1; }
+int plat_udp_open(uint16_t port)
+{
+    (void)port;
+    return plat_net_init() == 0 ? 0 : -1;
+}
 void plat_udp_close(int sock) { (void)sock; }
 int plat_udp_send(int sock, const PlatAddr *to, const void *data, int len)
 {
-    (void)sock; (void)to; (void)data; (void)len;
-    return -1;
+    const uint8_t *p = (const uint8_t *)data;
+    /* REL/ACK and the master's lobby requests need delivery; FRAMES, INPUT, HASH, PING, PUNCH not */
+    int reliable = len >= 3 && (p[2] == 0x20 || p[2] == 0x21 || p[2] >= 0x40);
+
+    (void)sock;
+    s_peer = *to;
+    if (len >= 12 && p[2] == 0x47)  /* RELAY: decide by the wrapped packet's type */
+        reliable = p[10] == 0x20 || p[10] == 0x21;
+    return slicks_rtc_send(data, len, reliable);
 }
 int plat_udp_recv(int sock, PlatAddr *from, void *buf, int cap)
 {
-    (void)sock; (void)from; (void)buf; (void)cap;
-    return -1;
+    int n = slicks_rtc_recv(buf, cap);
+    (void)sock;
+    if (n > 0 && from)
+        *from = s_peer;
+    return n;
 }
 int plat_net_resolve(const char *host, uint32_t *ip)
 {
-    (void)host; (void)ip;
-    return -1;
+    (void)host;
+    *ip = 0x7F000002u;              /* any name: it's the server the page came from */
+    return 0;
 }
 
 #else

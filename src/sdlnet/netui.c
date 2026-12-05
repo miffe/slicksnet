@@ -404,6 +404,11 @@ static void join_address(void)
 
 void net_menu(void)
 {
+#ifdef __EMSCRIPTEN__
+    /* the browser can't host or use the LAN: only the master server's games */
+    internet_games();
+    return;
+#endif
     static const char *items[] = { "HOST A GAME", "JOIN A LAN GAME", "INTERNET GAMES", "JOIN BY ADDRESS",
                                    "MASTER SERVER", "BACK" };
     i16 sel = 0;

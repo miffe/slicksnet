@@ -634,6 +634,14 @@ int net_join_listed(u32 game_id, byte kind, u32 *ip, u16 *port)
 
     if (net_master(&m) != 0)
         return -1;
+#ifdef __EMSCRIPTEN__
+    if (kind == 1) {
+        /* the browser reaches in-game hosts only through the server's relay (no INTRODUCE) */
+        netclient_use_relay(game_id);
+        s_relay_gid = 0;
+        return connect_to(0x7F000003u, NETP_PORT, 0);
+    }
+#endif
     netclient_connect_game(game_id);
     for (t0 = plat_ticks_ms(); plat_ticks_ms() - t0 < 3000; plat_idle()) {
         netclient_poll(plat_ticks_ms());
@@ -832,9 +840,9 @@ static int wait_msg(byte want, byte *buf, u32 *len, u32 cap)
  * (status_clear restores it, else the text would stay in the race picture) */
 #define STATUS_X 60
 #define STATUS_Y 92
-#define STATUS_W 50                 /* in 4-pixel units: 200 pixels */
+#define STATUS_W 200                /* pixels (x_get_pbm takes pixels) */
 #define STATUS_H 17
-static byte s_status_bg[2 + 4 * STATUS_W * STATUS_H + 8];
+static byte s_status_bg[2 + STATUS_W * STATUS_H + 8];
 static uint s_status_page;
 static byte s_status_saved;
 
@@ -845,7 +853,7 @@ static void status_line(const char *text)
         s_status_page = g_x_visible_page_offs;
         s_status_saved = 1;
     }
-    x_rect_fill_clipped(STATUS_X, STATUS_Y, STATUS_X + STATUS_W * 4, STATUS_Y + STATUS_H - 1, 0,
+    x_rect_fill_clipped(STATUS_X, STATUS_Y, STATUS_X + STATUS_W - 1, STATUS_Y + STATUS_H - 1, 0,
                         g_x_visible_page_offs);
     font_print(160, 96, text, g_font_main, 1, g_x_visible_page_offs);
 }
