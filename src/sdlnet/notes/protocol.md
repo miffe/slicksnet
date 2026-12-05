@@ -70,6 +70,9 @@ Deterministic lockstep: every machine simulates the whole race; only inputs trav
 | 0x18 | DESYNC | A → all | `u32 race, u32 frame` – hashes differed: the race is aborted |
 | 0x19 | CHAT | any → A → all | `char text[64]` (lobby) |
 
+Track CRCs (MATCH) are CRC32 of the `.SS` file with bytes 0x08..0x16a (TOP 10 records, race count,
+checksum – rewritten by the game after races) counted as zeros (`net_track_crc32`).
+
 `PLAYER` (30 bytes): `char name[21], u8 level, u8 flags, u8 colors[6], u8 car`
 `SLOTINFO` (33 bytes): `u8 type (0 empty, 1 computer, 0xFF human), u8 peer, PLAYER player (from HELLO), u8 ready` – the owner builds MATCH's SLOTDEFs for the humans from these
 `SLOTDEF` (31 bytes): `u8 type, PLAYER player` (same order as the race setup)

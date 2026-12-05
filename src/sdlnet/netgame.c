@@ -1098,7 +1098,7 @@ void net_send_match(void)
         const char *name = file_list_entry(g_track_names, g_playlist[i]);
         nb_putn(&b, name, TRACK_NAME_LEN);
         snprintf(path, sizeof path, "%s%.8s.SS", g_track_dir, name);   /* names are stored without .SS */
-        nb_put32(&b, net_file_crc32(path));
+        nb_put32(&b, net_track_crc32(path));
     }
     /* slots: the lobby's humans, the remaining slots get this machine's computer drivers */
     for (s = 0, i = 0; s < 4; s++) {
@@ -1155,7 +1155,7 @@ void net_match_run(const byte *match, u32 len)
             if (strnicmp(file_list_entry(g_track_names, t), name, TRACK_NAME_LEN) == 0)
                 break;
         snprintf(path, sizeof path, "%s%.8s.SS", g_track_dir, name);   /* names are stored without .SS */
-        if (t == g_track_count || net_file_crc32(path) != crc) {
+        if (t == g_track_count || net_track_crc32(path) != crc) {
             snprintf(bad, sizeof bad, "%s", name);
             break;
         }

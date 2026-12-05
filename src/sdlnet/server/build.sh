@@ -22,7 +22,9 @@ crc = lambda p: zlib.crc32(open(p, 'rb').read()) & 0xffffffff
 print("CRC000 %08x" % crc(os.path.join(d, "SLICKS.000")))
 print("CRCDAT %08x" % crc(os.path.join(d, "SLICKS.DAT")))
 for p in sorted(glob.glob(os.path.join(d, "*.SS"))):
-    print("TRACK %s %08x" % (os.path.splitext(os.path.basename(p))[0].upper(), crc(p)))
+    # without the TOP 10 part (bytes 0x08..0x16a), like the game's net_track_crc32
+    t = bytearray(open(p, 'rb').read()); t[0x08:0x16b] = bytes(len(t[0x08:0x16b]))
+    print("TRACK %s %08x" % (os.path.splitext(os.path.basename(p))[0].upper(), zlib.crc32(t) & 0xffffffff))
 PY
 
 go build -trimpath -ldflags "-s -w" -o slicks-server ./cmd/slicks-server

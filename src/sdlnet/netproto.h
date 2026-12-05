@@ -90,6 +90,9 @@ int      nb_parse_header(NetBuf *b, uint8_t *session);
 
 uint32_t net_crc32(uint32_t crc, const void *p, uint32_t n);    /* start with 0 */
 uint32_t net_file_crc32(const char *name);                        /* 0 if missing */
+#define NETP_TRACK_TOP10_START 0x08      /* .SS: TOP 10 records, race count, checksum ... */
+#define NETP_TRACK_TOP10_END   0x16b     /* ... up to here (excl.): ignored by net_track_crc32 */
+uint32_t net_track_crc32(const char *name);
 
 /* ---- reliable ordered channel ------------------------------------------------------------------- */
 #define NETC_QUEUE   64

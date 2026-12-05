@@ -106,6 +106,29 @@ uint32_t net_file_crc32(const char *name)
     return crc;
 }
 
+/* A track (.SS) file without its TOP 10 part: the game rewrites bytes 0x08..0x16a (11 TOP 10
+ * records, race count, checksum) after races, so two copies of the same track differ there. Those
+ * bytes count as zeros. */
+uint32_t net_track_crc32(const char *name)
+{
+    FILE *fp = fopen(name, "rb");
+    uint8_t buf[4096];
+    uint32_t crc = 0, pos = 0, i;
+    size_t n;
+
+    if (!fp)
+        return 0;
+    while ((n = fread(buf, 1, sizeof buf, fp)) > 0) {
+        for (i = 0; i < n; i++)
+            if (pos + i >= NETP_TRACK_TOP10_START && pos + i < NETP_TRACK_TOP10_END)
+                buf[i] = 0;
+        crc = net_crc32(crc, buf, (uint32_t)n);
+        pos += (uint32_t)n;
+    }
+    fclose(fp);
+    return crc;
+}
+
 /* ---- reliable channel ------------------------------------------------------------------------- */
 void netconn_init(NetConn *c, int sock, const PlatAddr *addr, uint8_t session, uint32_t now)
 {
