@@ -155,9 +155,10 @@ endif()
 if(EMSCRIPTEN)
     # The game is one blocking loop with busy-waits: ASYNCIFY lets plat_idle()/plat_poll() yield to the
     # browser (SDL_DelayNS -> emscripten_sleep). The game data (data/ minus the original executables,
-    # plus extra/) is preloaded into the in-memory file system at /, the working directory.
+    # but not extra/: the registration key stays out of the public build) is preloaded into the in-memory
+    # file system at /, the working directory.
     set(SLICKS_WEB_DATA "${CMAKE_CURRENT_BINARY_DIR}/gamedata")
-    file(GLOB _data "${CMAKE_CURRENT_SOURCE_DIR}/../../data/*" "${CMAKE_CURRENT_SOURCE_DIR}/../../extra/*")
+    file(GLOB _data "${CMAKE_CURRENT_SOURCE_DIR}/../../data/*")
     list(FILTER _data EXCLUDE REGEX "/(SLICKS|SETSOUND)\\.EXE$")
     set(_staged "")
     foreach(f ${_data})
