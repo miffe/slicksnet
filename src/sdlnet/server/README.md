@@ -2,8 +2,7 @@
 
 One Go binary: web site, `/api`, STUN, lobby, NAT introduction/relay, frame authority for
 server-hosted games and the WebRTC bridge for browsers. The web site (the game's Emscripten build,
-landing page and the DOS/Windows downloads) is a plain directory, built by `../dist_web.sh` and
-served from `www/` next to the executable (not compiled in: an rsync updates it live).
+landing page and the DOS/Windows downloads) is a plain directory, served from `www/` next to the executable (not compiled in: an rsync updates it live).
 Wire protocol: `../notes/protocol.md`.
 
 ## Build
@@ -20,10 +19,11 @@ go vet ./... && go test ./...
 ## Web site
 
 ```sh
-../dist_web.sh        # web build + DOS/Windows zips -> ../build/dist/www/
+../dist_server.sh     # -> ../build/dist/server/: slicks-server + www/ (web build, DOS/Windows zips)
 ```
-Copy that directory to `www/` next to the server executable (e.g. `rsync -rlt --delete build/dist/www/
-host:/opt/slicks/www/`); it is read on each request, so no restart is needed.
+Copy that directory as a whole to the server, e.g. `rsync -rlt --delete build/dist/server/
+host:/opt/slicks/`. The site files are read on each request; restart the service when
+`slicks-server` changed.
 The directory holds `index.html` (landing page), `SLICKS.html/.js/.wasm/.data` (the game),
 `downloads/slicksnet-{win64,dos}.zip`. Deploy the server binary and the site together: the game
 validates its data against the server's checksums.
@@ -38,7 +38,7 @@ validates its data against the server's checksums.
 | `-public-ip` | | public IPv4 **or host name** advertised in WebRTC ICE candidates when the host is behind NAT/port forward; a host name (e.g. dynamic DNS) is resolved at start and every `-public-ip-refresh` |
 | `-public-ip-refresh` | `5m` | how often a `-public-ip` host name is resolved again (new browser connections use the new address) |
 | `-version` | | print the build version (git commit + build date, set by `build.sh`) and exit; also in the startup log |
-| `-www DIR` | `www` next to the executable | the web site directory (from `../dist_web.sh`); missing: a placeholder page |
+| `-www DIR` | `www` next to the executable | the web site directory (from `../dist_server.sh`); missing: a placeholder page |
 | `-v` | | debug logging |
 
 SIGINT/SIGTERM shut down gracefully. `X-Forwarded-For` is used for logging only.
@@ -80,7 +80,7 @@ Description=Slicks 'N' Slide master server
 After=network.target
 
 [Service]
-# site in /opt/slicks/www (the build/dist/www directory from dist_web.sh)
+# /opt/slicks = the build/dist/server directory from dist_server.sh (binary + www/)
 ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -name "My Slicks server" -public-ip slicks.miffe.org
 DynamicUser=yes
 Restart=on-failure

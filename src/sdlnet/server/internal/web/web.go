@@ -1,4 +1,4 @@
-// Package web serves the web site directory (-www, built by dist_web.sh) and the JSON/WebRTC API
+// Package web serves the web site directory (www/, built by dist_server.sh) and the JSON/WebRTC API
 // over HTTP.
 package web
 
@@ -136,7 +136,7 @@ func Handler(cfg Config) http.Handler {
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>No web site: put the directory built by dist_web.sh as <code>www</code> next to the server executable.</p>", cfg.Name)
+			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>No web site: <code>www</code> next to the server executable is missing (see dist_server.sh).</p>", cfg.Name)
 			return
 		}
 		serveFile(w, r, cfg.Site, started)

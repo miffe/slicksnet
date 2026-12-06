@@ -241,9 +241,9 @@ shared with the Go server).
   `tools/nettest.c` (protocol), `cd server && go test ./...`.
 - Release zips: `src/sdlnet/dist.sh [dos] [win] [--rek]` → `build/dist/slicksnet-{dos,win64}-DATE-COMMIT.zip`
   (game data + exe; DOS adds CWSDPMI, WATTCP.CFG; `NETWORK.TXT` explains the setup; `--rek` adds `extra/`).
-- Web site: `src/sdlnet/dist_web.sh` → `build/dist/www/` (web build, landing
-  page with download links + GitHub link, `downloads/slicksnet-{win64,dos}.zip`); the user copies it to
-  `www/` next to slicks-server (served live; nginx just proxies, see `server/README.md`).
+- Server deployment: `src/sdlnet/dist_server.sh` → `build/dist/server/` = `slicks-server` + `www/` (web
+  build, landing page with download links + GitHub link, `downloads/slicksnet-{win64,dos}.zip`); the
+  user rsyncs the whole directory (site served live; nginx just proxies, see `server/README.md`).
 
 ## History
 

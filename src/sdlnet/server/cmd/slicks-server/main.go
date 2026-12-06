@@ -30,7 +30,7 @@ func main() {
 	name := flag.String("name", "Slicks master server", "server name")
 	publicIP := flag.String("public-ip", "", "public IPv4 or host name to advertise in WebRTC ICE candidates (behind NAT); a host name is resolved periodically")
 	refresh := flag.Duration("public-ip-refresh", 5*time.Minute, "how often a -public-ip host name is resolved again")
-	www := flag.String("www", "", "web site directory (default: www next to the executable; built by dist_web.sh, read on each request)")
+	www := flag.String("www", "", "web site directory (default: www next to the executable; built by dist_server.sh, read on each request)")
 	verbose := flag.Bool("v", false, "debug logging")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()

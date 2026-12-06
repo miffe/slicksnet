@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the server binary (API, lobby, relay, WebRTC) with the game data checksums embedded.
-# The web site is not part of it any more: ../dist_web.sh builds the site directory for the web server.
+# The web site is not compiled in: it is read from www/ next to the executable (../dist_server.sh builds both).
 #   ./build.sh            -> server/slicks-server
 set -e
 cd "$(dirname "$0")"
