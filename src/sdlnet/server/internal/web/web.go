@@ -18,6 +18,7 @@ import (
 	"net/netip"
 	"os"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -40,9 +41,12 @@ func init() {
 	_ = mime.AddExtensionType(".html", "text/html; charset=utf-8")
 }
 
-// Site returns the site file system of the directory dir (-www), or ok = false without one.
+// Site returns the site file system of the directory dir, or ok = false if it has no index.html.
 func Site(dir string) (fsys fs.FS, ok bool) {
 	if dir == "" {
+		return nil, false
+	}
+	if st, err := os.Stat(filepath.Join(dir, "index.html")); err != nil || st.IsDir() {
 		return nil, false
 	}
 	return os.DirFS(dir), true
@@ -132,7 +136,7 @@ func Handler(cfg Config) http.Handler {
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>No web site configured: start the server with <code>-www DIR</code> (the directory built by dist_web.sh).</p>", cfg.Name)
+			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>No web site: put the directory built by dist_web.sh as <code>www</code> next to the server executable.</p>", cfg.Name)
 			return
 		}
 		serveFile(w, r, cfg.Site, started)

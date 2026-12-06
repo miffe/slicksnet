@@ -3,7 +3,7 @@
 One Go binary: web site, `/api`, STUN, lobby, NAT introduction/relay, frame authority for
 server-hosted games and the WebRTC bridge for browsers. The web site (the game's Emscripten build,
 landing page and the DOS/Windows downloads) is a plain directory, built by `../dist_web.sh` and
-served from `-www DIR` (not compiled in: an rsync updates it).
+served from `www/` next to the executable (not compiled in: an rsync updates it live).
 Wire protocol: `../notes/protocol.md`.
 
 ## Build
@@ -37,7 +37,7 @@ validates its data against the server's checksums.
 | `-public-ip` | | public IPv4 **or host name** advertised in WebRTC ICE candidates when the host is behind NAT/port forward; a host name (e.g. dynamic DNS) is resolved at start and every `-public-ip-refresh` |
 | `-public-ip-refresh` | `5m` | how often a `-public-ip` host name is resolved again (new browser connections use the new address) |
 | `-version` | | print the build version (git commit + build date, set by `build.sh`) and exit; also in the startup log |
-| `-www DIR` | | the web site directory (from `../dist_web.sh`); without it a placeholder page |
+| `-www DIR` | `www` next to the executable | the web site directory (from `../dist_web.sh`); missing: a placeholder page |
 | `-v` | | debug logging |
 
 SIGINT/SIGTERM shut down gracefully. `X-Forwarded-For` is used for logging only.
@@ -79,7 +79,8 @@ Description=Slicks 'N' Slide master server
 After=network.target
 
 [Service]
-ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -www /opt/slicks/www -name "My Slicks server" -public-ip slicks.miffe.org
+# site in /opt/slicks/www (dist_web.sh user@host:/opt/slicks/www/)
+ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -name "My Slicks server" -public-ip slicks.miffe.org
 DynamicUser=yes
 Restart=on-failure
 NoNewPrivileges=yes

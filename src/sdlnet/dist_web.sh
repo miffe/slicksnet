@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build the web site directory that slicks-server serves (-www DIR; read live, no restart needed):
+# Build the web site directory that slicks-server serves (www/ next to its executable; read live, no
+# restart needed):
 #   build/dist/www/                  the browser version (index.html, SLICKS.html/.js/.wasm/.data, ...)
 #   build/dist/www/downloads/        slicksnet-win64.zip and slicksnet-dos.zip (fixed names, linked from
 #                                    index.html; the dated zips stay in build/dist)
