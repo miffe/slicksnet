@@ -5,24 +5,20 @@
 #   build/dist/www/downloads/        slicksnet-win64.zip and slicksnet-dos.zip (fixed names, linked from
 #                                    index.html; the dated zips stay in build/dist)
 #
-#   ./dist_web.sh [--no-build] [--delete] [DEST]
-#   DEST       rsync target, e.g. user@host:/opt/slicks/www/ (or SLICKS_WEB_DEST); without one the
-#              directory is only built and the rsync command is printed
-#   --delete   let rsync also remove files on the server that are not in build/dist/www
+#   ./dist_web.sh [--no-build]
 #   --no-build reuse the existing web build and zips
+# Upload build/dist/www/ yourself (e.g. rsync it to www/ next to slicks-server).
 set -e
 cd "$(dirname "$0")"
 HERE=$(pwd)
 OUT="$HERE/build/dist"
 WWW="$OUT/www"
 
-BUILD=1; DELETE=""; DEST="${SLICKS_WEB_DEST:-}"
+BUILD=1
 for a in "$@"; do
     case "$a" in
         --no-build) BUILD=0 ;;
-        --delete) DELETE="--delete-after" ;;
-        -*) sed -n '2,13p' "$0" >&2; exit 1 ;;
-        *) DEST="$a" ;;
+        *) sed -n '2,10p' "$0" >&2; exit 1 ;;
     esac
 done
 
@@ -47,9 +43,4 @@ if find "$WWW" -iname 'SLICKS.REK' | grep -q . || unzip -Z1 "$WWW/downloads/slic
 fi
 echo "$WWW: $(find "$WWW" -type f | wc -l) files, $(du -sh "$WWW" | cut -f1)"
 echo "  downloads: $(basename "$DOS"), $(basename "$WIN")"
-
-if [ -n "$DEST" ]; then
-    rsync -rltv --chmod=D755,F644 $DELETE "$WWW/" "$DEST"
-else
-    echo "upload: rsync -rltv --chmod=D755,F644 [--delete-after] $WWW/ user@host:/path/to/www/"
-fi
+chmod -R u=rwX,go=rX "$WWW"         # world-readable for the server user

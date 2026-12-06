@@ -20,9 +20,10 @@ go vet ./... && go test ./...
 ## Web site
 
 ```sh
-../dist_web.sh                              # web build + DOS/Windows zips -> ../build/dist/www/
-../dist_web.sh user@host:/opt/slicks/www/   # ... and rsync it there (--delete: also remove old files)
+../dist_web.sh        # web build + DOS/Windows zips -> ../build/dist/www/
 ```
+Copy that directory to `www/` next to the server executable (e.g. `rsync -rlt --delete build/dist/www/
+host:/opt/slicks/www/`); it is read on each request, so no restart is needed.
 The directory holds `index.html` (landing page), `SLICKS.html/.js/.wasm/.data` (the game),
 `downloads/slicksnet-{win64,dos}.zip`. Deploy the server binary and the site together: the game
 validates its data against the server's checksums.
@@ -79,7 +80,7 @@ Description=Slicks 'N' Slide master server
 After=network.target
 
 [Service]
-# site in /opt/slicks/www (dist_web.sh user@host:/opt/slicks/www/)
+# site in /opt/slicks/www (the build/dist/www directory from dist_web.sh)
 ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -name "My Slicks server" -public-ip slicks.miffe.org
 DynamicUser=yes
 Restart=on-failure
