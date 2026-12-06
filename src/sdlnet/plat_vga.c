@@ -982,6 +982,32 @@ int vga_window_to_screen(float wx, float wy, int *x, int *y)
 }
 
 /* ---- init / quit --------------------------------------------------------------------------------- */
+#include "res/icon.h"
+
+/* Window/taskbar icon: the game's own SLICKS.ICO (32x32), plus pixel-doubled 2x/4x versions for
+ * high-DPI displays (nearest neighbour, so it stays crisp). The web page uses favicon.ico instead,
+ * the Windows .exe has res/slicks.ico as a resource. */
+static void vga_set_icon(void)
+{
+    SDL_Surface *icon = SDL_CreateSurfaceFrom(SLICKS_ICON_W, SLICKS_ICON_H, SDL_PIXELFORMAT_RGBA32,
+                                              (void *)s_slicks_icon, SLICKS_ICON_W * 4);
+    int k;
+
+    if (!icon)
+        return;
+    for (k = 2; k <= 4; k *= 2) {
+        SDL_Surface *big = SDL_ScaleSurface(icon, SLICKS_ICON_W * k, SLICKS_ICON_H * k, SDL_SCALEMODE_NEAREST);
+
+        if (big) {
+            SDL_AddSurfaceAlternateImage(icon, big);
+            SDL_DestroySurface(big);
+        }
+    }
+    if (!SDL_SetWindowIcon(s_win, icon))
+        plat_log("vga: no window icon: %s", SDL_GetError());
+    SDL_DestroySurface(icon);
+}
+
 int vga_init(void)
 {
     int i;
@@ -1021,6 +1047,7 @@ int vga_init(void)
         s_win = SDL_CreateWindow(TITLE, 960, 720, SDL_WINDOW_RESIZABLE);
         if (!s_win)
             return -1;
+        vga_set_icon();
     }
     if (!s_dos_surface) {
         s_ren = SDL_CreateRenderer(s_win, NULL);
