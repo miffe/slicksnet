@@ -128,6 +128,8 @@ target_compile_options(slicks PRIVATE ${SLICKS_C_FLAGS}
     $<$<CONFIG:Release>:-O2>
     $<$<CONFIG:Debug>:-O0 -g>
 )
+# debug builds start in a window (release: fullscreen, see vga_init)
+target_compile_definitions(slicks PRIVATE $<$<CONFIG:Debug>:SLICKS_DEBUG_BUILD>)
 target_include_directories(slicks PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(slicks PRIVATE ${SLICKS_SDL_TARGET} ${SLICKS_NET_LIBS})
 

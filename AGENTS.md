@@ -229,6 +229,9 @@ shared with the Go server).
 - **Go master server** `src/sdlnet/server/` (lobby, server-hosted games, STUN, NAT introduction + relay,
   WebRTC bridge, serves the embedded web build): one binary, `server/build.sh`; HTTP behind nginx + one UDP
   port (27651). Default master address in the game: `slicks.miffe.org` (NET.CFG / `SLICKS_MASTER=host:port`).
+- Video: release builds start fullscreen (desktop resolution, letterboxed, `SDL_SCALEMODE_PIXELART`),
+  debug builds and `SLICKS_WINDOWED=1` in a 960x720 window; F11 / Alt+Enter toggle. Fullscreen on a
+  bare Xvfb needs a window manager (e.g. `openbox`); screenshots of the root window work either way.
 - Gamepads: up to 4 modern pads as player devices (controller dialog shows pad/button graphics),
   pads and joysticks navigate all menus (synthetic keys from `plat.c`). `SLICKS_TEST_PADS` /
   `SLICKS_TEST_PAD_SCRIPT` = scripted SDL virtual pads for tests. Notes: `src/sdlnet/notes/gamepad.md`.

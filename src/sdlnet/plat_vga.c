@@ -108,7 +108,6 @@ static int s_dirty = 1;
 static int s_disp_w = 320, s_disp_h = 200;     /* last presented size */
 static u64 s_next_present;
 static u64 s_last_cost;
-static int s_fullscreen;
 
 /* DOS: INDEX8 surface path */
 static int s_log_w = LOGICAL_W, s_log_h = LOGICAL_H;   /* renderer logical size (DOS: picture size) */
@@ -952,8 +951,8 @@ void vga_toggle_fullscreen(void)
 {
     if (!s_win || s_dos_surface)
         return;
-    s_fullscreen = !s_fullscreen;
-    SDL_SetWindowFullscreen(s_win, s_fullscreen ? true : false);
+    /* from the window's real state (it may start fullscreen, or the window manager changed it) */
+    SDL_SetWindowFullscreen(s_win, (SDL_GetWindowFlags(s_win) & SDL_WINDOW_FULLSCREEN) ? false : true);
 }
 
 int vga_window_to_screen(float wx, float wy, int *x, int *y)
@@ -1044,7 +1043,15 @@ int vga_init(void)
             plat_log("vga: no INDEX8 display modes, using the renderer path");
         }
     } else {
-        s_win = SDL_CreateWindow(TITLE, 960, 720, SDL_WINDOW_RESIZABLE);
+        /* release builds start fullscreen (desktop resolution, letterboxed, pixel-art scaling),
+         * debug builds and SLICKS_WINDOWED=1 in a window; F11 / Alt+Enter toggle. The web page
+         * can't go fullscreen without a user gesture, so it starts in the page. */
+        SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE;
+#if !defined(SLICKS_DEBUG_BUILD) && !defined(SDL_PLATFORM_EMSCRIPTEN)
+        if (!getenv("SLICKS_WINDOWED"))
+            flags |= SDL_WINDOW_FULLSCREEN;
+#endif
+        s_win = SDL_CreateWindow(TITLE, 960, 720, flags);
         if (!s_win)
             return -1;
         vga_set_icon();
