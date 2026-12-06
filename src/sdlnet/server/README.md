@@ -1,20 +1,30 @@
 # Slicks 'N' Slide master server
 
-One self-contained Go binary: web site (the game's Emscripten build), `/api`, STUN, lobby, NAT
-introduction/relay, frame authority for server-hosted games and the WebRTC bridge for browsers.
+One Go binary: `/api`, STUN, lobby, NAT introduction/relay, frame authority for server-hosted games
+and the WebRTC bridge for browsers. The web site (the game's Emscripten build, landing page and the
+DOS/Windows downloads) is a plain directory served by the web server: `../dist_web.sh`.
 Wire protocol: `../notes/protocol.md`.
 
 ## Build
 
 ```sh
-./build.sh            # builds ../build.sh web, embeds the site + data CRCs, produces ./slicks-server
-./build.sh --no-web   # reuse an existing ../build/web_release/www
+./build.sh            # embeds the data CRCs, produces ./slicks-server
 go vet ./... && go test ./...
 ```
 
-`internal/web/embed/` is generated (gitignored); without it `go build` still works and the server
-serves a placeholder page and skips HELLO/MATCH data validation (a warning is logged). The embedded
-data is `data.txt`: CRC32 of `SLICKS.000`, `SLICKS.DAT` and every `data/*.SS` track.
+`internal/web/embed/data.txt` is generated (gitignored): CRC32 of `SLICKS.000`, `SLICKS.DAT` and every
+`data/*.SS` track. Without it `go build` still works and the server skips HELLO/MATCH data validation
+(a warning is logged).
+
+## Web site
+
+```sh
+../dist_web.sh                              # web build + DOS/Windows zips -> ../build/dist/www/
+../dist_web.sh user@host:/srv/slicks/www/   # ... and rsync it there (--delete: also remove old files)
+```
+The directory holds `index.html` (landing page), `SLICKS.html/.js/.wasm/.data` (the game),
+`downloads/slicksnet-{win64,dos}.zip`. Deploy the server binary and the site together: the game
+validates its data against the server's checksums.
 
 ## Run
 
@@ -26,16 +36,16 @@ data is `data.txt`: CRC32 of `SLICKS.000`, `SLICKS.DAT` and every `data/*.SS` tr
 | `-public-ip` | | public IPv4 **or host name** advertised in WebRTC ICE candidates when the host is behind NAT/port forward; a host name (e.g. dynamic DNS) is resolved at start and every `-public-ip-refresh` |
 | `-public-ip-refresh` | `5m` | how often a `-public-ip` host name is resolved again (new browser connections use the new address) |
 | `-version` | | print the build version (git commit + build date, set by `build.sh`) and exit; also in the startup log |
-| `-www DIR` | | serve the site from a directory instead of the embedded one (development) |
+| `-www DIR` | | also serve a site directory (development/tests; in production nginx serves it) |
 | `-v` | | debug logging |
 
 SIGINT/SIGTERM shut down gracefully. `X-Forwarded-For` is used for logging only.
 
 ## Deployment behind nginx
 
-nginx handles only HTTP. **UDP port 27651 must be opened/forwarded directly to the server** (STUN, the
-game protocol and all WebRTC traffic use that one port; nothing else). If the server is behind NAT, pass
-`-public-ip <public address>`.
+nginx serves the site directory and passes `/api/` to the server. **UDP port 27651 must be
+opened/forwarded directly to the server** (STUN, the game protocol and all WebRTC traffic use that one
+port; nothing else). If the server is behind NAT, pass `-public-ip <public address>`.
 
 ```nginx
 server {
@@ -43,7 +53,15 @@ server {
     server_name slicks.example.org;
     # ssl_certificate ...; ssl_certificate_key ...;
 
-    location / {
+    root /srv/slicks/www;               # ../dist_web.sh output
+    index index.html;
+    types { application/wasm wasm; }    # (older mime.types lack it)
+    # always revalidate: a cached SLICKS.js/.wasm from an older deployment would run old game code
+    # against the new server; unchanged files still answer 304 (ETag / Last-Modified)
+    add_header Cache-Control "no-cache";
+    location /downloads/ { add_header Cache-Control "public, max-age=3600"; }
+
+    location /api/ {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -55,7 +73,7 @@ server {
 }
 ```
 (`gzip on; gzip_types application/wasm application/octet-stream text/javascript;` in nginx shrinks the
-download considerably.)
+download considerably; `.zip` files are already compressed.)
 
 ## systemd
 

@@ -1,18 +1,14 @@
 #!/bin/sh
-# Build the self-contained server binary: web build of the game + data checksums embedded.
+# Build the server binary (API, lobby, relay, WebRTC) with the game data checksums embedded.
+# The web site is not part of it any more: ../dist_web.sh builds the site directory for the web server.
 #   ./build.sh            -> server/slicks-server
-#   ./build.sh --no-web   reuse an existing ../build/web_release/www instead of rebuilding it
 set -e
 cd "$(dirname "$0")"
 ROOT=$(cd ../../.. && pwd)
-WWW=../build/web_release/www
 EMB=internal/web/embed
 
-[ "$1" = --no-web ] || ../build.sh web
-
-rm -rf "$EMB/www" "$EMB/data.txt"
-mkdir -p "$EMB/www"
-cp -r "$WWW"/. "$EMB/www/"
+rm -rf "$EMB/www" "$EMB/data.txt"     # (www: left over from builds that embedded the site)
+mkdir -p "$EMB"
 
 # CRC32 (IEEE, same as the game's net_crc32) of the data files the server validates against.
 python3 -I - "$ROOT/data" > "$EMB/data.txt" <<'PY'

@@ -1,4 +1,5 @@
-// Package web serves the embedded site and the JSON/WebRTC API over HTTP.
+// Package web serves the JSON/WebRTC API over HTTP (and, for development and tests, a site directory;
+// in production the web server serves the site files, see README.md).
 package web
 
 import (
@@ -39,20 +40,12 @@ func init() {
 	_ = mime.AddExtensionType(".html", "text/html; charset=utf-8")
 }
 
-// Site returns the site file system: the directory dir if non-empty, else the embedded www/.
-// ok is false when there is no site (placeholder build).
+// Site returns the site file system of the directory dir (-www), or ok = false without one.
 func Site(dir string) (fsys fs.FS, ok bool) {
-	if dir != "" {
-		return os.DirFS(dir), true
-	}
-	sub, err := fs.Sub(embedded, "embed/www")
-	if err != nil {
+	if dir == "" {
 		return nil, false
 	}
-	if _, err := fs.Stat(sub, "index.html"); err != nil {
-		return nil, false
-	}
-	return sub, true
+	return os.DirFS(dir), true
 }
 
 // EmbeddedData parses embed/data.txt (lines "CRC000 hex", "CRCDAT hex", "TRACK NAME hex").
@@ -139,7 +132,7 @@ func Handler(cfg Config) http.Handler {
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>Placeholder build: the web site was not embedded (run server/build.sh).</p>", cfg.Name)
+			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>This server only answers <code>/api</code>; the web site is served by the web server (see dist_web.sh).</p>", cfg.Name)
 			return
 		}
 		serveFile(w, r, cfg.Site, started)
