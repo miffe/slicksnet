@@ -1,5 +1,5 @@
-// Package web serves the JSON/WebRTC API over HTTP (and, for development and tests, a site directory;
-// in production the web server serves the site files, see README.md).
+// Package web serves the web site directory (-www, built by dist_web.sh) and the JSON/WebRTC API
+// over HTTP.
 package web
 
 import (
@@ -132,7 +132,7 @@ func Handler(cfg Config) http.Handler {
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>This server only answers <code>/api</code>; the web site is served by the web server (see dist_web.sh).</p>", cfg.Name)
+			fmt.Fprintf(w, "<!doctype html><title>%s</title><h1>%[1]s</h1><p>No web site configured: start the server with <code>-www DIR</code> (the directory built by dist_web.sh).</p>", cfg.Name)
 			return
 		}
 		serveFile(w, r, cfg.Site, started)

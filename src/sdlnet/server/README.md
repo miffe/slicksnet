@@ -1,8 +1,9 @@
 # Slicks 'N' Slide master server
 
-One Go binary: `/api`, STUN, lobby, NAT introduction/relay, frame authority for server-hosted games
-and the WebRTC bridge for browsers. The web site (the game's Emscripten build, landing page and the
-DOS/Windows downloads) is a plain directory served by the web server: `../dist_web.sh`.
+One Go binary: web site, `/api`, STUN, lobby, NAT introduction/relay, frame authority for
+server-hosted games and the WebRTC bridge for browsers. The web site (the game's Emscripten build,
+landing page and the DOS/Windows downloads) is a plain directory, built by `../dist_web.sh` and
+served from `-www DIR` (not compiled in: an rsync updates it).
 Wire protocol: `../notes/protocol.md`.
 
 ## Build
@@ -20,7 +21,7 @@ go vet ./... && go test ./...
 
 ```sh
 ../dist_web.sh                              # web build + DOS/Windows zips -> ../build/dist/www/
-../dist_web.sh user@host:/srv/slicks/www/   # ... and rsync it there (--delete: also remove old files)
+../dist_web.sh user@host:/opt/slicks/www/   # ... and rsync it there (--delete: also remove old files)
 ```
 The directory holds `index.html` (landing page), `SLICKS.html/.js/.wasm/.data` (the game),
 `downloads/slicksnet-{win64,dos}.zip`. Deploy the server binary and the site together: the game
@@ -36,16 +37,18 @@ validates its data against the server's checksums.
 | `-public-ip` | | public IPv4 **or host name** advertised in WebRTC ICE candidates when the host is behind NAT/port forward; a host name (e.g. dynamic DNS) is resolved at start and every `-public-ip-refresh` |
 | `-public-ip-refresh` | `5m` | how often a `-public-ip` host name is resolved again (new browser connections use the new address) |
 | `-version` | | print the build version (git commit + build date, set by `build.sh`) and exit; also in the startup log |
-| `-www DIR` | | also serve a site directory (development/tests; in production nginx serves it) |
+| `-www DIR` | | the web site directory (from `../dist_web.sh`); without it a placeholder page |
 | `-v` | | debug logging |
 
 SIGINT/SIGTERM shut down gracefully. `X-Forwarded-For` is used for logging only.
 
 ## Deployment behind nginx
 
-nginx serves the site directory and passes `/api/` to the server. **UDP port 27651 must be
-opened/forwarded directly to the server** (STUN, the game protocol and all WebRTC traffic use that one
-port; nothing else). If the server is behind NAT, pass `-public-ip <public address>`.
+nginx only passes HTTP on to the server. **UDP port 27651 must be opened/forwarded directly to the
+server** (STUN, the game protocol and all WebRTC traffic use that one port; nothing else). If the
+server is behind NAT, pass `-public-ip <public address>`. The server sends `Cache-Control: no-cache`
+with content ETags (unchanged files answer 304), so browsers never run an old SLICKS.js/.wasm against
+a newer server.
 
 ```nginx
 server {
@@ -53,15 +56,7 @@ server {
     server_name slicks.example.org;
     # ssl_certificate ...; ssl_certificate_key ...;
 
-    root /srv/slicks/www;               # ../dist_web.sh output
-    index index.html;
-    types { application/wasm wasm; }    # (older mime.types lack it)
-    # always revalidate: a cached SLICKS.js/.wasm from an older deployment would run old game code
-    # against the new server; unchanged files still answer 304 (ETag / Last-Modified)
-    add_header Cache-Control "no-cache";
-    location /downloads/ { add_header Cache-Control "public, max-age=3600"; }
-
-    location /api/ {
+    location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -84,7 +79,7 @@ Description=Slicks 'N' Slide master server
 After=network.target
 
 [Service]
-ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -name "My Slicks server" -public-ip slicks.miffe.org
+ExecStart=/opt/slicks/slicks-server -http 127.0.0.1:8080 -udp :27651 -www /opt/slicks/www -name "My Slicks server" -public-ip slicks.miffe.org
 DynamicUser=yes
 Restart=on-failure
 NoNewPrivileges=yes

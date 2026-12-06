@@ -29,7 +29,7 @@ func main() {
 	name := flag.String("name", "Slicks master server", "server name")
 	publicIP := flag.String("public-ip", "", "public IPv4 or host name to advertise in WebRTC ICE candidates (behind NAT); a host name is resolved periodically")
 	refresh := flag.Duration("public-ip-refresh", 5*time.Minute, "how often a -public-ip host name is resolved again")
-	www := flag.String("www", "", "also serve the web site from this directory (development/tests; in production the web server serves it)")
+	www := flag.String("www", "", "web site directory (built by dist_web.sh; files are read on each request, so an rsync updates the site live)")
 	verbose := flag.Bool("v", false, "debug logging")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
@@ -78,6 +78,8 @@ func run(log *slog.Logger, httpAddr, udpAddr, name, publicIP string, refresh tim
 	site, ok := web.Site(www)
 	if ok {
 		log.Info("serving the web site", "dir", www)
+	} else {
+		log.Warn("no -www directory: serving a placeholder page")
 	}
 	hs := &http.Server{Addr: httpAddr, ReadHeaderTimeout: 10 * time.Second, Handler: web.Handler(web.Config{
 		Site: site, Name: name, Games: srv.Lobby, RTC: srv.RTC, Logger: log})}

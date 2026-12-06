@@ -227,7 +227,8 @@ shared with the Go server).
 - DOS: Watt-32 is fetched and built by CMake (errno tables in `thirdparty/watt32/`), DOSBox-X gets an NE2000
   on slirp (host = 10.0.2.2), `run.sh --djgpp` loads the Crynwr packet driver (`tools/fetch_pktdrv.sh`).
 - **Go master server** `src/sdlnet/server/` (lobby, server-hosted games, STUN, NAT introduction + relay,
-  WebRTC bridge; HTTP only `/api`): one binary, `server/build.sh`; behind nginx + one UDP port (27651). Default master address in the game: `slicks.miffe.org` (NET.CFG / `SLICKS_MASTER=host:port`).
+  WebRTC bridge, serves the site directory `-www DIR`): one binary, `server/build.sh`; HTTP behind nginx +
+  one UDP port (27651). Default master address in the game: `slicks.miffe.org` (NET.CFG / `SLICKS_MASTER=host:port`).
 - Video: release builds start fullscreen (desktop resolution, letterboxed, `SDL_SCALEMODE_PIXELART`),
   debug builds and `SLICKS_WINDOWED=1` in a 960x720 window; F11 / Alt+Enter toggle. Fullscreen on a
   bare Xvfb needs a window manager (e.g. `openbox`); screenshots of the root window work either way.
@@ -241,8 +242,8 @@ shared with the Go server).
 - Release zips: `src/sdlnet/dist.sh [dos] [win] [--rek]` → `build/dist/slicksnet-{dos,win64}-DATE-COMMIT.zip`
   (game data + exe; DOS adds CWSDPMI, WATTCP.CFG; `NETWORK.TXT` explains the setup; `--rek` adds `extra/`).
 - Web site: `src/sdlnet/dist_web.sh [--delete] [user@host:/path/]` → `build/dist/www/` (web build, landing
-  page with download links + GitHub link, `downloads/slicksnet-{win64,dos}.zip`), rsynced to the web
-  server; nginx serves it and proxies `/api/` (config in `server/README.md`).
+  page with download links + GitHub link, `downloads/slicksnet-{win64,dos}.zip`), rsynced to the
+  server's `-www` directory (served live by slicks-server; nginx just proxies, see `server/README.md`).
 
 ## History
 
